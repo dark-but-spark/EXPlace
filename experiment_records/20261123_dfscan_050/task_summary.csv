@@ -1,0 +1,4 @@
+variant,benchmark,seed,gpu,status,exit_code,duration_seconds,task_dir
+adaptive_global,superblue18,7,6,SUCCESS,0,9224,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261123_dfscan_050/adaptive_global/superblue18/seed_7
+adaptive_global,superblue18,11,7,SUCCESS,0,9298,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261123_dfscan_050/adaptive_global/superblue18/seed_11
+adaptive_global,superblue18,3,5,SUCCESS,0,9414,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261123_dfscan_050/adaptive_global/superblue18/seed_3

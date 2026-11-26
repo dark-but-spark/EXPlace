@@ -1,0 +1,13 @@
+arm,variant,benchmark,seed,gpu,status,exit_code,duration_seconds,task_dir
+B_warmstart_p0.25,adaptive_global,superblue18,11,2,SUCCESS,0,7527,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_dfinit/adaptive_global/superblue18/seed_11
+B_warmstart_p0.25,adaptive_global,superblue18,3,0,SUCCESS,0,7549,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_dfinit/adaptive_global/superblue18/seed_3
+B_warmstart_p0.25,adaptive_global,superblue18,7,1,SUCCESS,0,7581,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_dfinit/adaptive_global/superblue18/seed_7
+B_warmstart_p0.25,adaptive_global,superblue1,3,3,SUCCESS,0,16687,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_dfinit/adaptive_global/superblue1/seed_3
+B_warmstart_p0.25,adaptive_global,superblue1,11,1,SUCCESS,0,15174,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_dfinit/adaptive_global/superblue1/seed_11
+B_warmstart_p0.25,adaptive_global,superblue1,7,0,SUCCESS,0,15851,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_dfinit/adaptive_global/superblue1/seed_7
+D_warmstart_p0.5,adaptive_global,superblue18,11,6,SUCCESS,0,7519,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_p50/adaptive_global/superblue18/seed_11
+D_warmstart_p0.5,adaptive_global,superblue18,3,4,SUCCESS,0,7545,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_p50/adaptive_global/superblue18/seed_3
+D_warmstart_p0.5,adaptive_global,superblue18,7,5,SUCCESS,0,7766,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_p50/adaptive_global/superblue18/seed_7
+D_warmstart_p0.5,adaptive_global,superblue1,3,7,SUCCESS,0,16669,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_p50/adaptive_global/superblue1/seed_3
+D_warmstart_p0.5,adaptive_global,superblue1,7,4,SUCCESS,0,15742,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_p50/adaptive_global/superblue1/seed_7
+D_warmstart_p0.5,adaptive_global,superblue1,11,5,SUCCESS,0,15650,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_warmstart_p50/adaptive_global/superblue1/seed_11

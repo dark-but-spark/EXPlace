@@ -1,0 +1,2 @@
+variant,benchmark,seeds,run_count,logged_rows_per_run,physical_evaluations_per_run,invalid_evaluations_per_run,mean_best_gp_hpwl,mean_best_tns,mean_best_wns,mean_final_gp_hpwl,mean_final_tns,mean_final_wns,mean_gp_best_to_final_percent,mean_tns_best_to_final_percent,mean_wns_best_to_final_percent
+adaptive_global,superblue18,7,1,15,13,2,267888160.0,-78.95168,-20.9060390625,281830944.0,-204.0443,-56.95575,5.204703335899579,158.4419989542971,172.43682951958039

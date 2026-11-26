@@ -1,0 +1,2 @@
+variant,benchmark,seed,gpu,status,exit_code,duration_seconds,task_dir
+adaptive_global,superblue18,7,6,SUCCESS,0,11343,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261124_P_superblue18_s7/adaptive_global/superblue18/seed_7

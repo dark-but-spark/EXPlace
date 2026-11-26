@@ -143,6 +143,17 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] 报告每个 seed 的绝对值、均值、方差和 best-to-final，而不只报百分比。
 - [ ] 将 `fixed_global` 保留为反例，验证 global reward 单独是否足够。
 
+- [ ] **PPA penalty 量纲未归一（2026-11-18 实测）**：`_ppa_penalty` 直接相加
+      `log1p(hpwl) + log1p(-tns) + log1p(-wns)`，三项单位不同且未归一化：
+      - sb18：HPWL 19.42 / TNS 5.00 / WNS 3.43 → 占比 **69.7% / 18.0% / 12.3%**
+      - bp_fe（or_cases）：HPWL 16.20 / TNS 4.39 / WNS 0.24 → 占比 **77.8% / 21.1% / 1.1%**
+      同一个 WNS 项在两个设计族上权重差 **~10 倍**（WNS 从 ~30 ns 变成 ~0.27 ns），
+      学习器在 or_cases 上基本"看不见" WNS。修法：按设计归一（WNS/clock_period、
+      TNS 归一化，或三项各自 rank/z-score 后加权），并固定报告归一化后的占比。
+- [ ] **负值/零点语义**：`max(-tns, 0)`、`max(-wns, 0)` 保证无 NaN，但
+      (a) 满足时序（tns=0）时该项恒为 0，**margin 无任何回报**（好 0.01ns 与好 10ns 等价）；
+      (b) 若某工具给正 slack，会被静默当成 0——无报错，容易掩盖符号约定错误。
+
 ## P1-1 Tier-2 流水线（进行中）
 
 目标：给一批 placement 打 **post-GRT** 时序标签，用于检验 Tier-1

@@ -1,0 +1,7 @@
+variant,benchmark,seed,gpu,status,exit_code,duration_seconds,task_dir
+fixed_global,superblue18,17,1,SUCCESS,0,7360,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_seeds172329/fixed_global/superblue18/seed_17
+fixed_global,superblue18,23,2,SUCCESS,0,7393,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_seeds172329/fixed_global/superblue18/seed_23
+fixed_global,superblue18,29,3,SUCCESS,0,7547,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_seeds172329/fixed_global/superblue18/seed_29
+adaptive_global,superblue18,17,1,SUCCESS,0,6919,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_seeds172329/adaptive_global/superblue18/seed_17
+adaptive_global,superblue18,23,2,SUCCESS,0,7032,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_seeds172329/adaptive_global/superblue18/seed_23
+adaptive_global,superblue18,29,3,SUCCESS,0,7147,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261122_seeds172329/adaptive_global/superblue18/seed_29

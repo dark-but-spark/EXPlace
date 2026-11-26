@@ -41,6 +41,7 @@ reward_weight_temperature: 0.25
 reward_weight_prior_strength: 0.25
 reward_weight_min: 0.02
 evaluation_interval: 100
+ppa_penalty_normalization: rank  # rank (scale-free, default) | raw (legacy log1p-sum, HPWL-dominated)
 ppa_hpwl_weight: 1.0
 ppa_tns_weight: 1.0
 ppa_wns_weight: 1.0

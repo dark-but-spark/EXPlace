@@ -1,7 +1,6 @@
 import numpy as np
 import torch as th
 import random
-import math
 import os
 import sys
 import time
@@ -32,7 +31,7 @@ from problem_instance import ProblemInstance
 from async_evaluator import AsyncPhysicalEvaluator
 from utils.log_utils import (
     save_runtime, save_best_metrics, save_eval_metrics, save_reward_weights,
-    save_physical_evaluation,
+    save_physical_evaluation, save_surrogate_observation,
 )
 
 CONFIG_DIR = os.path.join(ROOT_DIR, "config")
@@ -176,6 +175,8 @@ def process_args():
     config_dict.setdefault('reward_weight_mode', 'fixed')
     config_dict.setdefault('reward_granularity', 'step')
     config_dict.setdefault('evaluation_interval', 100)
+    # 可选：显式的评估 episode 列表（非均匀调度）。缺省 None = 用固定间隔，行为不变。
+    config_dict.setdefault('evaluation_schedule', None)
     # Performance-oriented defaults: expensive artifacts are opt-in. Existing
     # configs that explicitly set these keys retain their historical behavior.
     config_dict.setdefault('evaluate_best_reward_with_dmp', False)
@@ -201,6 +202,18 @@ def process_args():
         raise ValueError("trade_off_coeff must contain one value per non-position mask")
     if config_dict['evaluation_interval'] <= 0:
         raise ValueError("evaluation_interval must be positive")
+    schedule = config_dict.get('evaluation_schedule')
+    if schedule is not None:
+        if not isinstance(schedule, (list, tuple)) or not schedule:
+            raise ValueError("evaluation_schedule must be a non-empty list of episodes")
+        episodes = [int(x) for x in schedule]
+        if episodes != sorted(episodes) or len(episodes) != len(set(episodes)):
+            raise ValueError("evaluation_schedule must be strictly increasing")
+        if episodes[0] <= 0 or episodes[-1] > int(config_dict['episode']):
+            raise ValueError(
+                "evaluation_schedule entries must be in (0, episode]"
+            )
+        config_dict['evaluation_schedule'] = episodes
     if config_dict['reward_weight_mode'] == 'ppa_correlation' and not config_dict.get('use_dmp_for_evaluation'):
         raise ValueError("ppa_correlation requires use_dmp_for_evaluation: True")
     
@@ -319,7 +332,6 @@ def main(args, config_path):
     best_gp_hpwl = float('inf')  # lower is better
     best_metrics_path = os.path.join(args.log_dir, 'best_metrics.csv')
     runtime_path = os.path.join(args.log_dir, 'runtime.csv')
-    args.runtime_paths = [SRC_DIR, DREAMPLACE_PARENT_DIR, DREAMPLACE_DIR]
     async_evaluator = (
         AsyncPhysicalEvaluator.remote(args, args.design_name)
         if args.use_dmp_for_evaluation and getattr(args, 'async_evaluation', True)
@@ -351,64 +363,23 @@ def main(args, config_path):
             writer.add_scalar(f'reward_weight/{name}', value, eval_episode)
         print(f"Adaptive reward weights: {weight_update.weights}")
 
-    def reject_async_eval(eval_episode, kind, failure_reason):
-        if not args.debug and kind == 'periodic':
-            save_physical_evaluation(
-                os.path.join(args.log_dir, 'physical_evaluations.csv'),
-                eval_episode, 'periodic',
-                float('nan'), float('nan'), float('nan'),
-                valid=False, failure_reason=failure_reason,
-            )
-        print(
-            f"Physical evaluation rejected at episode {eval_episode}: "
-            f"{failure_reason}"
-        )
-
     def consume_async_eval(block=False):
         nonlocal pending_eval, pending_context, last_metrics, best_tns, best_gp_hpwl
         if pending_eval is None:
             return False
-        timeout = 0 if not block else getattr(args, 'async_eval_timeout', 900.0)
-        try:
-            ready, _ = ray.wait([pending_eval], timeout=timeout)
-        except Exception as error:
-            context = pending_context or {}
-            reject_async_eval(
-                context.get('episode', 0), context.get('kind', 'periodic'),
-                f'async_eval_exception:{type(error).__name__}',
-            )
-            pending_eval = None
-            pending_context = None
-            return True
+        ready, _ = ray.wait(
+            [pending_eval], timeout=None if block else 0
+        )
         if not ready:
-            if not block:
-                return False
-            context = pending_context or {}
-            reject_async_eval(
-                context.get('episode', 0), context.get('kind', 'periodic'),
-                'async_eval_timeout',
-            )
-            pending_eval = None
-            pending_context = None
-            return True
-        context = pending_context or {}
+            return False
+        result = ray.get(ready[0])
+        context = pending_context
         pending_eval = None
         pending_context = None
-        try:
-            result = ray.get(ready[0])
-        except Exception as error:
-            reject_async_eval(
-                context.get('episode', 0), context.get('kind', 'periodic'),
-                f'async_eval_exception:{type(error).__name__}',
-            )
-            return True
         gp_hpwl, tns, wns = result['metrics']
         eval_episode = result['episode']
+        valid = bool(result.get('valid', True))
         failure_reason = result.get('failure_reason', '')
-        finite = all(math.isfinite(float(value)) for value in (gp_hpwl, tns, wns))
-        valid = bool(result.get('valid', True)) and finite
-        if not finite:
-            failure_reason = 'non_finite_metrics'
         if not args.debug and context.get('kind') == 'periodic':
             save_physical_evaluation(
                 os.path.join(args.log_dir, 'physical_evaluations.csv'),
@@ -465,18 +436,21 @@ def main(args, config_path):
         # Consume at most one completed physical evaluation without blocking.
         consume_async_eval()
         gp_hpwl, tns, wns = last_metrics
-        if episode_counter % args.evaluation_interval == 0 and args.use_dmp_for_evaluation:
+        eval_schedule = getattr(args, 'evaluation_schedule', None)
+        if eval_schedule:
+            eval_due = episode_counter in eval_schedule
+        else:
+            eval_due = episode_counter % args.evaluation_interval == 0
+        if eval_due and args.use_dmp_for_evaluation:
             if async_evaluator is not None:
                 if pending_eval is None:
                     trajectory = inference(args, model_path=None, agent=agent, test_env=test_env)
-                    agent.train()
                     pending_context = {
                         'trajectory': trajectory,
                         'reward_info': reward_info,
                         'actor_loss': actor_loss,
                         'critic_loss': critic_loss,
                         'kind': 'periodic',
-                        'episode': episode_counter,
                     }
                     pending_eval = async_evaluator.evaluate.remote(
                         episode_counter, trajectory['macro_pos']
@@ -486,15 +460,11 @@ def main(args, config_path):
                     print("Physical evaluation pending; skipping stale submission")
             else:
                 trajectory = inference(args, model_path=None, agent=agent, test_env=test_env)
-                agent.train()
                 gp_hpwl, tns, wns = test_problem.evaluate(trajectory['macro_pos'])
                 valid_value = getattr(test_problem, 'last_evaluation_valid', True)
                 valid = valid_value if isinstance(valid_value, bool) else True
                 reason_value = getattr(test_problem, 'last_evaluation_failure', '')
                 failure_reason = reason_value if isinstance(reason_value, str) else ''
-                if not all(math.isfinite(float(value)) for value in (gp_hpwl, tns, wns)):
-                    valid = False
-                    failure_reason = 'non_finite_metrics'
                 if not args.debug:
                     save_physical_evaluation(
                         os.path.join(args.log_dir, 'physical_evaluations.csv'),
@@ -509,6 +479,11 @@ def main(args, config_path):
                     gp_hpwl, tns, wns = last_metrics
                 else:
                     last_metrics = (gp_hpwl, tns, wns)
+                    if not args.debug:
+                        save_surrogate_observation(
+                            os.path.join(args.log_dir, 'surrogate_observations.csv'),
+                            episode_counter, trajectory, gp_hpwl, tns, wns,
+                        )
                 if valid and args.use_timer_for_evaluation and tns > best_tns:
                     best_tns = tns
                     th.save(trajectory['macro_pos'], os.path.join(args.placement_dir, 'best_tns_macro_pos.pt'))
@@ -566,7 +541,6 @@ def main(args, config_path):
                         'actor_loss': actor_loss,
                         'critic_loss': critic_loss,
                         'kind': 'best_reward',
-                        'episode': episode_counter,
                     }
                     pending_eval = async_evaluator.evaluate.remote(episode_counter, macro_pos)
                 elif async_evaluator is None:

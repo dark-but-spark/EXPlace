@@ -1,0 +1,2 @@
+task_id	variant	benchmark	seed	gpu	task_dir
+0	adaptive_global	superblue18	7	2	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261123_dfscan_040/adaptive_global/superblue18/seed_7

@@ -1,0 +1,4 @@
+task_id	variant	benchmark	seed	gpu	task_dir
+0	adaptive_global	superblue18	3	auto	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261124_B0u_sb18/adaptive_global/superblue18/seed_3
+1	adaptive_global	superblue18	7	auto	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261124_B0u_sb18/adaptive_global/superblue18/seed_7
+2	adaptive_global	superblue18	11	auto	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261124_B0u_sb18/adaptive_global/superblue18/seed_11

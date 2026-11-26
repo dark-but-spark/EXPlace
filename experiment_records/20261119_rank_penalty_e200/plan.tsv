@@ -1,0 +1,13 @@
+task_id	variant	benchmark	seed	gpu	task_dir
+0	fixed_step	superblue18	3	4	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_step/superblue18/seed_3
+1	fixed_step	superblue18	7	5	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_step/superblue18/seed_7
+2	fixed_step	superblue18	11	4	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_step/superblue18/seed_11
+3	fixed_global	superblue18	3	5	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_global/superblue18/seed_3
+4	fixed_global	superblue18	7	4	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_global/superblue18/seed_7
+5	fixed_global	superblue18	11	5	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_global/superblue18/seed_11
+6	adaptive_step	superblue18	3	4	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_step/superblue18/seed_3
+7	adaptive_step	superblue18	7	5	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_step/superblue18/seed_7
+8	adaptive_step	superblue18	11	4	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_step/superblue18/seed_11
+9	adaptive_global	superblue18	3	5	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_global/superblue18/seed_3
+10	adaptive_global	superblue18	7	4	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_global/superblue18/seed_7
+11	adaptive_global	superblue18	11	5	/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_global/superblue18/seed_11

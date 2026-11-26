@@ -1,0 +1,13 @@
+variant,benchmark,seed,gpu,status,exit_code,duration_seconds,task_dir
+fixed_step,superblue18,3,4,SUCCESS,0,7351,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_step/superblue18/seed_3
+fixed_step,superblue18,7,5,SUCCESS,0,7772,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_step/superblue18/seed_7
+fixed_step,superblue18,11,4,SUCCESS,0,7121,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_step/superblue18/seed_11
+fixed_global,superblue18,3,5,SUCCESS,0,7735,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_global/superblue18/seed_3
+fixed_global,superblue18,7,4,SUCCESS,0,7831,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_global/superblue18/seed_7
+fixed_global,superblue18,11,5,SUCCESS,0,8654,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/fixed_global/superblue18/seed_11
+adaptive_step,superblue18,3,4,SUCCESS,0,8888,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_step/superblue18/seed_3
+adaptive_step,superblue18,7,5,SUCCESS,0,9657,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_step/superblue18/seed_7
+adaptive_step,superblue18,11,4,SUCCESS,0,8862,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_step/superblue18/seed_11
+adaptive_global,superblue18,3,5,SUCCESS,0,9331,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_global/superblue18/seed_3
+adaptive_global,superblue18,7,4,SUCCESS,0,9051,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_global/superblue18/seed_7
+adaptive_global,superblue18,11,5,SUCCESS,0,8849,/data0/cjy_cxsj/EXPlace-test/EXPlace/long_runs/20261119_174820/adaptive_global/superblue18/seed_11

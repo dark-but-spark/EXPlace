@@ -96,6 +96,30 @@ def save_eval_metrics(path, writer, episode, hpwl, hierarchy_cost, regularity, d
         writer.add_scalar('loss/critic_loss', critic_loss, episode)
 
 
+def save_surrogate_observation(path, episode, trajectory, gp_hpwl, tns, wns):
+    """Append the aligned (proxy-cost, PPA) pair for the placed trajectory.
+
+    Unlike ``eval_metrics.csv``, the proxy costs here come from the exact
+    ``trajectory`` whose ``macro_pos`` was physically evaluated, so each row is a
+    clean supervised sample for a post-placement PPA surrogate.
+    """
+    fieldnames = ['episode', 'reg', 'hier', 'df', 'wire', 'port', 'gp_hpwl', 'tns', 'wns']
+    row = {
+        'episode': episode,
+        'gp_hpwl': float(gp_hpwl),
+        'tns': float(tns),
+        'wns': float(wns),
+    }
+    for name in ('reg', 'hier', 'df', 'wire', 'port'):
+        row[name] = float(trajectory.get(name, 0.0))
+    file_exists = os.path.exists(path)
+    with open(path, 'a', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        if not file_exists:
+            writer.writeheader()
+        writer.writerow(row)
+
+
 def save_reward_weights(path, episode, weights, ppa_penalty='', correlations=None, updated=False):
     """Append one adaptive-reward observation in an analysis-friendly format."""
     correlations = correlations or {}

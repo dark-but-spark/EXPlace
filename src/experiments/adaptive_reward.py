@@ -40,6 +40,7 @@ class PPACorrelationWeightLearner:
         temperature=0.25,
         prior_strength=0.25,
         min_weight=0.02,
+        penalty_normalization="rank",
         hpwl_weight=1.0,
         tns_weight=1.0,
         wns_weight=1.0,
@@ -69,6 +70,10 @@ class PPACorrelationWeightLearner:
             raise ValueError("prior_strength must be in [0, 1]")
         if min_weight < 0:
             raise ValueError("min_weight must be non-negative")
+        if penalty_normalization not in ("rank", "raw"):
+            raise ValueError(
+                f"penalty_normalization must be 'rank' or 'raw', got {penalty_normalization!r}"
+            )
 
         self.weights = initial_weights.copy()
         self.initial_weights = initial_weights.copy()
@@ -81,11 +86,12 @@ class PPACorrelationWeightLearner:
         self.temperature = temperature
         self.prior_strength = prior_strength
         self.min_weight = min_weight
+        self.penalty_normalization = penalty_normalization
         self.hpwl_weight = hpwl_weight
         self.tns_weight = tns_weight
         self.wns_weight = wns_weight
         self.cost_history = []
-        self.ppa_history = []
+        self.metric_history = []
         self.last_correlations = np.zeros(len(self.learnable_indices), dtype=np.float64)
 
     def observe(self, costs, gp_hpwl, tns=0.0, wns=0.0):
@@ -96,14 +102,19 @@ class PPACorrelationWeightLearner:
         if not np.all(np.isfinite(cost_vector)):
             raise ValueError("all proxy costs must be finite")
 
-        ppa_penalty = self._ppa_penalty(gp_hpwl, tns, wns)
+        metrics = np.asarray([gp_hpwl, tns, wns], dtype=np.float64)
+        if not np.all(np.isfinite(metrics)):
+            raise ValueError("PPA metrics must be finite")
+
+        self.metric_history.append((float(gp_hpwl), float(tns), float(wns)))
         self.cost_history.append(cost_vector)
-        self.ppa_history.append(ppa_penalty)
-        updated = len(self.ppa_history) >= self.min_observations
+        penalty_series = self._penalty_series()
+        ppa_penalty = float(penalty_series[-1])
+        updated = len(self.metric_history) >= self.min_observations
 
         if updated:
             costs_array = np.asarray(self.cost_history)[:, self.learnable_indices]
-            penalty_array = np.asarray(self.ppa_history)
+            penalty_array = penalty_series
             correlations = np.asarray(
                 [self._rank_correlation(costs_array[:, idx], penalty_array)
                  for idx in range(costs_array.shape[1])]
@@ -133,7 +144,7 @@ class PPACorrelationWeightLearner:
             self.weights[self.learnable_indices] = new_weights
 
         return RewardWeightUpdate(
-            observation_count=len(self.ppa_history),
+            observation_count=len(self.metric_history),
             ppa_penalty=ppa_penalty,
             updated=updated,
             correlations=dict(zip(self.learnable_names, self.last_correlations.tolist())),
@@ -148,15 +159,33 @@ class PPACorrelationWeightLearner:
     def weight_dict(self):
         return dict(zip(self.mask_names, self.weights.tolist()))
 
-    def _ppa_penalty(self, gp_hpwl, tns, wns):
-        metrics = np.asarray([gp_hpwl, tns, wns], dtype=np.float64)
-        if not np.all(np.isfinite(metrics)):
-            raise ValueError("PPA metrics must be finite")
-        return float(
-            self.hpwl_weight * np.log1p(max(float(gp_hpwl), 0.0))
-            + self.tns_weight * np.log1p(max(-float(tns), 0.0))
-            + self.wns_weight * np.log1p(max(-float(wns), 0.0))
+    def _penalty_series(self):
+        """Return the PPA penalty for every observation so far.
+
+        GP-HPWL (~1e8) and TNS/WNS (~1e1-1e2) differ by many orders of
+        magnitude, so a plain log-sum is dominated by GP-HPWL and the
+        correlation signal collapses to "which proxy tracks HPWL". With the
+        default ``rank`` normalization each metric is ranked across history
+        (higher rank = worse) and the penalty is the weighted sum of ranks,
+        so all three metrics contribute comparably to the downstream rank
+        correlation. ``raw`` keeps the legacy log1p-sum for reproducibility.
+        """
+        if not self.metric_history:
+            return np.zeros(0, dtype=np.float64)
+        metrics = np.asarray(self.metric_history, dtype=np.float64)  # (n, 3)
+        # "worse is larger" for every metric.
+        worse = np.column_stack(
+            [metrics[:, 0], -metrics[:, 1], -metrics[:, 2]]
         )
+        weights = np.asarray(
+            [self.hpwl_weight, self.tns_weight, self.wns_weight], dtype=np.float64
+        )
+        if self.penalty_normalization == "raw":
+            return np.log1p(np.maximum(worse, 0.0)) @ weights
+        ranks = np.column_stack(
+            [self._rank_with_ties(worse[:, c]) for c in range(3)]
+        )
+        return ranks @ weights
 
     @staticmethod
     def _rank_correlation(values, targets):
@@ -203,6 +232,7 @@ def build_reward_weight_learner(args):
         temperature=getattr(args, "reward_weight_temperature", 0.25),
         prior_strength=getattr(args, "reward_weight_prior_strength", 0.25),
         min_weight=getattr(args, "reward_weight_min", 0.02),
+        penalty_normalization=getattr(args, "ppa_penalty_normalization", "rank"),
         hpwl_weight=getattr(args, "ppa_hpwl_weight", 1.0),
         tns_weight=getattr(args, "ppa_tns_weight", 1.0),
         wns_weight=getattr(args, "ppa_wns_weight", 1.0),

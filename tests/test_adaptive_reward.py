@@ -61,6 +61,39 @@ class PPACorrelationWeightLearnerTest(unittest.TestCase):
         ranks = PPACorrelationWeightLearner._rank_with_ties([2, 1, 2, 3])
         np.testing.assert_allclose(ranks, [1.5, 0.0, 1.5, 3.0])
 
+    def test_rank_penalty_is_invariant_to_metric_rescaling(self):
+        # GP-HPWL (~1e8), TNS (~1e1) and WNS (~1e0) live on wildly different
+        # scales. A rank-based penalty must not depend on those scales: any
+        # monotonic rescaling of a single metric leaves the penalty identical.
+        base = self.make_learner(
+            penalty_normalization="rank", tns_weight=1.0, wns_weight=1.0
+        )
+        rescaled = self.make_learner(
+            penalty_normalization="rank", tns_weight=1.0, wns_weight=1.0
+        )
+        costs = {"reg": 1, "hier": 1, "df": 1, "wire": 1, "port": 1}
+        for gp, tns, wns in [(100.0, -10.0, -1.0), (300.0, -30.0, -3.0), (200.0, -20.0, -2.0)]:
+            base.observe(costs, gp_hpwl=gp, tns=tns, wns=wns)
+            rescaled.observe(costs, gp_hpwl=gp * 1e6, tns=tns * 100.0, wns=wns * 10.0)
+        np.testing.assert_allclose(
+            base._penalty_series(), rescaled._penalty_series()
+        )
+
+    def test_raw_penalty_reproduces_legacy_logsum(self):
+        learner = self.make_learner(
+            penalty_normalization="raw", tns_weight=1.0, wns_weight=1.0
+        )
+        learner.observe({"reg": 1, "hier": 1, "df": 1, "wire": 1, "port": 1},
+                        gp_hpwl=2.0e8, tns=-190.0, wns=-28.0)
+        expected = (
+            np.log1p(2.0e8) + np.log1p(190.0) + np.log1p(28.0)
+        )
+        self.assertAlmostEqual(learner._penalty_series()[-1], expected)
+
+    def test_rejects_unknown_penalty_normalization(self):
+        with self.assertRaisesRegex(ValueError, "penalty_normalization"):
+            self.make_learner(penalty_normalization="zscore")
+
 
 if __name__ == "__main__":
     unittest.main()
