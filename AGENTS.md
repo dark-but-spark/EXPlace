@@ -1,0 +1,215 @@
+# AGENTS.md — EXPlace 自适应奖励权重项目
+
+> 给接手的 AI agent / 合作者看的**当前状态说明书**。取代 `archive/docs_2026-09/AGENT.md`
+> （那份写于设计阶段、大量「NOT YET IMPLEMENTED」已过期，仅作历史）。
+> 最后更新：2026-11-26
+
+---
+
+## 0. 三十秒上手
+
+```bash
+# 本地（Windows）：只读代码 / 写文档，不跑实验
+D:\project\PSS-MLOHI\EXPlace
+  code-cjy/          # 代码 + 配置 + 脚本（GitHub 权威版本）
+  research/          # 队列 / 账本 / 实验设计
+  papers/notes/      # 思路库
+  group_meeting_*/   # 组会材料
+
+# 云端（Linux，8×GPU）：唯一能跑实验的地方
+cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
+```
+
+**关键纪律**：代码改动走 GitHub → 同步到云端；实验只在云端跑；结果只在云端，
+本地只取 CSV / 图片小文件。详见 `LOCAL_REMOTE_MAP.md`。
+
+---
+
+## 1. 项目现在是什么状态
+
+原 EXPlace（ICLR 2026）= 4 个专家 mask（reg/hier/df/wire）加权成 reward + 固定权重 + step 奖励。
+本项目把它扩展成**自动学权重**，并且已经跑完一整轮实验。逐项状态：
+
+| 功能 | 状态 | 位置 |
+|---|---|---|
+| `reward_granularity: global`（终局奖励） | ✅ 已实现并验证 | `place_env.step` |
+| `reward_weight_mode: ppa_correlation`（学权重） | ✅ 已实现 | `src/experiments/adaptive_reward.py` |
+| 秩归一化 PPA penalty（rank） | ✅ 已实现（本轮修复） | `_penalty_series` |
+| warm-start（用某方向当先验） | ✅ 已实现 | `prior` + `prior_strength` |
+| 合法性门禁（valid/failure_reason） | ✅ 已实现 | `physical_evaluations.csv` |
+| 探针 → 方向 → warm-start 管线 | ✅ 已实现（`script/probe_direction.py`） | 队列/账本 |
+| 评估周期调度 `evaluation_schedule`（固定表） | ✅ 已实现并跑完（触发式未做） | `src/main.py`、R22 |
+| df 掩码细分（`df_mask_mode`） | ❌ 未实现（缺 cell cluster 数据） | — |
+| PPA surrogate | ❌ 未实现（数据量不足） | — |
+| SE 通道注意力（A1） | ❌ **已决定不做** | — |
+
+---
+
+## 2. 代码结构（只列你会碰到的）
+
+```
+code-cjy/
+├── src/
+│   ├── main.py                    # 入口：训练循环、评估调度、权重同步
+│   ├── agent.py                   # PPO agent；resnet18 在此创建（:26）
+│   ├── model/cnn.py               # MyCNN（局部 1×1 conv）/ MyCNNCoarse（ResNet18 + deconv）
+│   ├── model/actor.py             # 局部+全局双分支融合 → 动作概率
+│   ├── experiments/adaptive_reward.py   # ★ 权重学习器（外层）
+│   ├── place_env/place_env.py     # ★ 环境：5 个 mask 的计算与奖励合成
+│   ├── problem_instance.py        # DREAMPlace + OpenTimer 评估
+│   └── state_parsing.py           # 状态张量 ↔ 各分支输入；soft mask
+├── config/                        # 一个实验一个 yaml（见 §4）
+├── script/
+│   ├── run_experiment_matrix.sh   # ★ 矩阵运行器（GPU 门控、RESUME、summary.csv）
+│   ├── summarize_experiment.py    # ★ 从 physical_evaluations.csv 生成 per_seed/aggregate
+│   ├── probe_direction.py         # 探针 run → warm-start config
+│   ├── export_fig_numbers.py      # ★ 把所有图上的数字导成 JSON（禁止手写数字）
+│   ├── plot_group_meeting.py      # 生成组会所有图（fig1-8 + fig9 E10 地形 / fig10 E8）
+│   ├── archive_queue_20261126.py  # ★ 批量归档：summarize + README + grid 表，全部由数据生成
+│   └── finish_after_sb1_unif.sh   # 等待器：跑完自动归档 + 刷数字/图
+├── experiment_records/            # 冷归档（每批一个目录：README + 5 个 CSV）
+└── tests/                         # 61 个单测
+```
+
+---
+
+## 3. 机制：必须先搞清的 6 件事
+
+1. **`trade_off_coeff` 有双重身份**：ep0 到「攒够 `min_observations=4` 次评估」之前，它是**实际
+   reward 权重**；之后它是 learner 的**先验锚点**（`prior = coeff/0.95`）。
+   ⚠️ 所以「`df=.50` warm」指的是**起点**，终点可能完全不同（实测 df=.50 起点 → 终点 0.26）。
+2. **四项更新公式完全对称**；「heavy」只通过 ①先验更大 ②EMA 起点更高 起作用，没有特殊规则。
+3. **EMA 让起点几乎失效**：`new = 0.75·current + 0.25·target`，15 次更新后起点只剩 ~1.3%。
+   → **终点由 corr 决定**。
+4. **weight ≠ corr**：`weight = 0.75·softmax(clip(corr,0)/0.25) + 0.25·prior` + EMA。
+   所以 weight 里混着起点先验（实测 hier 被高估 +0.099）。
+5. **内外层尺度差 25 倍**：PPO 每 10 eps 更新一次（3000 eps → 300 次），权重每 200 eps 一次（→12 次）。
+   外层不可微，用 Spearman 相关当代理梯度。
+6. **代码正交 ≠ 统计独立**：改内层（策略）→ 改 rollout → 改 proxy → 改 corr → **间接推动外层权重**。
+   所以做内层改动的 A/B 必须 `reward_weight_mode=fixed`。
+
+### 已知缺陷（详见 `papers/notes/IDEA_LIBRARY.md` §10.4）
+
+| # | 缺陷 | 一句话 |
+|---|---|---|
+| D1 | 起点与锚点被同一字段绑死 | 想换起点必然改变锚定强度 |
+| D2 | `prior_strength` 从不衰减 | 坏先验的拉力永不消失 |
+| D3 | 全零相关性分支用 `prior`、非全零用 softmax | **不连续**（0 vs 1e-6 结果差很多）|
+| D4 | `min_observations=4` | n=4 时 Spearman 只有几个离散值 |
+| D5 | 相关性用累计全历史 | 早期噪声永不衰减 |
+| D6 | `temperature=0.25` 极陡 | 一个 proxy 易"赢者通吃" |
+
+---
+
+## 4. 跑实验的标准流程
+
+```bash
+# ① 写配置（从已有 config 复制改名，别新建一套）
+cp config/adaptive_global_e200.yaml config/<新实验>.yaml
+#    必看字段：episode / evaluation_interval / trade_off_coeff /
+#              reward_weight_mode(fixed|ppa_correlation) / reward_weight_prior_strength /
+#              use_dmp_for_evaluation: True / evaluate_best_reward_with_dmp: False
+
+# ② 干跑检查计划
+DRY_RUN=1 CONFIG=<新实验> BENCHMARKS='superblue18' SEEDS='3 7 11' \
+  VARIANTS='adaptive_global' GPU_IDS='0 1 2' bash script/run_experiment_matrix.sh
+
+# ③ 真跑（tmux 里，必须显式 RUN_ROOT 避免同秒碰撞）
+tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_名字> \
+  CONFIG=<新实验> BENCHMARKS='superblue18' SEEDS='3 7 11' VARIANTS='adaptive_global' \
+  GPU_IDS='0 1 2' RESUME=1 bash script/run_experiment_matrix.sh"
+
+# ④ 汇总
+/usr/bin/python3 script/summarize_experiment.py long_runs/<run> --output-dir /tmp/arch
+```
+
+**`VARIANTS` 语义**（决定 `--reward-weight-mode/--reward-granularity`）：
+`fixed_step` / `fixed_global` / `adaptive_step` / `adaptive_global`。
+
+**执行模式**：`EXECUTION_MODE=legacy`（默认）关掉所有性能优化、同步评估，用于可比实验；
+`optimized` 才开 AMP/worker-rollout 等。
+
+---
+
+## 5. 当前结论（可直接引用，附证据编号）
+
+| 结论 | 数值 | 证据 |
+|---|---|---|
+| 秩归一化 penalty 必要 | 相关性从粗值变平滑分数值 | LEDGER R1 |
+| global 粒度是自适应前提 | step 下自适应无效 | R1 |
+| **df 是唯一跨电路一致为正的 proxy** | sb18 +0.40 / sb1 +0.37（对 tns 更负） | R1/R2 |
+| `reg` 符号随电路翻转 | sb18 负、sb1 正 | R2 |
+| **方向本身有价值**（冻结即可） | −2.81%（sb18）/ −7.12%（sb1） | R3/R4 |
+| **warm 起点优于冻结/默认** | −3.06% / −9.38% | R11 |
+| `prior_strength` 0.25 > 0.5 | D 臂 −2.69% vs B 臂 −3.06% | R11/R12 |
+| **uniform（无方向）已能 −2.91%** | 264.6M，终点自己漂到 df=0.493 | R20 |
+| **hier 不能单独主导** | H1 sb18 −1.15% / sb1 −13.60% | R17 |
+| **df+hier 最好**（但只有一点） | sb18 −4.93% / sb1 −15.93% | R17 |
+| **探针等预算 6/6 全胜** | sb18 −1.41% / sb1 −5.96% | R19 |
+| eval=100 是甜点 | 264.9M（50→267.2、200→269.0） | R8/R9 |
+| 训练长度：90% 收益在 ep2200 | 3000 轮 = 15000 轮的 99.14% | R15/R18 |
+| **warm 组不能当剂量曲线** | 标签 0.33/0.40/0.50 → 终点 0.42/0.54/**0.26** | §10.2 |
+| **frozen 地形有脊**：df 0.40–0.50 × hier 0.10–0.30 | 3 seed：df50_hier20 **260.28M（−4.50%）**、df40_hier30 264.05M；df=0.20 整行贴基线 | R21 |
+| **frozen 追平 warm** → 自反馈没有额外贡献 | H2 warm 258.95M vs df50_hier20 frozen 260.28M（差 1.3M < 摆幅 7–8M）| R21 |
+| **省评估不划算**（14 次 +2.04% / 12 次 +1.82% / 8 次 +4.80%） | 三种形状全输；观测少 → 留在 reg-heavy 先验 | R22 |
+| **best 落在中段**：中位数 ep 1800，1200–2200 占 14/21 | → 「前重后轻」方向本身错 | R22 |
+| **sb1 上 uniform 不如探针 warm**（与 sb18 相反） | 495.04M（n=3，−1.16% vs B0，比 P 差 +5.11%） | R23 |
+
+---
+
+## 6. 踩过的坑（照抄这份能省几小时）
+
+| 坑 | 症状 | 解法 |
+|---|---|---|
+| **`rsk get` 静默挂起** | 下载 200KB 文件卡 48 分钟 | **用 `scp -o ConnectTimeout=10`**；所有 `rsk exec` 加 `--timeout` |
+| **同秒启动两个矩阵 → RUN_ROOT 碰撞** | summary.csv 被两个批次交叉写入 | 显式 `RUN_ROOT=<日期_名字>`，不要靠时间戳 |
+| **失败 run 残留半成品 CSV** | 汇总时把坏数据算进去（曾误判 df=.40 更差） | `summarize_experiment.py` 报 "multiple eval_metrics.csv" 时，先把无 `physical_evaluations.csv` 的目录移走 |
+| **OpenTimer flaky 崩溃** | `nlohmann::json parse_error` + core dumped，exit 134 | `RESUME=1` 重跑；与配置无关 |
+| **NaN PPA 让任务整体崩** | `ValueError: PPA metrics must be finite` | 待修（TODO 健壮性）；临时靠重跑 |
+| **`log()` 写 stdout 污染 `$(...)`** | 配置名带上时间戳 → 矩阵 rc=2 | 日志一律 `>&2`，stdout 只留返回值 |
+| **bash 运行中改脚本** | 读到错位、行为诡异 | 运行中的脚本不覆盖；改成 `.fixed` 等它结束后替换 |
+| **幻灯片手写数字与数据不符** | 改图后忘了改表 | **所有数字从 `export_fig_numbers.py` 导出的 JSON 读** |
+| **把 legality 失败当成结论** | 曾误判「评估太稀→非法布局」 | 全库基础率 80/4134≈1.9%，26 个 run 都有 → 是背景噪声，`valid=0` 要报数但别做因果 |
+| **E10 网格是 11 格不是 12** | df=.50+hier=.30 会让 `reg = 0` | 构造权重时 reg 是残差项，先算一遍再建 config |
+| **`pkill -f <脚本名>` 会打死整个 tmux** | tmux server 的 argv 带会话命令 → 匹配到自己 → 全会话 SIGHUP | **只用 `tmux kill-session -t <名字>`**；要杀子进程就按 `--config` 精确匹配 |
+| **partial run 的 final 不能当真** | 被中断的 run 最后一行只是「中断时的值」 | 归档脚本已按 `SUCCESS` 标记 `complete`，final 只统计完整 run |
+
+---
+
+## 7. 文档地图（按用途找）
+
+| 想做什么 | 看这里 |
+|---|---|
+| 现在有什么待跑实验 | `research/QUEUE.md`（含组会结论、P0/P1/P2、E1~E10）|
+| 已跑完的结论与数字 | `research/LEDGER.md`（R1~R20，含修正警示）|
+| 单个实验族的完整设计 | `research/DESIGNS/*.md` |
+| 论文启发 + 机制缺陷 + 待验证假设 | `papers/notes/IDEA_LIBRARY.md`（§0~§10）|
+| **某一天做了什么、哪些说法被修正** | `research/SESSION_2026-11-27.md` |
+| 组会材料与图 | `group_meeting_2026-11-26/`（README + PROGRESS + figures）|
+| 冷归档原始数据 | `code-cjy/experiment_records/<日期_批名>/` |
+| 代码里待办 | `code-cjy/TODO.md` |
+| 本地/云端/GitHub 路径 | `LOCAL_REMOTE_MAP.md` |
+| 当前在跑什么 + 交接给下一个 agent | `NEXT_AGENT.md` |
+
+---
+
+## 8. 写文档 / 做图的硬规则
+
+1. **不手写数字**：图上的数字必须来自 `script/export_fig_numbers.py` 生成的 JSON。
+2. **warm 臂的标签必须写 `init`**（如 `init df=.50`），并同时报 final 与全程平均。
+3. **冻结 vs 自适应要标清**：`fixed` 才是"方向剂量"，`ppa_correlation` 是"起点+自反馈"。
+4. **评估次数不同时必须同报墙钟**，否则"更少评估"会被误读成"更强方法"。
+5. **3 seed 只说描述性结果**，不写"显著"（MarkovReview 的教训）。
+6. **只改一个变量**；内层改动要冻结外层。
+
+---
+
+## 9. 下一步（按组会决定）
+
+1. **E10 补 seed 7/11**：top-3 组合（df=.40×hier=.30、df=.40×hier=.20、df=.50×hier=.20）
+   各补 2 seed = 6 个任务 → 才能把 R21 从「描述性单点」升级为可写结论。
+2. **warm 精调**：用地形图最优点（df=.40×hier=.30）做 warm 起点，看能否超过 H2 的 259.1M。
+3. **重设探针问题的问法**：R23 说明 sb1 上 uniform > P。要证明「探针方向有净增益」，
+   应当做「uniform → warm 精调」而不是再比 P vs B0。
+4. **A3（df 细分）**：先花 30 min 查 verilog 有没有层次信息，决定 A3a 是「几天」还是「两周」。
+5. **E1 三臂归因**（评估密度 vs 方向迁移）：仍缺，但优先级已下降（E8 显示加密评估无益）。
