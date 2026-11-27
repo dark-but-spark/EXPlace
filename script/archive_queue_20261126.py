@@ -68,6 +68,20 @@ FAMILIES = [
         ),
     },
     {
+        "key": "e1",
+        "archive": "20261127_e1b_dense_early",
+        "title": "E1-B — 前期密集评估、但不迁移方向（归因臂）",
+        "run_glob": ("20261127_e1b_*",),
+        "baseline": ("20261124_B0_sb18", "adaptive_global", "superblue18",
+                     "B0：3500 轮、原始先验、ev200 均匀 17 次评估"),
+        "why": (
+            "P 臂（500 eps @ev50 探针 → 迁移方向 → 3000 eps @ev200）比 B0 好 1.4%（sb18）/ 6.0%（sb1），"
+            "但分不清收益来自「前期评估密集」还是「方向迁移」。本臂把评估的**密度与位置**做成和 P 完全一致"
+            "（前 500 eps 每 50 一次 = 10 次，之后每 200 一次 = 15 次，共 25 次；总轮数同为 3500），"
+            "但**权重始终用原始先验、不做方向迁移**。P − 本臂 = 方向迁移的净效应；本臂 − B0 = 密度的净效应。"
+        ),
+    },
+    {
         "key": "e3",
         "archive": "20261126_e3_sb1_uniform",
         "title": "E3 — superblue1 的 uniform 对照",
@@ -347,11 +361,12 @@ def write_e3(outdir, rows, base_best, base_label, family):
     return table, "\n".join(lines)
 
 
-WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3}
+WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3, "e1": write_e8}
 EXTRA_FILES = {
     "e10_grid": ("grid_summary.csv",),
     "e8": ("arm_summary.csv",),
     "e3": ("arm_summary.csv",),
+    "e1": ("arm_summary.csv",),
 }
 
 
