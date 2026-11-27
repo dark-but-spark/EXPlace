@@ -43,8 +43,8 @@ FAMILIES = [
     {
         "key": "e10_grid",
         "archive": "20261126_e10_grid",
-        "title": "E10 — (df x hier) frozen grid, seed 3",
-        "run_glob": "20261126_e10_*",
+        "title": "E10 — (df × hier) 冻结网格（seed 3 筛 + top-3 补 seed 7/11）",
+        "run_glob": ("20261126_e10_*", "20261127_e10_*"),
         "baseline": ("20261119_174820", "fixed_global", "superblue18",
                      "fixed_global 原始权重，3 seed（R1）"),
         "why": (
@@ -57,8 +57,8 @@ FAMILIES = [
     {
         "key": "e8",
         "archive": "20261126_e8_eval_schedule",
-        "title": "E8 — 评估调度（前重后轻 14 次 / 半预算 8 次）",
-        "run_glob": "20261126_e8_*",
+        "title": "E8 — 评估调度（前重后轻 14 次 / 半预算 8 次 / 中段密 12 次）",
+        "run_glob": ("20261126_e8_*", "20261127_e8b_*"),
         "baseline": ("20261119_174820", "adaptive_global", "superblue18",
                      "fixed-200 固定间隔 15 次评估（A 臂）"),
         "why": (
@@ -71,7 +71,7 @@ FAMILIES = [
         "key": "e3",
         "archive": "20261126_e3_sb1_uniform",
         "title": "E3 — superblue1 的 uniform 对照",
-        "run_glob": "20261126_sb1_unif_*",
+        "run_glob": ("20261126_sb1_unif_*",),
         "baseline": ("20261124_B0_sb1", "adaptive_global", "superblue1",
                      "B0 臂：原始先验、3500 轮、ev200（等预算对照）"),
         "why": (
@@ -159,7 +159,13 @@ def baseline_best(root, spec):
 # ---------------------------------------------------------------- collect
 def collect(root, family):
     rows = []
-    for name in sorted(os.path.basename(p) for p in glob.glob(os.path.join(root, family["run_glob"]))):
+    patterns = family["run_glob"]
+    if isinstance(patterns, str):
+        patterns = (patterns,)
+    found = set()
+    for pattern in patterns:
+        found.update(glob.glob(os.path.join(root, pattern)))
+    for name in sorted(os.path.basename(p) for p in found):
         run_dir = os.path.join(root, name)
         if not os.path.isdir(run_dir):
             continue
@@ -173,6 +179,9 @@ def collect(root, family):
             key = (metrics.variant, metrics.benchmark, metrics.seed)
             status, wall = walls.get(key, ("", 0))
             cfg = config_name(run_dir, metrics.variant, metrics.benchmark, metrics.seed)
+            task_dir = os.path.join(run_dir, metrics.variant, metrics.benchmark,
+                                    f"seed_{metrics.seed}")
+            complete = os.path.isfile(os.path.join(task_dir, "SUCCESS"))
             coeff = weights_of(run_dir, metrics.variant, metrics.benchmark, metrics.seed)
             rows.append({
                 "run": name,
@@ -187,6 +196,7 @@ def collect(root, family):
                 "gp_best_to_final_pct": metrics.gp_best_to_final_percent,
                 "best_episode": metrics.best_gp_hpwl_episode,
                 "wall_seconds": wall,
+                "complete": int(complete),
                 "status": status,
                 "coeff": coeff,
             })
@@ -204,10 +214,15 @@ def dose(row, index):
 
 # ---------------------------------------------------------------- write
 PER_SEED_FIELDS = [
-    "run", "config", "variant", "benchmark", "seed", "evals", "invalid_evals",
-    "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline", "gp_best_to_final_pct",
-    "best_episode", "wall_seconds",
+    "run", "config", "variant", "benchmark", "seed", "complete", "evals",
+    "invalid_evals", "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline",
+    "gp_best_to_final_pct", "best_episode", "wall_seconds",
 ]
+
+
+def final_str(value):
+    """final 只在 run 真正跑完（有 SUCCESS）时才有意义。"""
+    return "—（未跑完）" if value is None else f"{value/1e6:.2f}M"
 
 
 def fmt(value, digits=1):
@@ -224,7 +239,7 @@ def write_csv(path, fields, rows):
 def machine_block(rows):
     lines = ["variant,benchmark,seeds,runs,evals,best,final,vs_baseline"]
     for row in rows:
-        lines.append(",".join(str(row[k]) for k in (
+        lines.append(",".join("" if row[k] is None else str(row[k]) for k in (
             "variant", "benchmark", "seeds", "run_count", "evals",
             "best", "final", "pct")))
     return "\n".join(lines)
@@ -232,17 +247,22 @@ def machine_block(rows):
 
 def summarize_group(rows, base_best):
     bests = [r["best_gp_hpwl"] for r in rows]
-    finals = [r["final_gp_hpwl"] for r in rows]
+    complete = [r for r in rows if r["complete"]]
+    finals = [r["final_gp_hpwl"] for r in complete]
+    walls = [r["wall_seconds"] for r in rows if r["wall_seconds"]]
     return {
         "seeds": " ".join(str(r["seed"]) for r in sorted(rows, key=lambda x: x["seed"])),
         "run_count": len(rows),
+        "n_complete": len(complete),
         "evals": ";".join(str(r["evals"]) for r in sorted(rows, key=lambda x: x["seed"])),
         "invalid": ";".join(str(r["invalid_evals"]) for r in sorted(rows, key=lambda x: x["seed"])),
         "best": round(statistics.mean(bests)),
-        "final": round(statistics.mean(finals)),
+        # 未跑完的 run 没有 final（best 仍然有效，因为 best 是被杀前已观测到的最小值）
+        "final": round(statistics.mean(finals)) if finals else None,
         "pct": round(100.0 * (statistics.mean(bests) - base_best) / base_best, 2),
-        "gap": round(statistics.mean(r["gp_best_to_final_pct"] for r in rows), 2),
-        "wall": round(statistics.mean(r["wall_seconds"] for r in rows)),
+        "gap": round(statistics.mean(r["gp_best_to_final_pct"] for r in complete), 2)
+               if complete else None,
+        "wall": round(statistics.mean(walls)) if walls else None,
     }
 
 
@@ -265,12 +285,14 @@ def write_e10(outdir, rows, base_best, base_label, family):
                "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline", "gap_pct",
                "wall_seconds"], table)
 
-    lines = [f"| df | hier | reg | best | final | vs 基线 | gap |", "|---|---|---|---|---|---|---|"]
+    lines = ["| df | hier | reg | best | final | vs 基线 | gap |",
+             "|---|---|---|---|---|---|---|"]
     for r in table:
+        gap = "—" if r["gap_pct"] is None else f"{r['gap_pct']:+.1f}%"
         lines.append(
             f"| {r['df']:.2f} | {r['hier']:.2f} | {r['reg']:.2f} | "
-            f"**{r['best_gp_hpwl']/1e6:.2f}M** | {r['final_gp_hpwl']/1e6:.2f}M | "
-            f"{r['pct_vs_baseline']:+.2f}% | {r['gap_pct']:+.1f}% |")
+            f"**{r['best_gp_hpwl']/1e6:.2f}M** | {final_str(r['final_gp_hpwl'])} | "
+            f"{r['pct_vs_baseline']:+.2f}% | {gap} |")
     return table, "\n".join(lines)
 
 
@@ -291,9 +313,10 @@ def write_e8(outdir, rows, base_best, base_label, family):
     lines = ["| config | 评估次数 | mean best | mean final | vs 控制臂 | 墙钟 |",
              "|---|---|---|---|---|---|"]
     for r in table:
+        wall = "—" if r["wall"] is None else f"{r['wall']} s"
         lines.append(
             f"| `{r['config']}` | {r['evals']} | **{r['best_gp_hpwl']/1e6:.2f}M** | "
-            f"{r['final_gp_hpwl']/1e6:.2f}M | {r['pct_vs_baseline']:+.2f}% | {r['wall']} s |")
+            f"{final_str(r['final_gp_hpwl'])} | {r['pct_vs_baseline']:+.2f}% | {wall} |")
     return table, "\n".join(lines)
 
 
@@ -309,13 +332,18 @@ def write_e3(outdir, rows, base_best, base_label, family):
                       "pct_vs_baseline": s["pct"]})
     table.sort(key=lambda r: r["best_gp_hpwl"])
     write_csv(os.path.join(outdir, "arm_summary.csv"),
-              ["run", "config", "seeds", "run_count", "evals", "invalid",
+              ["run", "config", "seeds", "run_count", "n_complete", "evals", "invalid",
                "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline", "gap", "wall"], table)
-    lines = ["| run | seeds | best | final | vs B0 |", "|---|---|---|---|---|"]
+    lines = ["| run | seeds | best | final | vs B0 | 完整 |", "|---|---|---|---|---|---|"]
+    agg = summarize_group(rows, base_best)
+    lines.append(
+        f"| **合计** | {agg['seeds']} | **{agg['best']/1e6:.2f}M** | "
+        f"{final_str(agg['final'])} | {agg['pct']:+.2f}% | {agg['n_complete']}/{agg['run_count']} 完整 |")
     for r in table:
+        flag = "✅" if r["n_complete"] else "⚠️ partial"
         lines.append(f"| `{r['run']}` | {r['seeds'] or '—'} | "
-                     f"**{r['best_gp_hpwl']/1e6:.2f}M** | {r['final_gp_hpwl']/1e6:.2f}M | "
-                     f"{r['pct_vs_baseline']:+.2f}% |")
+                     f"**{r['best_gp_hpwl']/1e6:.2f}M** | {final_str(r['final_gp_hpwl'])} | "
+                     f"{r['pct_vs_baseline']:+.2f}% | {flag} |")
     return table, "\n".join(lines)
 
 
@@ -347,6 +375,7 @@ def write_readme(outdir, family, rows, table, table_md, base_best, base_label):
     os.makedirs(outdir, exist_ok=True)
     title = family["title"]
     run_names = sorted({r["run"] for r in rows})
+    partial = [r for r in rows if not r["complete"]]
     body = [
         f"# {title}",
         "",
@@ -373,6 +402,20 @@ def write_readme(outdir, family, rows, table, table_md, base_best, base_label):
         machine_block(machine_rows(table, family["key"])),
         "```",
         "",
+        "## 完整性",
+    ]
+    if partial:
+        body += [
+            "⚠️ 下列 run **没有 SUCCESS**（崩溃/被中断），因此 **final 不可用**；"
+            "它们的 `best` 仍然有效（best 是中断前已观测到的最小值，只会偏大不会偏小）：",
+            "",
+        ]
+        body += [f"- `{r['run']}` seed {r['seed']}：只跑到 {r['evals']} 次评估"
+                 f"（best 在 ep{r['best_episode']}），缺尾部评估" for r in partial]
+        body.append("")
+    else:
+        body += ["全部 run 都有 SUCCESS 标记，final 有效。", ""]
+    body += [
         "## run 清单",
     ]
     body += [f"- `long_runs/{name}`" for name in run_names]

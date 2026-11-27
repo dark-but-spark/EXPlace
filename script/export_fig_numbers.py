@@ -9,6 +9,7 @@ Usage:
 """
 
 import argparse
+import glob
 import json
 import os
 import statistics
@@ -296,29 +297,39 @@ N["f11.e8"] = {
 
 
 # ---- f12: E3 — superblue1 uniform 对照 ------------------------------------
-def _per_seed_roots(template):
-    bests, finals, seeds = [], [], []
+def _per_seed_roots(template, variant="adaptive_global", bench="superblue1"):
+    """返回 (bests, finals, seeds, partial_seeds)。partial = 该 run 没有 SUCCESS 标记。"""
+    bests, finals, seeds, partial = [], [], [], []
     for s in S:
-        b, f = pg.best_final(template.format(s), "adaptive_global", "superblue1", [s])
-        if b:
-            bests += b
+        root = template.format(s)
+        b, f = pg.best_final(root, variant, bench, [s])
+        if not b:
+            continue
+        bests += b
+        seeds.append(s)
+        done = glob.glob(os.path.join(root, "*", bench, f"seed_{s}", "SUCCESS"))
+        if done:
             finals += f
-            seeds.append(s)
-    return bests, finals, seeds
+        else:
+            partial.append(s)
+    return bests, finals, seeds, partial
 
 
 _b0b, _b0f = pg.best_final(f"{R}/20261124_B0_sb1", "adaptive_global", "superblue1")
 _fgb, _fgf = pg.best_final(f"{R}/20261121_superblue1_repro", "fixed_global", "superblue1")
-_ub, _uf, _useeds = _per_seed_roots(f"{R}/20261126_sb1_unif_s{{}}")
-_pb, _pf, _pseeds = _per_seed_roots(f"{R}/20261124_P_superblue1_s{{}}")
+_ub, _uf, _useeds, _upartial = _per_seed_roots(f"{R}/20261126_sb1_unif_s{{}}")
+_pb, _pf, _pseeds, _ppartial = _per_seed_roots(f"{R}/20261124_P_superblue1_s{{}}")
 
 
-def _arm(bests, finals, seeds, ref):
+def _arm(bests, finals, seeds, ref, partial=()):
     if not bests:
         return None
     mean = statistics.mean(bests)
     return {"seeds": seeds, "n": len(bests),
-            "best": round(mean, 1), "final": round(statistics.mean(finals), 1),
+            "partial_seeds": list(partial),
+            "best": round(mean, 1),
+            "final": round(statistics.mean(finals), 1) if finals else None,
+            "final_n": len(finals),
             "pct_vs_ref": round(100 * (mean - ref) / ref, 2)}
 
 
@@ -326,11 +337,13 @@ N["f12.e3_sb1"] = {
     "baseline_fixed_global": round(statistics.mean(_fgb), 1),
     "baseline_B0": round(statistics.mean(_b0b), 1),
     "arm_B0": _arm(_b0b, _b0f, S, statistics.mean(_b0b)),
-    "arm_probe_P": _arm(_pb, _pf, _pseeds, statistics.mean(_b0b)),
-    "arm_uniform": _arm(_ub, _uf, _useeds, statistics.mean(_b0b)),
+    "arm_probe_P": _arm(_pb, _pf, _pseeds, statistics.mean(_b0b), _ppartial),
+    "arm_uniform": _arm(_ub, _uf, _useeds, statistics.mean(_b0b), _upartial),
     "arm_uniform_vs_fixed": (round(100 * (statistics.mean(_ub) - statistics.mean(_fgb))
                                    / statistics.mean(_fgb), 2) if _ub else None),
-    "note": "seed 7 首次因 OpenTimer flaky (rc=134) 失败，已 RESUME 重跑；重跑完成前 n<3",
+    "note": ("seed 7 首次因 OpenTimer flaky(rc=134) 失败；RESUME 重跑到 ep2800 后"
+             "被误杀（pkill 打到 tmux server），因此 s7 只有 best、没有 final。"
+             "best 仍有效（ep1200 的 575.01M，之后 8 次评估都没更低）。"),
 }
 
 
