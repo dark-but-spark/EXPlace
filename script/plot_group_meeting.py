@@ -699,12 +699,154 @@ def fig7_probe(outdir):
     return path
 
 
+# ------------------------------------------------------- fig9/fig10 (2026-11-26 批次)
+ARCHIVE = "experiment_records"
+
+
+def archive_rows(relative):
+    """读 script/archive_queue_20261126.py 生成的归档表（不做任何手写）。"""
+    path = os.path.join(ARCHIVE, relative)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"缺少 {path}：先跑 script/archive_queue_20261126.py")
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def fig9_e10_terrain(outdir):
+    """E10: (df x hier) 冻结网格的地形（左热力图，右同 hier 扫 df）。"""
+    rows = archive_rows(os.path.join("20261126_e10_grid", "grid_summary.csv"))
+    dfs = sorted({float(r["df"]) for r in rows})
+    hiers = sorted({float(r["hier"]) for r in rows}, reverse=True)
+    best, pct = {}, {}
+    for r in rows:
+        key = (float(r["hier"]), float(r["df"]))
+        best[key] = float(r["best_gp_hpwl"]) / 1e6
+        pct[key] = float(r["pct_vs_baseline"])
+    grid = np.full((len(hiers), len(dfs)), np.nan)
+    for i, h in enumerate(hiers):
+        for j, d in enumerate(dfs):
+            if (h, d) in pct:
+                grid[i, j] = pct[(h, d)]
+    champion = min(best, key=best.get)
+
+    fig, axes = plt.subplots(1, 2, figsize=FIGSIZE,
+                             gridspec_kw={"width_ratios": [1.25, 1.0]})
+    ax = axes[0]
+    im = ax.imshow(np.ma.masked_invalid(grid), cmap="RdYlGn_r",
+                   vmin=-4, vmax=1.5, aspect="auto")
+    for i, h in enumerate(hiers):
+        for j, d in enumerate(dfs):
+            if np.isnan(grid[i, j]):
+                ax.text(j, i, "reg=0\n(排除)", ha="center", va="center",
+                        fontsize=8.5, color="#616161")
+                continue
+            ax.text(j, i, f"{best[(h, d)]:.1f}M\n{pct[(h, d)]:+.2f}%",
+                    ha="center", va="center", fontsize=10, fontweight="bold",
+                    color="white" if abs(grid[i, j]) > 2.4 else "black")
+    ax.set_xticks(range(len(dfs)))
+    ax.set_xticklabels([f"{d:.2f}" for d in dfs])
+    ax.set_yticks(range(len(hiers)))
+    ax.set_yticklabels([f"{h:.2f}" for h in hiers])
+    ax.set_xlabel("df weight (dose)")
+    ax.set_ylabel("hier weight (dose)")
+    ax.set_title("frozen grid: best GP-HPWL (M) and delta vs fixed_global")
+    ax.grid(False)
+    cb = fig.colorbar(im, ax=ax, fraction=0.045, pad=0.02)
+    cb.set_label("vs baseline [%] (greener = better)")
+
+    ax = axes[1]
+    colors = ["#c62828", "#ef6c00", "#2e7d32", "#1565c0"]
+    for h, color in zip(sorted({h for h in hiers}), colors):
+        xs = [d for d in dfs if (h, d) in best]
+        ys = [best[(h, d)] for d in xs]
+        ax.plot(xs, ys, "o-", color=color, lw=2.2, ms=7, label=f"hier={h:.2f}")
+    base = BASE["superblue18"] / 1e6
+    ax.axhline(base, color="black", ls="--", lw=1.3)
+    ax.annotate(f"fixed_global {base:.1f}M", xy=(dfs[0], base), xytext=(4, 6),
+                textcoords="offset points", fontsize=9)
+    ax.set_xlabel("df weight (dose)")
+    ax.set_ylabel("best GP-HPWL [M]")
+    ax.set_title("sweep df within each hier")
+    ax.legend(fontsize=9, title="hier")
+
+    fig.suptitle(
+        f"E10 - frozen (df, hier) terrain (seed 3): best cell df={champion[1]:.2f} "
+        f"hier={champion[0]:.2f} -> {best[champion]:.1f}M ({pct[champion]:+.2f}%)",
+        fontsize=12, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    path = os.path.join(outdir, "fig9_e10_terrain.png")
+    fig.savefig(path, dpi=DPI)
+    plt.close(fig)
+    return path
+
+
+def fig10_e8_schedule(outdir):
+    """E8: 评估调度两臂 vs fixed-200 控制臂（含每 seed 有效评估数）。"""
+    rows = archive_rows(os.path.join("20261126_e8_eval_schedule", "arm_summary.csv"))
+    per = archive_rows(os.path.join("20261126_e8_eval_schedule", "per_seed_metrics.csv"))
+    ctrl_b, ctrl_f = best_final(f"{RUN}/20261119_174820", "adaptive_global", "superblue18")
+    ctrl_best = statistics.mean(ctrl_b)
+
+    palette = {"e8_frontloaded_14ev": "#2e7d32", "e8_halfbudget_8ev": "#ef6c00"}
+    arms = [("fixed-200\n15 evals", ctrl_best, statistics.mean(ctrl_f), "#9e9e9e")]
+    for r in sorted(rows, key=lambda r: -float(r["best_gp_hpwl"])):
+        cfg = r["config"]
+        arms.append((cfg.replace("e8_", ""),
+                     float(r["best_gp_hpwl"]), float(r["final_gp_hpwl"]),
+                     palette.get(cfg, "#1565c0")))
+
+    fig, axes = plt.subplots(1, 2, figsize=FIGSIZE,
+                             gridspec_kw={"width_ratios": [1.0, 1.1]})
+    ax = axes[0]
+    x = np.arange(len(arms))
+    for i, (label, b, f, color) in enumerate(arms):
+        ax.bar(i - 0.19, b / 1e6, 0.36, color=rgba(color, 0.92), edgecolor="black", lw=0.7)
+        ax.bar(i + 0.19, f / 1e6, 0.36, color=rgba(color, 0.35), edgecolor="black", lw=0.7)
+        ax.text(i - 0.19, b / 1e6 - 0.4, f"{b/1e6:.1f}", ha="center", va="top",
+                fontsize=9, fontweight="bold", color="white")
+        ax.text(i + 0.19, f / 1e6 - 0.4, f"{f/1e6:.1f}", ha="center", va="top",
+                fontsize=8.5, color="#37474f")
+        ax.text(i, max(b, f) / 1e6 + 0.9, f"{100*(b-ctrl_best)/ctrl_best:+.2f}%",
+                ha="center", fontsize=9, fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels([a[0] for a in arms], fontsize=9)
+    ax.set_ylabel("GP-HPWL [M]")
+    ax.set_title("best (solid) vs final (light), mean over 3 seeds")
+    ax.grid(axis="y", alpha=0.3, ls="--")
+
+    ax = axes[1]
+    for cfg, color in palette.items():
+        pts = [r for r in per if r["config"] == cfg]
+        ax.scatter([int(r["evals"]) for r in pts],
+                   [float(r["best_gp_hpwl"]) / 1e6 for r in pts],
+                   s=95, color=color, edgecolors="black", zorder=3,
+                   label=cfg.replace("e8_", ""))
+        for r in pts:
+            ax.annotate(f"s{r['seed']} / invalid={r['invalid_evals']}",
+                        (int(r["evals"]), float(r["best_gp_hpwl"]) / 1e6),
+                        textcoords="offset points", xytext=(7, 3), fontsize=8.5)
+    ax.axhline(ctrl_best / 1e6, color="black", ls="--", lw=1.3,
+               label="fixed-200 control (15 evals)")
+    ax.set_xlabel("valid physical evaluations per seed")
+    ax.set_ylabel("best GP-HPWL [M]")
+    ax.set_title("每 seed：有效评估数 vs best（少评估的 seed 更差）")
+    ax.legend(fontsize=8.5, loc="lower right")
+    fig.suptitle("E8 - fewer / front-loaded evaluations do not pay off on sb18 (3 seeds, descriptive)",
+                 fontsize=12, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    path = os.path.join(outdir, "fig10_e8_schedule.png")
+    fig.savefig(path, dpi=DPI)
+    plt.close(fig)
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outdir", default="reports/group_meeting")
     args = ap.parse_args()
     os.makedirs(args.outdir, exist_ok=True)
-    for fn in (fig1, fig2, fig3, fig4, fig5, fig6_heavy, fig7_probe, fig8_training):
+    for fn in (fig1, fig2, fig3, fig4, fig5, fig6_heavy, fig7_probe, fig8_training,
+               fig9_e10_terrain, fig10_e8_schedule):
         try:
             print("wrote", fn(args.outdir))
         except Exception as exc:

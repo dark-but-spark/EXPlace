@@ -44,9 +44,9 @@
     },
     "dfhier": {
       "n_eval": 14,
-      "best": 259.1,
-      "final": 264.1,
-      "pct": -4.93
+      "best": 258.9,
+      "final": 267.0,
+      "pct": -4.99
     },
     "uniform": {
       "n_eval": 17,
@@ -216,10 +216,10 @@
       "wire": 0.126
     },
     "dfhier": {
-      "reg": 0.127,
-      "hier": 0.327,
-      "df": 0.274,
-      "wire": 0.222
+      "reg": 0.123,
+      "hier": 0.302,
+      "df": 0.302,
+      "wire": 0.223
     },
     "probe": {
       "reg": 0.167,
@@ -380,5 +380,224 @@
       "avg_df": 0.339,
       "best": 261.3
     }
+  },
+  "f10.e10_terrain": {
+    "baseline": {
+      "fixed_global_sb18": 272545792.0,
+      "label": "fixed_global, seeds 3/7/11 (R1)"
+    },
+    "seed_scope": "seed 3 only (screening) — 补 seed 7/11 前不能下结论",
+    "excluded": [
+      {
+        "df": 0.5,
+        "hier": 0.3,
+        "reason": "reg = 0.95 - df - hier - 0.15 = 0（退化，未跑）"
+      }
+    ],
+    "n_cells": 11,
+    "champion": {
+      "df": 0.4,
+      "hier": 0.3,
+      "reg": 0.1,
+      "best": 263.36,
+      "final": 273.92,
+      "pct": -3.37,
+      "seeds": "3",
+      "n_eval": "15",
+      "config": "e10_grid/e10_fixed_df40_hier30"
+    },
+    "cells": [
+      {
+        "df": 0.4,
+        "hier": 0.3,
+        "reg": 0.1,
+        "best": 263.36,
+        "final": 273.92,
+        "pct": -3.37,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df40_hier30"
+      },
+      {
+        "df": 0.5,
+        "hier": 0.2,
+        "reg": 0.1,
+        "best": 264.08,
+        "final": 279.59,
+        "pct": -3.11,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df50_hier20"
+      },
+      {
+        "df": 0.4,
+        "hier": 0.2,
+        "reg": 0.2,
+        "best": 264.11,
+        "final": 271.52,
+        "pct": -3.1,
+        "seeds": "3",
+        "n_eval": "14",
+        "config": "e10_grid/e10_fixed_df40_hier20"
+      },
+      {
+        "df": 0.3,
+        "hier": 0.2,
+        "reg": 0.3,
+        "best": 264.8,
+        "final": 284.2,
+        "pct": -2.84,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df30_hier20"
+      },
+      {
+        "df": 0.5,
+        "hier": 0.1,
+        "reg": 0.2,
+        "best": 266.08,
+        "final": 266.08,
+        "pct": -2.37,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df50_hier10"
+      },
+      {
+        "df": 0.4,
+        "hier": 0.1,
+        "reg": 0.3,
+        "best": 269.07,
+        "final": 271.69,
+        "pct": -1.27,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df40_hier10"
+      },
+      {
+        "df": 0.3,
+        "hier": 0.3,
+        "reg": 0.2,
+        "best": 269.16,
+        "final": 276.85,
+        "pct": -1.24,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df30_hier30"
+      },
+      {
+        "df": 0.2,
+        "hier": 0.1,
+        "reg": 0.5,
+        "best": 272.4,
+        "final": 284.06,
+        "pct": -0.05,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df20_hier10"
+      },
+      {
+        "df": 0.2,
+        "hier": 0.3,
+        "reg": 0.3,
+        "best": 272.75,
+        "final": 284.71,
+        "pct": 0.07,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df20_hier30"
+      },
+      {
+        "df": 0.3,
+        "hier": 0.1,
+        "reg": 0.4,
+        "best": 273.65,
+        "final": 283.69,
+        "pct": 0.4,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df30_hier10"
+      },
+      {
+        "df": 0.2,
+        "hier": 0.2,
+        "reg": 0.4,
+        "best": 274.76,
+        "final": 274.96,
+        "pct": 0.81,
+        "seeds": "3",
+        "n_eval": "15",
+        "config": "e10_grid/e10_fixed_df20_hier20"
+      }
+    ],
+    "flat_row": [
+      272.4,
+      272.75,
+      274.76
+    ]
+  },
+  "f11.e8": {
+    "baseline_label": "fixed-200, 15 evals (A arm)",
+    "control": {
+      "n_eval": 15,
+      "best": 268860309.3,
+      "final": 278204928.0,
+      "wall_s": 9077
+    },
+    "arms": {
+      "e8_frontloaded_14ev": {
+        "n_eval": "14;14;14",
+        "invalid": "0;0;0",
+        "best": 274351925.0,
+        "final": 281960832.0,
+        "pct_vs_control": 2.04,
+        "wall_s": 6356
+      },
+      "e8_halfbudget_8ev": {
+        "n_eval": "6;8;6",
+        "invalid": "2;0;2",
+        "best": 281774133.0,
+        "final": 283447360.0,
+        "pct_vs_control": 4.8,
+        "wall_s": 8293
+      }
+    }
+  },
+  "f12.e3_sb1": {
+    "baseline_fixed_global": 542211914.7,
+    "baseline_B0": 500858826.7,
+    "arm_B0": {
+      "seeds": [
+        "3",
+        "7",
+        "11"
+      ],
+      "n": 3,
+      "best": 500858826.7,
+      "final": 545329130.7,
+      "pct_vs_ref": 0.0
+    },
+    "arm_probe_P": {
+      "seeds": [
+        "3",
+        "7",
+        "11"
+      ],
+      "n": 3,
+      "best": 470985280.0,
+      "final": 498161568.0,
+      "pct_vs_ref": -5.96
+    },
+    "arm_uniform": {
+      "seeds": [
+        "3",
+        "11"
+      ],
+      "n": 2,
+      "best": 455058496.0,
+      "final": 473655312.0,
+      "pct_vs_ref": -9.14
+    },
+    "arm_uniform_vs_fixed": -16.07,
+    "note": "seed 7 首次因 OpenTimer flaky (rc=134) 失败，已 RESUME 重跑；重跑完成前 n<3"
   }
 }

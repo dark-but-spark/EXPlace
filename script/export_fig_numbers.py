@@ -221,6 +221,119 @@ for label, root, init_df in WARM_ARMS:
     }
 
 
+# ---- f10/f11：2026-11-26 批次（E10 地形 / E8 评估调度）-------------------
+def archive(relative):
+    import csv as _csv
+    path = os.path.join("experiment_records", relative)
+    with open(path, newline="") as fh:
+        return list(_csv.DictReader(fh))
+
+
+def wall_mean(root, variant, bench, seeds):
+    """从 matrix 的 summary.csv 取墙钟均值（秒）。"""
+    import csv as _csv
+    path = os.path.join(root, "summary.csv")
+    if not os.path.isfile(path):
+        return None
+    values = []
+    for row in _csv.DictReader(open(path)):
+        if (row.get("variant") == variant and row.get("benchmark") == bench
+                and row.get("status") == "SUCCESS"):
+            try:
+                values.append(int(float(row["duration_seconds"])))
+            except (KeyError, ValueError):
+                pass
+    return round(statistics.mean(values)) if values else None
+
+
+_e10 = archive("20261126_e10_grid/grid_summary.csv")
+_cells = []
+for _r in _e10:
+    _cells.append({
+        "df": float(_r["df"]), "hier": float(_r["hier"]), "reg": float(_r["reg"]),
+        "best": round(float(_r["best_gp_hpwl"]) / 1e6, 2),
+        "final": round(float(_r["final_gp_hpwl"]) / 1e6, 2),
+        "pct": round(float(_r["pct_vs_baseline"]), 2),
+        "seeds": _r["seeds"], "n_eval": _r["evals"],
+        "config": _r["config"],
+    })
+_champ = min(_cells, key=lambda c: c["best"])
+N["f10.e10_terrain"] = {
+    "baseline": {"fixed_global_sb18": BASE["superblue18"],
+                 "label": "fixed_global, seeds 3/7/11 (R1)"},
+    "seed_scope": "seed 3 only (screening) — 补 seed 7/11 前不能下结论",
+    "excluded": [{"df": 0.50, "hier": 0.30,
+                  "reason": "reg = 0.95 - df - hier - 0.15 = 0（退化，未跑）"}],
+    "n_cells": len(_cells),
+    "champion": _champ,
+    "cells": sorted(_cells, key=lambda c: c["best"]),
+    "flat_row": sorted({c["best"] for c in _cells if c["df"] == 0.20}),
+}
+
+_e8 = {r["config"]: r for r in archive("20261126_e8_eval_schedule/arm_summary.csv")}
+_cb, _cf = pg.best_final(f"{R}/20261119_174820", "adaptive_global", "superblue18")
+_ctrl_best = statistics.mean(_cb)
+N["f11.e8"] = {
+    "baseline_label": "fixed-200, 15 evals (A arm)",
+    "control": {
+        "n_eval": 15,
+        "best": round(_ctrl_best, 1),
+        "final": round(statistics.mean(_cf), 1),
+        "wall_s": wall_mean(f"{R}/20261119_174820", "adaptive_global", "superblue18", S),
+    },
+    "arms": {
+        name: {
+            "n_eval": row["evals"],
+            "invalid": row["invalid"],
+            "best": round(float(row["best_gp_hpwl"]), 1),
+            "final": round(float(row["final_gp_hpwl"]), 1),
+            "pct_vs_control": round(100 * (float(row["best_gp_hpwl"]) - _ctrl_best) / _ctrl_best, 2),
+            "wall_s": int(float(row["wall"])),
+        }
+        for name, row in _e8.items()
+    },
+}
+
+
+# ---- f12: E3 — superblue1 uniform 对照 ------------------------------------
+def _per_seed_roots(template):
+    bests, finals, seeds = [], [], []
+    for s in S:
+        b, f = pg.best_final(template.format(s), "adaptive_global", "superblue1", [s])
+        if b:
+            bests += b
+            finals += f
+            seeds.append(s)
+    return bests, finals, seeds
+
+
+_b0b, _b0f = pg.best_final(f"{R}/20261124_B0_sb1", "adaptive_global", "superblue1")
+_fgb, _fgf = pg.best_final(f"{R}/20261121_superblue1_repro", "fixed_global", "superblue1")
+_ub, _uf, _useeds = _per_seed_roots(f"{R}/20261126_sb1_unif_s{{}}")
+_pb, _pf, _pseeds = _per_seed_roots(f"{R}/20261124_P_superblue1_s{{}}")
+
+
+def _arm(bests, finals, seeds, ref):
+    if not bests:
+        return None
+    mean = statistics.mean(bests)
+    return {"seeds": seeds, "n": len(bests),
+            "best": round(mean, 1), "final": round(statistics.mean(finals), 1),
+            "pct_vs_ref": round(100 * (mean - ref) / ref, 2)}
+
+
+N["f12.e3_sb1"] = {
+    "baseline_fixed_global": round(statistics.mean(_fgb), 1),
+    "baseline_B0": round(statistics.mean(_b0b), 1),
+    "arm_B0": _arm(_b0b, _b0f, S, statistics.mean(_b0b)),
+    "arm_probe_P": _arm(_pb, _pf, _pseeds, statistics.mean(_b0b)),
+    "arm_uniform": _arm(_ub, _uf, _useeds, statistics.mean(_b0b)),
+    "arm_uniform_vs_fixed": (round(100 * (statistics.mean(_ub) - statistics.mean(_fgb))
+                                   / statistics.mean(_fgb), 2) if _ub else None),
+    "note": "seed 7 首次因 OpenTimer flaky (rc=134) 失败，已 RESUME 重跑；重跑完成前 n<3",
+}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outdir", default="reports/fig_numbers")

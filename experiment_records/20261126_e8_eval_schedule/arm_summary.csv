@@ -1,0 +1,3 @@
+config,seeds,run_count,evals,invalid,best_gp_hpwl,final_gp_hpwl,pct_vs_baseline,gap,wall
+e8_frontloaded_14ev,3 7 11,3,14;14;14,0;0;0,274351925,281960832,2.04,2.82,6356
+e8_halfbudget_8ev,3 7 11,3,6;8;6,2;0;2,281774133,283447360,4.8,0.6,8293

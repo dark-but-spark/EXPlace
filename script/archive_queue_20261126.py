@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""Archive the 2026-11-26 queue batch into experiment_records/.
+
+Batch content (see script/run_queue_20261126.sh):
+    E10  frozen (df x hier) grid, seed 3 screening   -> 20261126_e10_grid
+    E8   adaptive evaluation schedule (14 / 8 evals) -> 20261126_e8_eval_schedule
+    E3   sb1 uniform control                         -> 20261126_e3_sb1_uniform
+
+Every number written here is read from the run artifacts
+(`physical_evaluations.csv`, `summary.csv`, `resolved_config.yaml`); nothing is
+typed by hand, so the archive can be regenerated at any time.
+
+Usage:
+    python script/archive_queue_20261126.py [--root long_runs]
+"""
+
+import argparse
+import csv
+import glob
+import os
+import statistics
+import sys
+from dataclasses import asdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import importlib.util
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+se = _load("summarize_experiment", os.path.join(HERE, "summarize_experiment.py"))
+
+ARCHIVE_ROOT = os.path.join(os.path.dirname(HERE), "experiment_records")
+
+FAMILIES = [
+    {
+        "key": "e10_grid",
+        "archive": "20261126_e10_grid",
+        "title": "E10 — (df x hier) frozen grid, seed 3",
+        "run_glob": "20261126_e10_*",
+        "baseline": ("20261119_174820", "fixed_global", "superblue18",
+                     "fixed_global 原始权重，3 seed（R1）"),
+        "why": (
+            "为「heavy 方向策略 v2」的第一步：`reward_weight_mode: fixed` 冻结权重，"
+            "只改 (df, hier) 剂量，得到**没有 corr 内生、没有起点漂移**的方向地形图。"
+            "权重构造：`wire=0.15`、`port=0.05`、`reg = 0.95 - df - hier - 0.15`；"
+            "因此 `df=0.50,hier=0.30` 会使 reg=0（退化）而被排除，网格是 11 格不是 12 格。"
+        ),
+    },
+    {
+        "key": "e8",
+        "archive": "20261126_e8_eval_schedule",
+        "title": "E8 — 评估调度（前重后轻 14 次 / 半预算 8 次）",
+        "run_glob": "20261126_e8_*",
+        "baseline": ("20261119_174820", "adaptive_global", "superblue18",
+                     "fixed-200 固定间隔 15 次评估（A 臂）"),
+        "why": (
+            "已有数据显示 best 的 90% 增益在 ep~2200 就拿到、eval=50 反而比 eval=100 差，"
+            "所以「均匀撒 15 次」大概率不是最优排布。两臂与 fixed-200 控制臂同配置、同先验，"
+            "只改 `evaluation_schedule`。"
+        ),
+    },
+    {
+        "key": "e3",
+        "archive": "20261126_e3_sb1_uniform",
+        "title": "E3 — superblue1 的 uniform 对照",
+        "run_glob": "20261126_sb1_unif_*",
+        "baseline": ("20261124_B0_sb1", "adaptive_global", "superblue1",
+                     "B0 臂：原始先验、3500 轮、ev200（等预算对照）"),
+        "why": (
+            "sb18 上 P 臂(265.1) 与 uniform(264.6) 打平，说明 P 的收益可能只是「逃出 reg 主导」；"
+            "sb1 当时缺 uniform 对照，无法消歧。本实验把这块补齐。"
+        ),
+    },
+]
+
+
+# ---------------------------------------------------------------- helpers
+def read_rows(path):
+    with open(path, newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def run_root(root, run):
+    return os.path.join(root, run)
+
+
+def config_name(run_dir, variant, bench, seed):
+    path = os.path.join(run_dir, variant, bench, f"seed_{seed}", "command.sh")
+    if not os.path.isfile(path):
+        return ""
+    tokens = open(path, encoding="utf-8", errors="replace").read().split()
+    for i, tok in enumerate(tokens):
+        if tok == "--config" and i + 1 < len(tokens):
+            return tokens[i + 1]
+    return ""
+
+
+def weights_of(run_dir, variant, bench, seed):
+    """读 resolved_config.yaml 的 trade_off_coeff（顺序 reg,hier,df,wire,port）。"""
+    path = glob.glob(os.path.join(
+        run_dir, variant, bench, f"seed_{seed}", "output", "rl_logs", "*", "*",
+        "resolved_config.yaml"))
+    if not path:
+        return None
+    lines = open(path[0], encoding="utf-8", errors="replace").read().splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith("trade_off_coeff"):
+            continue
+        body = line.split("trade_off_coeff:", 1)[-1].strip()
+        if body.startswith("["):        # 单行列表
+            values = body.strip("[] ").split(",")
+        else:                            # 多行列表：后续每个 "- 0.1"
+            values = []
+            for follow in lines[index + 1:]:
+                item = follow.strip()
+                if not item.startswith("-"):
+                    break
+                values.append(item.lstrip("- ").split("#")[0].strip())
+        try:
+            return [float(x) for x in values if x]
+        except ValueError:
+            return None
+    return None
+
+
+def wall_seconds(run_dir):
+    """(variant,bench,seed) -> duration_seconds，取最后一次出现的行。"""
+    path = os.path.join(run_dir, "summary.csv")
+    out = {}
+    if not os.path.isfile(path):
+        return out
+    for row in read_rows(path):
+        try:
+            key = (row["variant"], row["benchmark"], int(row["seed"]))
+        except (KeyError, ValueError):
+            continue
+        out[key] = (row.get("status", ""), int(float(row.get("duration_seconds") or 0)))
+    return out
+
+
+def baseline_best(root, spec):
+    run, variant, bench, _label = spec
+    runs = se.discover_runs(os.path.join(root, run))
+    values = [r.best_gp_hpwl for r in runs
+              if r.variant == variant and r.benchmark == bench]
+    if not values:
+        raise SystemExit(f"baseline {spec} not found under {root}/{run}")
+    return statistics.mean(values), len(values)
+
+
+# ---------------------------------------------------------------- collect
+def collect(root, family):
+    rows = []
+    for name in sorted(os.path.basename(p) for p in glob.glob(os.path.join(root, family["run_glob"]))):
+        run_dir = os.path.join(root, name)
+        if not os.path.isdir(run_dir):
+            continue
+        walls = wall_seconds(run_dir)
+        try:
+            runs = se.discover_runs(run_dir)
+        except ValueError as error:
+            print(f"  WARN {name}: {error}", file=sys.stderr)
+            continue
+        for metrics in runs:
+            key = (metrics.variant, metrics.benchmark, metrics.seed)
+            status, wall = walls.get(key, ("", 0))
+            cfg = config_name(run_dir, metrics.variant, metrics.benchmark, metrics.seed)
+            coeff = weights_of(run_dir, metrics.variant, metrics.benchmark, metrics.seed)
+            rows.append({
+                "run": name,
+                "config": cfg,
+                "variant": metrics.variant,
+                "benchmark": metrics.benchmark,
+                "seed": metrics.seed,
+                "evals": metrics.physical_evaluations,
+                "invalid_evals": metrics.invalid_evaluations,
+                "best_gp_hpwl": metrics.best_gp_hpwl,
+                "final_gp_hpwl": metrics.final_gp_hpwl,
+                "gp_best_to_final_pct": metrics.gp_best_to_final_percent,
+                "best_episode": metrics.best_gp_hpwl_episode,
+                "wall_seconds": wall,
+                "status": status,
+                "coeff": coeff,
+            })
+    return rows
+
+
+def add_pct(rows, base_best):
+    for row in rows:
+        row["pct_vs_baseline"] = 100.0 * (row["best_gp_hpwl"] - base_best) / base_best
+
+
+def dose(row, index):
+    return row["coeff"][index] if row["coeff"] else ""
+
+
+# ---------------------------------------------------------------- write
+PER_SEED_FIELDS = [
+    "run", "config", "variant", "benchmark", "seed", "evals", "invalid_evals",
+    "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline", "gp_best_to_final_pct",
+    "best_episode", "wall_seconds",
+]
+
+
+def fmt(value, digits=1):
+    return f"{value:,.{digits}f}"
+
+
+def write_csv(path, fields, rows):
+    with open(path, "w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def machine_block(rows):
+    lines = ["variant,benchmark,seeds,runs,evals,best,final,vs_baseline"]
+    for row in rows:
+        lines.append(",".join(str(row[k]) for k in (
+            "variant", "benchmark", "seeds", "run_count", "evals",
+            "best", "final", "pct")))
+    return "\n".join(lines)
+
+
+def summarize_group(rows, base_best):
+    bests = [r["best_gp_hpwl"] for r in rows]
+    finals = [r["final_gp_hpwl"] for r in rows]
+    return {
+        "seeds": " ".join(str(r["seed"]) for r in sorted(rows, key=lambda x: x["seed"])),
+        "run_count": len(rows),
+        "evals": ";".join(str(r["evals"]) for r in sorted(rows, key=lambda x: x["seed"])),
+        "invalid": ";".join(str(r["invalid_evals"]) for r in sorted(rows, key=lambda x: x["seed"])),
+        "best": round(statistics.mean(bests)),
+        "final": round(statistics.mean(finals)),
+        "pct": round(100.0 * (statistics.mean(bests) - base_best) / base_best, 2),
+        "gap": round(statistics.mean(r["gp_best_to_final_pct"] for r in rows), 2),
+        "wall": round(statistics.mean(r["wall_seconds"] for r in rows)),
+    }
+
+
+def write_e10(outdir, rows, base_best, base_label, family):
+    grid = {}
+    for row in rows:
+        grid.setdefault((dose(row, 2), dose(row, 1)), []).append(row)
+    table = []
+    for (df, hier), group in grid.items():
+        s = summarize_group(group, base_best)
+        table.append({"df": df, "hier": hier, "reg": dose(group[0], 0),
+                      "wire": dose(group[0], 3), "port": dose(group[0], 4),
+                      "seeds": s["seeds"], "evals": s["evals"],
+                      "best_gp_hpwl": s["best"], "final_gp_hpwl": s["final"],
+                      "pct_vs_baseline": s["pct"], "gap_pct": s["gap"],
+                      "wall_seconds": s["wall"], "config": group[0]["config"]})
+    table.sort(key=lambda r: r["best_gp_hpwl"])
+    write_csv(os.path.join(outdir, "grid_summary.csv"),
+              ["df", "hier", "reg", "wire", "port", "config", "seeds", "evals",
+               "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline", "gap_pct",
+               "wall_seconds"], table)
+
+    lines = [f"| df | hier | reg | best | final | vs 基线 | gap |", "|---|---|---|---|---|---|---|"]
+    for r in table:
+        lines.append(
+            f"| {r['df']:.2f} | {r['hier']:.2f} | {r['reg']:.2f} | "
+            f"**{r['best_gp_hpwl']/1e6:.2f}M** | {r['final_gp_hpwl']/1e6:.2f}M | "
+            f"{r['pct_vs_baseline']:+.2f}% | {r['gap_pct']:+.1f}% |")
+    return table, "\n".join(lines)
+
+
+def write_e8(outdir, rows, base_best, base_label, family):
+    arms = {}
+    for row in rows:
+        arms.setdefault(row["config"], []).append(row)
+    table = []
+    for config, group in sorted(arms.items()):
+        s = summarize_group(group, base_best)
+        table.append({"config": config, **s,
+                      "best_gp_hpwl": s["best"], "final_gp_hpwl": s["final"],
+                      "pct_vs_baseline": s["pct"]})
+    table.sort(key=lambda r: r["best_gp_hpwl"])
+    write_csv(os.path.join(outdir, "arm_summary.csv"),
+              ["config", "seeds", "run_count", "evals", "invalid", "best_gp_hpwl",
+               "final_gp_hpwl", "pct_vs_baseline", "gap", "wall"], table)
+    lines = ["| config | 评估次数 | mean best | mean final | vs 控制臂 | 墙钟 |",
+             "|---|---|---|---|---|---|"]
+    for r in table:
+        lines.append(
+            f"| `{r['config']}` | {r['evals']} | **{r['best_gp_hpwl']/1e6:.2f}M** | "
+            f"{r['final_gp_hpwl']/1e6:.2f}M | {r['pct_vs_baseline']:+.2f}% | {r['wall']} s |")
+    return table, "\n".join(lines)
+
+
+def write_e3(outdir, rows, base_best, base_label, family):
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row["run"], []).append(row)
+    table = []
+    for run, group in sorted(grouped.items()):
+        s = summarize_group(group, base_best)
+        table.append({"run": run, "config": group[0]["config"], **s,
+                      "best_gp_hpwl": s["best"], "final_gp_hpwl": s["final"],
+                      "pct_vs_baseline": s["pct"]})
+    table.sort(key=lambda r: r["best_gp_hpwl"])
+    write_csv(os.path.join(outdir, "arm_summary.csv"),
+              ["run", "config", "seeds", "run_count", "evals", "invalid",
+               "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline", "gap", "wall"], table)
+    lines = ["| run | seeds | best | final | vs B0 |", "|---|---|---|---|---|"]
+    for r in table:
+        lines.append(f"| `{r['run']}` | {r['seeds'] or '—'} | "
+                     f"**{r['best_gp_hpwl']/1e6:.2f}M** | {r['final_gp_hpwl']/1e6:.2f}M | "
+                     f"{r['pct_vs_baseline']:+.2f}% |")
+    return table, "\n".join(lines)
+
+
+WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3}
+EXTRA_FILES = {
+    "e10_grid": ("grid_summary.csv",),
+    "e8": ("arm_summary.csv",),
+    "e3": ("arm_summary.csv",),
+}
+
+
+def machine_rows(table, key):
+    out = []
+    for r in table:
+        out.append({
+            "variant": r.get("config", ""),
+            "benchmark": "superblue18" if key != "e3" else "superblue1",
+            "seeds": r.get("seeds", ""),
+            "run_count": r.get("run_count", 1),
+            "evals": r.get("evals", ""),
+            "best": r.get("best_gp_hpwl", ""),
+            "final": r.get("final_gp_hpwl", ""),
+            "pct": r.get("pct_vs_baseline", ""),
+        })
+    return out
+
+
+def write_readme(outdir, family, rows, table, table_md, base_best, base_label):
+    os.makedirs(outdir, exist_ok=True)
+    title = family["title"]
+    run_names = sorted({r["run"] for r in rows})
+    body = [
+        f"# {title}",
+        "",
+        f"> 归档：`experiment_records/{family['archive']}`　"
+        f"run 数：{len(run_names)}　逐 seed 行：{len(rows)}",
+        "",
+        f"> 基线：**{fmt(base_best)}**（{base_label}）",
+        "",
+        "## 目的",
+        "",
+        family["why"],
+        "",
+        "## 结果",
+        "",
+        table_md,
+        "",
+        "## 本目录文件",
+        "- `per_seed_metrics.csv` — 每个 (run, seed) 一行，含评估次数、非法评估数、墙钟",
+        f"- `{EXTRA_FILES[family['key']][0]}` — 本族汇总表（见上表）",
+        "- `run_metadata.txt` — 归档时的工具链 / git 快照",
+        "",
+        "## 机器可读汇总",
+        "```",
+        machine_block(machine_rows(table, family["key"])),
+        "```",
+        "",
+        "## run 清单",
+    ]
+    body += [f"- `long_runs/{name}`" for name in run_names]
+    body.append("")
+    path = os.path.join(outdir, "README.md")
+    open(path, "w", encoding="utf-8").write("\n".join(body))
+
+    meta_src = os.path.join(family["_root"], run_names[0], "run_metadata.txt")
+    if os.path.isfile(meta_src):
+        text = open(meta_src, encoding="utf-8", errors="replace").read()
+        open(os.path.join(outdir, "run_metadata.txt"), "w", encoding="utf-8").write(text)
+    return path
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", default="long_runs")
+    parser.add_argument("--archive-root", default=ARCHIVE_ROOT)
+    parser.add_argument("--only", nargs="*", default=None,
+                        help="只归档这些 family key（e10_grid / e8 / e3）")
+    args = parser.parse_args(argv)
+
+    for family in FAMILIES:
+        if args.only and family["key"] not in args.only:
+            continue
+        family["_root"] = args.root
+        print(f"== {family['key']} ({family['run_glob']})")
+        rows = collect(args.root, family)
+        if not rows:
+            print("   no rows, skipped")
+            continue
+        base_best, n_base = baseline_best(args.root, family["baseline"])
+        print(f"   baseline {family['baseline'][0]} {family['baseline'][1]} "
+              f"{family['baseline'][2]}: {fmt(base_best)} (n={n_base})")
+        add_pct(rows, base_best)
+        outdir = os.path.join(args.archive_root, family["archive"])
+        os.makedirs(outdir, exist_ok=True)
+        write_csv(os.path.join(outdir, "per_seed_metrics.csv"),
+                  PER_SEED_FIELDS, rows)
+        table, table_md = WRITERS[family["key"]](
+            outdir, rows, base_best, family["baseline"][3], family)
+        path = write_readme(outdir, family, rows, table, table_md,
+                            base_best, family["baseline"][3])
+        print(f"   wrote {path} (+{len(rows)} per-seed rows)")
+        for r in table:
+            key = (f"df={r['df']:.2f} hier={r['hier']:.2f}" if "df" in r
+                   else r.get("config") or r.get("run"))
+            print(f"     {key:38} best={fmt(r['best_gp_hpwl']):>12} "
+                  f"pct={r['pct_vs_baseline']:+6.2f}%")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
