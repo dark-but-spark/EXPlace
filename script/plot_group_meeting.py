@@ -769,8 +769,9 @@ def fig9_e10_terrain(outdir):
     ax.set_title("sweep df within each hier")
     ax.legend(fontsize=9, title="hier")
 
+    seeds = " ".join(sorted({s for r in rows for s in r.get("seeds", "").split()}))
     fig.suptitle(
-        f"E10 - frozen (df, hier) terrain (seed 3): best cell df={champion[1]:.2f} "
+        f"E10 - frozen (df, hier) terrain (seeds {seeds}): best cell df={champion[1]:.2f} "
         f"hier={champion[0]:.2f} -> {best[champion]:.1f}M ({pct[champion]:+.2f}%)",
         fontsize=12, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.94))
@@ -831,8 +832,9 @@ def fig10_e8_schedule(outdir):
     ax.set_ylabel("best GP-HPWL [M]")
     ax.set_title("每 seed：有效评估数 vs best（少评估的 seed 更差）")
     ax.legend(fontsize=8.5, loc="lower right")
-    fig.suptitle("E8 - fewer / front-loaded evaluations do not pay off on sb18 (3 seeds, descriptive)",
-                 fontsize=12, fontweight="bold")
+    seeds = " ".join(sorted({s for r in per for s in [r["seed"]]}))
+    fig.suptitle(f"E8 - evaluation schedule on sb18 (seeds {seeds}): front-loading and "
+                 f"halving both lose to fixed-200", fontsize=12, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     path = os.path.join(outdir, "fig10_e8_schedule.png")
     fig.savefig(path, dpi=DPI)
