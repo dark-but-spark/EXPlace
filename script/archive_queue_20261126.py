@@ -68,6 +68,20 @@ FAMILIES = [
         ),
     },
     {
+        "key": "op",
+        "archive": "20261128_opening_strategies",
+        "title": "开局参数策略（初始点 x 评估次数 x 退火）",
+        "run_glob": ("20261128_op*", "20261128_D*"),
+        "baseline": ("20261124_B0_sb18", "adaptive_global", "superblue18",
+                     "B0：EXPlace 原始 reg-heavy 先验 `[.45,.20,.15,.15]`、3500 轮、ev200（17 次）"),
+        "why": (
+            "把「初始点 / 评估次数 / 系数退火」当成开局策略的三个可调杠杆。"
+            "核心对照：reg-heavy@17=268.86、uniform@17=264.63、reg-heavy@25=264.81 "
+            "⇒ 换好先验与多 8 次评估等值（~4.2M），要判断二者是可加还是替代，"
+            "以及好初始点下评估能省到几次（A=10 次、B=25 次、C=E10 方向@17、C25=方向@25）。"
+        ),
+    },
+    {
         "key": "e1",
         "archive": "20261127_e1b_dense_early",
         "title": "E1-B — 前期密集评估、但不迁移方向（归因臂）",
@@ -260,8 +274,11 @@ def machine_block(rows):
 
 
 def summarize_group(rows, base_best):
-    bests = [r["best_gp_hpwl"] for r in rows]
+    # 未跑完的 run，其 best 只是"到目前为止的最小值"（只会偏高），不能和完整 run 平均。
+    # 有完整 run 时就只用完整 run；全都还在跑时才退回全部（并由 n_complete 标出）。
     complete = [r for r in rows if r["complete"]]
+    usable = complete or rows
+    bests = [r["best_gp_hpwl"] for r in usable]
     finals = [r["final_gp_hpwl"] for r in complete]
     walls = [r["wall_seconds"] for r in rows if r["wall_seconds"]]
     return {
@@ -324,13 +341,14 @@ def write_e8(outdir, rows, base_best, base_label, family):
     write_csv(os.path.join(outdir, "arm_summary.csv"),
               ["config", "seeds", "run_count", "evals", "invalid", "best_gp_hpwl",
                "final_gp_hpwl", "pct_vs_baseline", "gap", "wall"], table)
-    lines = ["| config | 评估次数 | mean best | mean final | vs 控制臂 | 墙钟 |",
-             "|---|---|---|---|---|---|"]
+    lines = ["| config | 评估次数 | 完整 run | mean best | mean final | vs 基线 | 墙钟 |",
+             "|---|---|---|---|---|---|---|"]
     for r in table:
         wall = "—" if r["wall"] is None else f"{r['wall']} s"
         lines.append(
-            f"| `{r['config']}` | {r['evals']} | **{r['best_gp_hpwl']/1e6:.2f}M** | "
-            f"{final_str(r['final_gp_hpwl'])} | {r['pct_vs_baseline']:+.2f}% | {wall} |")
+            f"| `{r['config']}` | {r['evals']} | {r['n_complete']}/{r['run_count']} | "
+            f"**{r['best_gp_hpwl']/1e6:.2f}M** | {final_str(r['final_gp_hpwl'])} | "
+            f"{r['pct_vs_baseline']:+.2f}% | {wall} |")
     return table, "\n".join(lines)
 
 
@@ -361,12 +379,13 @@ def write_e3(outdir, rows, base_best, base_label, family):
     return table, "\n".join(lines)
 
 
-WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3, "e1": write_e8}
+WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3, "e1": write_e8, "op": write_e8}
 EXTRA_FILES = {
     "e10_grid": ("grid_summary.csv",),
     "e8": ("arm_summary.csv",),
     "e3": ("arm_summary.csv",),
     "e1": ("arm_summary.csv",),
+    "op": ("arm_summary.csv",),
 }
 
 
