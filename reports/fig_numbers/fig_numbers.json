@@ -396,49 +396,38 @@
     ],
     "n_cells": 11,
     "champion": {
-      "df": 0.4,
-      "hier": 0.3,
+      "df": 0.5,
+      "hier": 0.2,
       "reg": 0.1,
-      "best": 263.36,
-      "final": 273.92,
-      "pct": -3.37,
-      "seeds": "3",
-      "n_eval": "15",
-      "config": "e10_grid/e10_fixed_df40_hier30"
+      "best": 260.28,
+      "final": 272.94,
+      "pct": -4.5,
+      "seeds": "3 7 11",
+      "n_eval": "15;15;15",
+      "config": "e10_grid/e10_fixed_df50_hier20"
     },
     "cells": [
-      {
-        "df": 0.4,
-        "hier": 0.3,
-        "reg": 0.1,
-        "best": 263.36,
-        "final": 273.92,
-        "pct": -3.37,
-        "seeds": "3",
-        "n_eval": "15",
-        "config": "e10_grid/e10_fixed_df40_hier30"
-      },
       {
         "df": 0.5,
         "hier": 0.2,
         "reg": 0.1,
-        "best": 264.08,
-        "final": 279.59,
-        "pct": -3.11,
-        "seeds": "3",
-        "n_eval": "15",
+        "best": 260.28,
+        "final": 272.94,
+        "pct": -4.5,
+        "seeds": "3 7 11",
+        "n_eval": "15;15;15",
         "config": "e10_grid/e10_fixed_df50_hier20"
       },
       {
         "df": 0.4,
-        "hier": 0.2,
-        "reg": 0.2,
-        "best": 264.11,
-        "final": 271.52,
-        "pct": -3.1,
-        "seeds": "3",
-        "n_eval": "14",
-        "config": "e10_grid/e10_fixed_df40_hier20"
+        "hier": 0.3,
+        "reg": 0.1,
+        "best": 264.05,
+        "final": 272.09,
+        "pct": -3.12,
+        "seeds": "3 7 11",
+        "n_eval": "15;15;15",
+        "config": "e10_grid/e10_fixed_df40_hier30"
       },
       {
         "df": 0.3,
@@ -461,6 +450,17 @@
         "seeds": "3",
         "n_eval": "15",
         "config": "e10_grid/e10_fixed_df50_hier10"
+      },
+      {
+        "df": 0.4,
+        "hier": 0.2,
+        "reg": 0.2,
+        "best": 267.14,
+        "final": 274.08,
+        "pct": -1.98,
+        "seeds": "3 7 11",
+        "n_eval": "14;15;15",
+        "config": "e10_grid/e10_fixed_df40_hier20"
       },
       {
         "df": 0.4,
@@ -544,6 +544,14 @@
       "wall_s": 9077
     },
     "arms": {
+      "e8b_middense_12ev": {
+        "n_eval": "12;12;10",
+        "invalid": "0;0;2",
+        "best": 272308277.0,
+        "final": 277986219.0,
+        "pct_vs_control": 1.28,
+        "wall_s": 6604
+      },
       "e8_frontloaded_14ev": {
         "n_eval": "14;14;14",
         "invalid": "0;0;0",

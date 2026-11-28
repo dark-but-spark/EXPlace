@@ -299,12 +299,12 @@ def write_e10(outdir, rows, base_best, base_label, family):
                "best_gp_hpwl", "final_gp_hpwl", "pct_vs_baseline", "gap_pct",
                "wall_seconds"], table)
 
-    lines = ["| df | hier | reg | best | final | vs 基线 | gap |",
-             "|---|---|---|---|---|---|---|"]
+    lines = ["| df | hier | reg | seeds | best | final | vs 基线 | gap |",
+             "|---|---|---|---|---|---|---|---|"]
     for r in table:
         gap = "—" if r["gap_pct"] is None else f"{r['gap_pct']:+.1f}%"
         lines.append(
-            f"| {r['df']:.2f} | {r['hier']:.2f} | {r['reg']:.2f} | "
+            f"| {r['df']:.2f} | {r['hier']:.2f} | {r['reg']:.2f} | {r['seeds']} | "
             f"**{r['best_gp_hpwl']/1e6:.2f}M** | {final_str(r['final_gp_hpwl'])} | "
             f"{r['pct_vs_baseline']:+.2f}% | {gap} |")
     return table, "\n".join(lines)
