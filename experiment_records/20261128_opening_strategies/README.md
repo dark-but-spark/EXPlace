@@ -1,6 +1,6 @@
 # 开局参数策略（初始点 x 评估次数 x 退火）
 
-> 归档：`experiment_records/20261128_opening_strategies`　run 数：12　逐 seed 行：12
+> 归档：`experiment_records/20261128_opening_strategies`　run 数：15　逐 seed 行：15
 
 > 基线：**268,860,309.3**（B0：EXPlace 原始 reg-heavy 先验 `[.45,.20,.15,.15]`、3500 轮、ev200（17 次））
 
@@ -15,7 +15,8 @@
 | `op_df50h20_17` | 17;17;17 | 3/3 | **261.29M** | 272.64M | -2.82% | 8666 s |
 | `op_u25` | 25;25;25 | 3/3 | **263.44M** | 279.58M | -2.02% | 9355 s |
 | `op_u10` | 10;10;10 | 3/3 | **269.99M** | 274.55M | +0.42% | 8134 s |
-| `op_u25_priorAnneal` | 10;10;10 | 0/3 | **272.95M** | —（未跑完） | +1.52% | — |
+| `op_u25_priorAnneal` | 25;24;25 | 3/3 | **271.99M** | 278.44M | +1.16% | 15531 s |
+| `op_u25_tempAnneal` | 4;4;4 | 0/3 | **281.63M** | —（未跑完） | +4.75% | — |
 
 ## 本目录文件
 - `per_seed_metrics.csv` — 每个 (run, seed) 一行，含评估次数、非法评估数、墙钟
@@ -28,20 +29,24 @@ variant,benchmark,seeds,runs,evals,best,final,vs_baseline
 op_df50h20_17,superblue18,3 7 11,3,17;17;17,261287152,272636096,-2.82
 op_u25,superblue18,3 7 11,3,25;25;25,263441611,279577291,-2.02
 op_u10,superblue18,3 7 11,3,10;10;10,269991200,274545349,0.42
-op_u25_priorAnneal,superblue18,3 7 11,3,10;10;10,272950848,,1.52
+op_u25_priorAnneal,superblue18,3 7 11,3,25;24;25,271989056,278439051,1.16
+op_u25_tempAnneal,superblue18,3 7 11,3,4;4;4,281632075,,4.75
 ```
 
 ## 完整性
 ⚠️ 下列 run **没有 SUCCESS**（崩溃/被中断），因此 **final 不可用**；它们的 `best` 仍然有效（best 是中断前已观测到的最小值，只会偏大不会偏小）：
 
-- `20261128_D1_priorAnneal_s11` seed 11：只跑到 10 次评估（best 在 ep100），缺尾部评估
-- `20261128_D1_priorAnneal_s3` seed 3：只跑到 10 次评估（best 在 ep500），缺尾部评估
-- `20261128_D1_priorAnneal_s7` seed 7：只跑到 10 次评估（best 在 ep450），缺尾部评估
+- `20261128_D2_tempAnneal_s11` seed 11：只跑到 4 次评估（best 在 ep100），缺尾部评估
+- `20261128_D2_tempAnneal_s3` seed 3：只跑到 4 次评估（best 在 ep200），缺尾部评估
+- `20261128_D2_tempAnneal_s7` seed 7：只跑到 4 次评估（best 在 ep150），缺尾部评估
 
 ## run 清单
 - `long_runs/20261128_D1_priorAnneal_s11`
 - `long_runs/20261128_D1_priorAnneal_s3`
 - `long_runs/20261128_D1_priorAnneal_s7`
+- `long_runs/20261128_D2_tempAnneal_s11`
+- `long_runs/20261128_D2_tempAnneal_s3`
+- `long_runs/20261128_D2_tempAnneal_s7`
 - `long_runs/20261128_opA_u10_s11`
 - `long_runs/20261128_opA_u10_s3`
 - `long_runs/20261128_opA_u10_s7`
