@@ -10,6 +10,9 @@
 | `20261128_opA/B/C` | 开局策略：uniform@10 / uniform@25 / E10方向@17 | `op_u10`、`op_u25`、`op_df50h20_17` | 9 run（3 臂 × 3 seed） | `q1128` | `long_runs/20261128_op*` |
 | `20261128_D1/D2` | 先验衰减 / 温度退火（各 3 seed） | `op_u25_priorAnneal`、`op_u25_tempAnneal` | 6 run | `q1128d`（等 q1128） | `long_runs/20261128_D*` |
 | `20261128_C25` | 方向 init + 25 次评估（检验两个杠杆可加性）| `op_df50h20_25` | 3 run | `q1128c25`（等 q1128d）| `long_runs/20261128_C25_*` |
+| `20261129_A1` | **sb1 版 E1-B**（密集 25 次、不迁移）| `e1b_dense_early_25ev` | sb1 × 3 seed（~7–9h/run）| `q1129` | `long_runs/20261129_e1b_sb1_*` |
+| `20261129_A2` | C 臂补 seed 17/23 | `op_df50h20_17` | 2 run | `q1129` lane7 | `long_runs/20261129_opC_df50h20_s{17,23}` |
+| `20261129_A3` | **C + 温度退火**（A3−C = 退火净效应）| `op_df50h20_17_ta` | 3 run | `q1129` lane7 | `long_runs/20261129_opC_ta_*` |
 
 ### 已完成（2026-11-27 状态）
 

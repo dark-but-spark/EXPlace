@@ -71,7 +71,7 @@ FAMILIES = [
         "key": "op",
         "archive": "20261128_opening_strategies",
         "title": "开局参数策略（初始点 x 评估次数 x 退火）",
-        "run_glob": ("20261128_op*", "20261128_D*"),
+        "run_glob": ("20261128_op*", "20261128_D*", "20261129_op*"),
         "baseline": ("20261124_B0_sb18", "adaptive_global", "superblue18",
                      "B0：EXPlace 原始 reg-heavy 先验 `[.45,.20,.15,.15]`、3500 轮、ev200（17 次）"),
         "why": (
@@ -93,6 +93,19 @@ FAMILIES = [
             "但分不清收益来自「前期评估密集」还是「方向迁移」。本臂把评估的**密度与位置**做成和 P 完全一致"
             "（前 500 eps 每 50 一次 = 10 次，之后每 200 一次 = 15 次，共 25 次；总轮数同为 3500），"
             "但**权重始终用原始先验、不做方向迁移**。P − 本臂 = 方向迁移的净效应；本臂 − B0 = 密度的净效应。"
+        ),
+    },
+    {
+        "key": "e1_sb1",
+        "archive": "20261129_e1b_sb1",
+        "title": "E1-B 的 superblue1 版 — 密集评估、不迁移方向（归因臂）",
+        "run_glob": ("20261129_e1b_sb1*",),
+        "baseline": ("20261124_B0_sb1", "adaptive_global", "superblue1",
+                     "B0(sb1)：原始先验、3500 轮、ev200（17 次）"),
+        "why": (
+            "sb18 上已证明 P 的收益几乎全部来自「多 8 次评估」（E1-B 264.81 vs P 265.06）。"
+            "sb1 上 P 比 B0 好 5.96%（3/3 配对胜），但同样没做归因。本臂把 sb1 的评估密度"
+            "与方向迁移拆开：P − 本臂 = 方向迁移净效应；本臂 − B0 = 密度净效应。"
         ),
     },
     {
@@ -379,13 +392,15 @@ def write_e3(outdir, rows, base_best, base_label, family):
     return table, "\n".join(lines)
 
 
-WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3, "e1": write_e8, "op": write_e8}
+WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3, "e1": write_e8,
+           "e1_sb1": write_e8, "op": write_e8}
 EXTRA_FILES = {
     "e10_grid": ("grid_summary.csv",),
     "e8": ("arm_summary.csv",),
     "e3": ("arm_summary.csv",),
     "e1": ("arm_summary.csv",),
     "op": ("arm_summary.csv",),
+    "e1_sb1": ("arm_summary.csv",),
 }
 
 
