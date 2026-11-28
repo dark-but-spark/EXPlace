@@ -39,6 +39,9 @@ class PPACorrelationWeightLearner:
         update_rate=0.25,
         temperature=0.25,
         prior_strength=0.25,
+        prior_anneal_episodes=0,
+        temperature_start=None,
+        temperature_anneal_episodes=0,
         min_weight=0.02,
         penalty_normalization="rank",
         hpwl_weight=1.0,
@@ -68,6 +71,12 @@ class PPACorrelationWeightLearner:
             raise ValueError("temperature must be positive")
         if not 0 <= prior_strength <= 1:
             raise ValueError("prior_strength must be in [0, 1]")
+        if prior_anneal_episodes < 0:
+            raise ValueError("prior_anneal_episodes must be non-negative")
+        if temperature_start is not None and temperature_start <= 0:
+            raise ValueError("temperature_start must be positive")
+        if temperature_anneal_episodes < 0:
+            raise ValueError("temperature_anneal_episodes must be non-negative")
         if min_weight < 0:
             raise ValueError("min_weight must be non-negative")
         if penalty_normalization not in ("rank", "raw"):
@@ -85,6 +94,11 @@ class PPACorrelationWeightLearner:
         self.update_rate = update_rate
         self.temperature = temperature
         self.prior_strength = prior_strength
+        # 可选退火：两个系数都随 episode 线性过渡到"终值"，用来解 D2（先验永不衰减）
+        # 与 D6（temperature=0.25 太陡，早期一个 proxy 就 one-hot）。默认 0/None = 完全不改行为。
+        self.prior_anneal_episodes = int(prior_anneal_episodes)
+        self.temperature_start = temperature_start
+        self.temperature_anneal_episodes = int(temperature_anneal_episodes)
         self.min_weight = min_weight
         self.penalty_normalization = penalty_normalization
         self.hpwl_weight = hpwl_weight
@@ -94,8 +108,15 @@ class PPACorrelationWeightLearner:
         self.metric_history = []
         self.last_correlations = np.zeros(len(self.learnable_indices), dtype=np.float64)
 
-    def observe(self, costs, gp_hpwl, tns=0.0, wns=0.0):
-        """Add one downstream evaluation and possibly update reward weights."""
+    def observe(self, costs, gp_hpwl, tns=0.0, wns=0.0, episode=None):
+        """Add one downstream evaluation and possibly update reward weights.
+
+        ``episode`` drives the two optional anneal schedules: ``prior_strength``
+        decays linearly to 0 over ``prior_anneal_episodes``; ``temperature``
+        moves from ``temperature_start`` to ``temperature`` over
+        ``temperature_anneal_episodes``. Defaults (0 / None / 0) or
+        ``episode=None`` reproduce the previous behaviour exactly.
+        """
         cost_vector = np.asarray(
             [float(costs[name]) for name in self.mask_names], dtype=np.float64
         )
@@ -113,6 +134,23 @@ class PPACorrelationWeightLearner:
         updated = len(self.metric_history) >= self.min_observations
 
         if updated:
+            anneal = 1.0
+            if episode is not None and self.prior_anneal_episodes > 0:
+                anneal = max(0.0, 1.0 - float(episode) / self.prior_anneal_episodes)
+            effective_prior_strength = self.prior_strength * anneal
+
+            effective_temperature = self.temperature
+            if (self.temperature_start is not None
+                    and self.temperature_anneal_episodes > 0
+                    and episode is not None):
+                t_anneal = max(
+                    0.0, 1.0 - float(episode) / self.temperature_anneal_episodes
+                )
+                effective_temperature = (
+                    self.temperature
+                    + (self.temperature_start - self.temperature) * t_anneal
+                )
+
             costs_array = np.asarray(self.cost_history)[:, self.learnable_indices]
             penalty_array = penalty_series
             correlations = np.asarray(
@@ -124,14 +162,14 @@ class PPACorrelationWeightLearner:
             if np.allclose(useful, 0.0):
                 learned_distribution = self.prior.copy()
             else:
-                logits = useful / self.temperature
+                logits = useful / effective_temperature
                 logits -= logits.max()
                 learned_distribution = np.exp(logits)
                 learned_distribution /= learned_distribution.sum()
 
             distribution = (
-                (1.0 - self.prior_strength) * learned_distribution
-                + self.prior_strength * self.prior
+                (1.0 - effective_prior_strength) * learned_distribution
+                + effective_prior_strength * self.prior
             )
             remaining_budget = (
                 self.learnable_budget - self.min_weight * len(self.learnable_indices)
@@ -231,6 +269,11 @@ def build_reward_weight_learner(args):
         update_rate=getattr(args, "reward_weight_update_rate", 0.25),
         temperature=getattr(args, "reward_weight_temperature", 0.25),
         prior_strength=getattr(args, "reward_weight_prior_strength", 0.25),
+        prior_anneal_episodes=getattr(args, "reward_weight_prior_anneal_episodes", 0),
+        temperature_start=getattr(args, "reward_weight_temperature_start", None),
+        temperature_anneal_episodes=getattr(
+            args, "reward_weight_temperature_anneal_episodes", 0
+        ),
         min_weight=getattr(args, "reward_weight_min", 0.02),
         penalty_normalization=getattr(args, "ppa_penalty_normalization", "rank"),
         hpwl_weight=getattr(args, "ppa_hpwl_weight", 1.0),

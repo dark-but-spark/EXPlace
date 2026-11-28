@@ -347,7 +347,7 @@ def main(args, config_path):
             return
         gp_hpwl, tns, wns = metrics
         weight_update = reward_weight_learner.observe(
-            trajectory, gp_hpwl=gp_hpwl, tns=tns, wns=wns
+            trajectory, gp_hpwl=gp_hpwl, tns=tns, wns=wns, episode=eval_episode
         )
         new_weights = [weight_update.weights[name] for name in args.used_masks[:-1]]
         sync_reward_weights(args, agent, test_env, ray_envs, new_weights)

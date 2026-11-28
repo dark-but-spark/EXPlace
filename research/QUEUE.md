@@ -7,7 +7,8 @@
 
 | ID | 实验 | 配置 | 任务 | tmux | RUN_ROOT |
 |---|---|---|---|---|---|
-| `q1127` | C=E10 补 seed 7/11（3 个 top 组合）+ A=E8b 中段密 12 次；严格 4 卡 × 1 任务 | — | 9 个任务分 3 波 | `q1127` | `long_runs/20261127_*`，日志 `long_runs/queue_1127.log` |
+| `20261128_opA/B/C` | 开局策略：uniform@10 / uniform@25 / E10方向@17 | `op_u10`、`op_u25`、`op_df50h20_17` | 9 run（3 臂 × 3 seed） | `q1128` | `long_runs/20261128_op*` |
+| `20261128_D1/D2` | 先验衰减 / 温度退火（各 3 seed） | `op_u25_priorAnneal`、`op_u25_tempAnneal` | 6 run | `q1128d`（等 q1128） | `long_runs/20261128_D*` |
 
 ### 已完成（2026-11-27 状态）
 

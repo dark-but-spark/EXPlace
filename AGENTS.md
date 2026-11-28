@@ -39,6 +39,9 @@ cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
 | 合法性门禁（valid/failure_reason） | ✅ 已实现 | `physical_evaluations.csv` |
 | 探针 → 方向 → warm-start 管线 | ✅ 已实现（`script/probe_direction.py`） | 队列/账本 |
 | 评估周期调度 `evaluation_schedule`（固定表） | ✅ 已实现并跑完（触发式未做） | `src/main.py`、R22 |
+| 先验衰减 `reward_weight_prior_anneal_episodes` | ✅ 已实现（默认 0 = 关，解 D2） | `adaptive_reward.py` |
+| 温度退火 `reward_weight_temperature_start/_anneal_episodes` | ✅ 已实现（默认 None/0 = 关，解 D6） | `adaptive_reward.py` |
+| `blend_direction()`（早期 corr 与先验收缩混合） | ❌ 未实现（设计见 SESSION_2026-11-27 §7） | — |
 | df 掩码细分（`df_mask_mode`） | ❌ 未实现（缺 cell cluster 数据） | — |
 | PPA surrogate | ❌ 未实现（数据量不足） | — |
 | SE 通道注意力（A1） | ❌ **已决定不做** | — |
@@ -152,6 +155,7 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 | **frozen 地形有脊**：df 0.40–0.50 × hier 0.10–0.30 | 3 seed：df50_hier20 **260.28M（−4.50%）**、df40_hier30 264.05M；df=0.20 整行贴基线 | R21 |
 | **frozen 追平 warm** → 自反馈没有额外贡献 | H2 warm 258.95M vs df50_hier20 frozen 260.28M（差 1.3M < 摆幅 7–8M）| R21 |
 | **省评估不划算**（14 次 +2.04% / 12 次 +1.82% / 8 次 +4.80%） | 三种形状全输；观测少 → 留在 reg-heavy 先验 | R22 |
+| **评估次数 vs 初始点**：uniform@17 ≈ reg-heavy@25 | 264.63 vs 264.81 → 两个杠杆疑似替代（A/B/C 在验）| R20/R25 |
 | **best 落在中段**：中位数 ep 1800，1200–2200 占 14/21 | → 「前重后轻」方向本身错 | R22 |
 | **sb1 上 uniform 不如探针 warm**（与 sb18 相反） | 495.04M（n=3，−1.16% vs B0，比 P 差 +5.11%） | R23 |
 | **P 的收益 = 评估密度，不是方向迁移** | E1-B（25 次评估/无迁移）264.81M（−1.51%）；P−E1-B = +0.25M | R25 |

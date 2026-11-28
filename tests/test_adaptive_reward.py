@@ -53,6 +53,53 @@ class PPACorrelationWeightLearnerTest(unittest.TestCase):
         self.assertAlmostEqual(result.weights["port"], 0.05)
         self.assertAlmostEqual(sum(result.weights.values()), 1.0)
 
+    def test_prior_annealing_releases_a_fully_anchored_prior(self):
+        # 解 D2：prior_strength 固定时先验拉力永不消失；anneal 到 episode 后应完全放开。
+        observations = [
+            ({"reg": 1, "hier": 3, "df": 1, "wire": 2, "port": 5}, 10),
+            ({"reg": 2, "hier": 2, "df": 1, "wire": 3, "port": 5}, 20),
+            ({"reg": 3, "hier": 1, "df": 1, "wire": 1, "port": 5}, 30),
+        ]
+        frozen = self.make_learner(prior_strength=1.0)
+        released = self.make_learner(prior_strength=1.0, prior_anneal_episodes=30)
+        for costs, hpwl in observations:
+            frozen.observe(costs, gp_hpwl=hpwl, episode=30)
+            released.observe(costs, gp_hpwl=hpwl, episode=30)
+
+        # prior_strength=1 且不衰减 → 学到的方向完全不进入
+        self.assertAlmostEqual(frozen.weights[0], frozen.prior[0] * 0.87 + 0.02, places=6)
+        # episode == anneal_episodes → 先验项归零，与 penalty 同向的 reg 应明显上升
+        self.assertGreater(released.weights[0], frozen.weights[0] + 0.05)
+
+    def test_temperature_annealing_softens_the_opening(self):
+        # 解 D6：temperature=0.05 时 early corr 直接 one-hot；从高温开始应更平缓。
+        observations = [
+            ({"reg": 1, "hier": 3, "df": 1, "wire": 2, "port": 5}, 10),
+            ({"reg": 2, "hier": 2, "df": 1, "wire": 3, "port": 5}, 20),
+            ({"reg": 3, "hier": 1, "df": 1, "wire": 1, "port": 5}, 30),
+        ]
+        steep = self.make_learner(temperature=0.05)
+        annealed = self.make_learner(
+            temperature=0.05, temperature_start=2.0, temperature_anneal_episodes=100
+        )
+        for costs, hpwl in observations:
+            steep.observe(costs, gp_hpwl=hpwl, episode=0)
+            annealed.observe(costs, gp_hpwl=hpwl, episode=0)
+        self.assertGreater(steep.weights[0], annealed.weights[0])
+
+    def test_episode_none_keeps_the_static_schedule(self):
+        # 不传 episode 时，两个退火开关都不能改变原来（静态）的行为
+        static = self.make_learner(prior_strength=1.0)
+        with_schedule = self.make_learner(
+            prior_strength=1.0, prior_anneal_episodes=10,
+            temperature_start=2.0, temperature_anneal_episodes=10,
+        )
+        costs = {"reg": 3, "hier": 1, "df": 1, "wire": 1, "port": 5}
+        for hpwl in (10, 20, 30):
+            static.observe(costs, gp_hpwl=hpwl)
+            with_schedule.observe(costs, gp_hpwl=hpwl)
+        np.testing.assert_allclose(static.weights, with_schedule.weights)
+
     def test_rejects_unknown_learnable_mask(self):
         with self.assertRaisesRegex(ValueError, "unknown learnable masks"):
             self.make_learner(learnable_masks=["timing"])
