@@ -1,0 +1,4 @@
+run,config,variant,benchmark,seed,complete,evals,invalid_evals,best_gp_hpwl,final_gp_hpwl,pct_vs_baseline,gp_best_to_final_pct,best_episode,wall_seconds
+20261129_e1b_sb1_s11,e1b_dense_early_25ev,adaptive_global,superblue1,11,1,25,0,477811968.0,555521408.0,-4.601468006473791,16.263602673091686,2300,23766
+20261129_e1b_sb1_s3,e1b_dense_early_25ev,adaptive_global,superblue1,3,1,24,1,459961280.0,469560544.0,-8.165483862758192,2.0869721903548055,1500,23934
+20261129_e1b_sb1_s7,e1b_dense_early_25ev,adaptive_global,superblue1,7,1,25,0,489158912.0,499805376.0,-2.3359705457388804,2.176483702703141,2500,23319

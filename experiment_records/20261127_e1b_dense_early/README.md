@@ -10,9 +10,9 @@ P 臂（500 eps @ev50 探针 → 迁移方向 → 3000 eps @ev200）比 B0 好 1
 
 ## 结果
 
-| config | 评估次数 | mean best | mean final | vs 控制臂 | 墙钟 |
-|---|---|---|---|---|---|
-| `e1b_dense_early_25ev` | 25;25;25 | **264.81M** | 268.07M | -1.51% | 8867 s |
+| config | 评估次数 | 完整 run | mean best | mean final | vs 基线 | 墙钟 |
+|---|---|---|---|---|---|---|
+| `e1b_dense_early_25ev` | 25;25;25 | 3/3 | **264.81M** | 268.07M | -1.51% | 8867 s |
 
 ## 本目录文件
 - `per_seed_metrics.csv` — 每个 (run, seed) 一行，含评估次数、非法评估数、墙钟
