@@ -96,6 +96,19 @@ FAMILIES = [
         ),
     },
     {
+        "key": "sb1_dir",
+        "archive": "20261129_sb1_direction",
+        "title": "方向 init 的跨电路检验（sb1，用 sb18 的 E10 冠军方向）",
+        "run_glob": ("20261129_sb1_dir_*",),
+        "baseline": ("20261124_B0_sb1", "adaptive_global", "superblue1",
+                     "B0(sb1)：原始 reg-heavy 先验、3500 轮、ev200（17 次）"),
+        "why": (
+            "唯一大杠杆「起点方向」只在 sb18 上验证过。本族把 sb18 的 E10 冠军方向"
+            "`[.10,.20,.50,.15,.05]` 直接搬到 sb1（同为 17 次评估、3500 轮），"
+            "用来判断方向是**可跨电路迁移的配方**还是**电路特异的产物**。"
+        ),
+    },
+    {
         "key": "e1_sb1",
         "archive": "20261129_e1b_sb1",
         "title": "E1-B 的 superblue1 版 — 密集评估、不迁移方向（归因臂）",
@@ -112,7 +125,7 @@ FAMILIES = [
         "key": "e3",
         "archive": "20261126_e3_sb1_uniform",
         "title": "E3 — superblue1 的 uniform 对照",
-        "run_glob": ("20261126_sb1_unif_*",),
+        "run_glob": ("20261126_sb1_unif_*", "20261129_sb1_unif_*"),
         "baseline": ("20261124_B0_sb1", "adaptive_global", "superblue1",
                      "B0 臂：原始先验、3500 轮、ev200（等预算对照）"),
         "why": (
@@ -393,7 +406,7 @@ def write_e3(outdir, rows, base_best, base_label, family):
 
 
 WRITERS = {"e10_grid": write_e10, "e8": write_e8, "e3": write_e3, "e1": write_e8,
-           "e1_sb1": write_e8, "op": write_e8}
+           "e1_sb1": write_e8, "sb1_dir": write_e8, "op": write_e8}
 EXTRA_FILES = {
     "e10_grid": ("grid_summary.csv",),
     "e8": ("arm_summary.csv",),
@@ -401,6 +414,7 @@ EXTRA_FILES = {
     "e1": ("arm_summary.csv",),
     "op": ("arm_summary.csv",),
     "e1_sb1": ("arm_summary.csv",),
+    "sb1_dir": ("arm_summary.csv",),
 }
 
 
