@@ -14,6 +14,8 @@
 | `20261129_A2` | C 臂补 seed 17/23 | `op_df50h20_17` | 2 run | `q1129` lane7 | `long_runs/20261129_opC_df50h20_s{17,23}` |
 | `20261129_A3` | **C + 温度退火**（A3−C = 退火净效应）| `op_df50h20_17_ta` | 3 run | `q1129` lane7 | `long_runs/20261129_opC_ta_*` |
 | `20261129_B1` | **静态温度扫描** T ∈ {0.10, 0.50, 1.00}（基线 0.25 = C 臂）| `opC_t010/t050/t100` | 9 run（3 臂 × 3 seed）| `q1129b`（等 q1129）| `long_runs/20261129_opT*` |
+| `20261129_s29` | T=0.10 补 seed 29（seed 7 触发 OpenTimer 段错误，换 seed）| `opC_t010` | 1 run | `seed29` | `long_runs/20261129_opT010_s29` |
+| `asyncchk` | 等 Ray 空闲后验收「异步 evaluator 崩溃恢复」| `test_async`（脚本生成）| 1 run | `asyncchk` | `long_runs/_async_crash_check` |
 | `20261129_N1` | **方向的跨电路检验**（sb18 的 E10 方向 → sb1）+ R23 的 sb1 uniform s7 + T=0.5 补 seed | `op_df50h20_17` / `adaptive_global_base3500_uniform` / `opC_t050` | 6 run（sb1 三个 6–8h）| `q1129n`（等 q1129b）| `long_runs/20261129_sb1_dir_*` 等 |
 
 ### 已完成（2026-11-27 状态）
