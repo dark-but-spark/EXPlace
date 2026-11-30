@@ -182,6 +182,22 @@ def process_args():
     # child so the crash only invalidates that one evaluation -- but MEASURED
     # 2026-11-30: the child hangs after CUDA init, so this is experimental only.
     # Practical mitigations: use another seed, or run with async_evaluation: 1.
+    # 触发式评估（QUEUE E8 的 D 臂）：只有代理指标动得够多才评，且受 min/max 间隔约束。
+    config_dict.setdefault('evaluation_trigger', None)
+    _trig = config_dict['evaluation_trigger']
+    if _trig is not None:
+        if not isinstance(_trig, dict):
+            raise ValueError("evaluation_trigger must be a mapping or null")
+        _rel = float(_trig.get('rel_change', 0.03))
+        _min = int(_trig.get('min_gap', 200))
+        _max = int(_trig.get('max_gap', 600))
+        if not 0 < _rel < 1:
+            raise ValueError("evaluation_trigger.rel_change must be in (0, 1)")
+        if _min <= 0 or _max < _min or _max > int(config_dict['episode']):
+            raise ValueError("evaluation_trigger needs 0 < min_gap <= max_gap <= episode")
+        _trig['rel_change'], _trig['min_gap'], _trig['max_gap'] = _rel, _min, _max
+        config_dict['evaluation_trigger'] = _trig
+
     config_dict.setdefault('opentimer_isolated', False)
     config_dict.setdefault('opentimer_timeout_s', 300.0)
     if config_dict['opentimer_isolated']:
@@ -354,6 +370,8 @@ def main(args, config_path):
     pending_eval = None
     pending_context = None
     last_metrics = (0.0, 0.0, 0.0)
+    # 触发式评估的状态：上次评估的 episode 与当时的代理指标
+    trigger_state = {'episode': 0, 'proxy': None}
 
     def update_reward_weights(trajectory, metrics, eval_episode):
         """Observe the evaluated placement in both sync and async modes."""
@@ -497,7 +515,22 @@ def main(args, config_path):
         consume_async_eval()
         gp_hpwl, tns, wns = last_metrics
         eval_schedule = getattr(args, 'evaluation_schedule', None)
-        if eval_schedule:
+        trigger = getattr(args, 'evaluation_trigger', None)
+        if trigger:
+            # 触发式：代理指标相对上次评估变化超过 rel_change 才评；
+            # 两次评估至少隔 min_gap、最长隔 max_gap。
+            _proxy = float(reward_info.get('scaled_reward', 0.0))
+            _gap = episode_counter - trigger_state['episode']
+            if trigger_state['proxy'] is None:
+                eval_due = True
+            elif _gap >= trigger['max_gap']:
+                eval_due = True
+            elif _gap < trigger['min_gap']:
+                eval_due = False
+            else:
+                _denom = max(abs(trigger_state['proxy']), 1e-8)
+                eval_due = abs(_proxy - trigger_state['proxy']) / _denom >= trigger['rel_change']
+        elif eval_schedule:
             eval_due = episode_counter in eval_schedule
         else:
             eval_due = episode_counter % args.evaluation_interval == 0
@@ -516,11 +549,17 @@ def main(args, config_path):
                     pending_eval = async_evaluator.evaluate.remote(
                         episode_counter, trajectory['macro_pos']
                     )
+                    if trigger:
+                        trigger_state['episode'] = episode_counter
+                        trigger_state['proxy'] = float(reward_info.get('scaled_reward', 0.0))
                     print(f"Submitted asynchronous physical evaluation for episode {episode_counter}")
                 else:
                     print("Physical evaluation pending; skipping stale submission")
             else:
                 trajectory = inference(args, model_path=None, agent=agent, test_env=test_env)
+                if trigger:
+                    trigger_state['episode'] = episode_counter
+                    trigger_state['proxy'] = float(reward_info.get('scaled_reward', 0.0))
                 gp_hpwl, tns, wns = test_problem.evaluate(trajectory['macro_pos'])
                 valid_value = getattr(test_problem, 'last_evaluation_valid', True)
                 valid = valid_value if isinstance(valid_value, bool) else True

@@ -171,6 +171,7 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 | **同秒启动两个矩阵 → RUN_ROOT 碰撞** | summary.csv 被两个批次交叉写入 | 显式 `RUN_ROOT=<日期_名字>`，不要靠时间戳 |
 | **失败 run 残留半成品 CSV** | 汇总时把坏数据算进去（曾误判 df=.40 更差） | `summarize_experiment.py` 报 "multiple eval_metrics.csv" 时，先把无 `physical_evaluations.csv` 的目录移走 |
 | **OpenTimer flaky 崩溃** | `nlohmann::json parse_error` + core dumped，exit 134 | `RESUME=1` 重跑；与配置无关 |
+| **新版 matplotlib + 系统 mpl_toolkits 冲突** | 所有新 run 在 import DREAMPlace 时 `ImportError: cannot import name 'docstring'` | 系统 `matplotlib-3.5.1-nspkg.pth` 把 `mpl_toolkits` 钉在 `/usr/lib/python3/dist-packages`，与 `~/.local` 的 matplotlib 3.10 不兼容。修法：把 DREAMPlace 里 8 处 `from mpl_toolkits.mplot3d import Axes3D`（只在 3D 调试画图用）包成 try/except + `Axes3D = None`（install 与源码两份都改） |
 | **NaN PPA 让任务整体崩** | `ValueError: PPA metrics must be finite` | 待修（TODO 健壮性）；临时靠重跑 |
 | **`log()` 写 stdout 污染 `$(...)`** | 配置名带上时间戳 → 矩阵 rc=2 | 日志一律 `>&2`，stdout 只留返回值 |
 | **bash 运行中改脚本** | 读到错位、行为诡异 | 运行中的脚本不覆盖；改成 `.fixed` 等它结束后替换 |
