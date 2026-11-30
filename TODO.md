@@ -124,3 +124,31 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] 不把 cu118 PyTorch 与未经验证的 CUDA12 extension 当作正式性能基线。
 - [ ] 不用 GP-HPWL 单独宣称 PPA 改善。
 - [ ] 不把单 benchmark、3 seed 的结果写成统计显著或普适结论。
+
+## P1: OpenTimer 段错误（2026-11-30 实测）
+
+`opT010_s7`（T=0.10 + seed 7）连续两次 **exit 139 = SIGSEGV**，都挂在 `launch rc tree construction...`
+（OpenTimer 构建 RC 树），崩溃前 legalization 位移 14.66、Greedy 2.45 s ⇒ **是"坏布局触发 OpenTimer
+的 bug"，不是随机 flaky**，重试无效。
+
+**已尝试且不可用**：把时序评估放到 fork 出来的子进程（`opentimer_isolated: True`）。
+- 崩溃路径 OK：注入 `OPENTIMER_SIMULATE_CRASH=1` 后 run 继续跑，评估记成 `valid=0, opentimer_signal:11`。
+- **正常路径不可用**：`fork()` 后子进程里的 OpenTimer 调用永不返回（每次评估 `opentimer_timeout:120s`），
+  因为父进程已持有 CUDA context 与 OpenMP 线程 ⇒ 打开该开关会把**所有**评估变成 valid=0。
+  已在 `main.py` 加启动警告，默认关闭。
+
+**已实现的缓解（提交 `1b757a2`）**：`async_evaluation: 1` 时评估跑在 Ray actor 里，`main.py` 把所有
+对该 actor 的 `ray.get` 包成 `async_get()`：worker 崩溃（`RayActorError`）时自动重建 actor、把这次评估
+记成 `valid=0, failure_reason=evaluator_worker_crashed` 并继续训练；成功后的 `save_placement/plot`
+也走同一包装。崩溃钩子：`EVALUATOR_SIMULATE_CRASH=1` 或 `/tmp/EVALUATOR_CRASH_TRIGGER` 存在时
+actor 直接 `os._exit(9)`。
+
+⚠️ **验收状态**：白天这台机器有 ~390 个 ray worker（别人的任务），evaluator actor 排不上、第一次
+评估一直 pending，`evaluate()` 从没进入 ⇒ 崩溃路径**尚未在真实集群上验收**。已挂等待器
+`script/wait_ray_quiet_and_test_async.sh`（tmux `asyncchk`）：等 ray worker < 50 时自动跑 3 次评估的
+小验收，日志 `long_runs/async_crash_test.log`，脚本自己打 PASS/FAIL。
+
+**其余可用做法（按代价）**
+1. 把崩溃的 (config, seed) 对当作不可跑，换 seed（T=0.10 已换 seed 29）。
+2. 用 `async_evaluation: 1`（见上）。
+3. 长期：独立 evaluator 进程 + 重启/跳过策略。
