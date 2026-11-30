@@ -124,3 +124,23 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] 不把 cu118 PyTorch 与未经验证的 CUDA12 extension 当作正式性能基线。
 - [ ] 不用 GP-HPWL 单独宣称 PPA 改善。
 - [ ] 不把单 benchmark、3 seed 的结果写成统计显著或普适结论。
+
+## P1: OpenTimer 段错误（2026-11-30 实测结论）
+
+`opT010_s7`（T=0.10 + seed 7）连续两次 **exit 139 = SIGSEGV**，都挂在
+`launch rc tree construction...`（OpenTimer 构建 RC 树）。两次分别在 ep≈2800 与 ep≈3000 的评估上崩溃，
+崩溃前 legalization 位移 14.66、Greedy 2.45 s ⇒ **是"坏布局触发 OpenTimer 的 bug"，不是随机 flaky**。
+
+**已尝试且不可用**：把时序评估放到 fork 出来的子进程（`opentimer_isolated: True`，
+`src/utils/timing_isolate.py`）。
+- 崩溃路径 OK：注入 `OPENTIMER_SIMULATE_CRASH=1` 后，run 继续跑，评估记成
+  `valid=0, opentimer_signal:11`（已端到端验证）。
+- **正常路径不可用**：`fork()` 之后子进程里的 OpenTimer 调用**永不返回**
+  （每次评估都 `opentimer_timeout:120s`），因为父进程已经持有 CUDA context 与 OpenMP 线程。
+  ⇒ 该开关会**把所有评估变成 valid=0**，已在 `main.py` 里加了启动警告，默认关闭。
+
+**现在的可用做法（按代价）**
+1. 把崩溃的 **(config, seed) 对** 当作不可跑，换一个 seed（如 T=0.10 用 seed 29）。
+2. 用 `async_evaluation: 1`：评估跑在 Ray actor（独立进程）里，崩溃变成**可捕获的异常**而不是 core dump。
+   注意：`main.py` 目前没有 try/except `RayActorError`，需要补 ~10 行才能真正"跳过这次评估"。
+3. 长期：独立 evaluator 进程 + 重启/跳过策略（本文件 P1「实现独立 evaluator process」那条）。

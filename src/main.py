@@ -177,6 +177,20 @@ def process_args():
     config_dict.setdefault('evaluation_interval', 100)
     # 可选：显式的评估 episode 列表（非均匀调度）。缺省 None = 用固定间隔，行为不变。
     config_dict.setdefault('evaluation_schedule', None)
+    # OpenTimer can segfault on a pathological placement; a SIGSEGV cannot be
+    # caught in Python. opentimer_isolated runs the timing evaluation in a forked
+    # child so the crash only invalidates that one evaluation -- but MEASURED
+    # 2026-11-30: the child hangs after CUDA init, so this is experimental only.
+    # Practical mitigations: use another seed, or run with async_evaluation: 1.
+    config_dict.setdefault('opentimer_isolated', False)
+    config_dict.setdefault('opentimer_timeout_s', 300.0)
+    if config_dict['opentimer_isolated']:
+        print(
+            "[WARNING] opentimer_isolated is EXPERIMENTAL: the forked child hangs "
+            "after CUDA init (measured 2026-11-30) and turns every evaluation into "
+            "valid=0. Use another seed or async_evaluation: 1 instead.",
+            file=sys.stderr,
+        )
     # Performance-oriented defaults: expensive artifacts are opt-in. Existing
     # configs that explicitly set these keys retain their historical behavior.
     config_dict.setdefault('evaluate_best_reward_with_dmp', False)

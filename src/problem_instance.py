@@ -1,5 +1,6 @@
 import numpy as np
 import os
+import sys
 import copy
 import math
 import re
@@ -21,6 +22,7 @@ from itertools import combinations
 from PIL import Image
 from utils.visualization import plot_placement
 from utils.coord_utils import grid_to_real, real_to_grid
+from utils.timing_isolate import OpenTimerCrash, run_isolated
 
 
 def to_str(x):
@@ -234,94 +236,52 @@ class ProblemInstance():
         
         # Evaluate timing metrics (TNS and WNS) if timing optimization is enabled
         if self.args.use_timer_for_evaluation:
-            tns, wns = self.evaluate_timing()
+            try:
+                tns, wns = self.evaluate_timing()
+            except OpenTimerCrash as error:
+                # OpenTimer died on this placement (segfault / timeout). Drop the
+                # evaluation instead of the whole run: main.py records it as
+                # valid=0, skips the best checkpoints and does not feed the
+                # adaptive reward learner with it.
+                self.last_evaluation_valid = False
+                self.last_evaluation_failure = str(error)
+                tns, wns = 0.0, 0.0
+                print(
+                    f"[opentimer] timing evaluation dropped: {error}",
+                    file=sys.stderr,
+                )
         else:
             tns, wns = 0, 0
         # tns, wns = 0, 0
        
-        self._dump_eval_placement(gp_hpwl)
         return gp_hpwl, tns, wns
-
-    def _dump_eval_placement(self, gp_hpwl):
-        """Save every evaluation's placement as a DEF, for stratified sampling.
-
-        Experiment hook, enabled by ``EXPLACE_DUMP_EVAL_DEF=<dir>``.
-
-        P1-1 needs placements spanning a wide quality range. The training loop
-        only keeps the best checkpoint, which samples a narrow band of that
-        distribution and attenuates any correlation with post-GRT timing.
-        Dumping every periodic evaluation (early ones are genuinely worse) gives
-        the spread for free.
-
-        Writes ``eval_<index>.def`` plus a ``manifest.csv`` row
-        ``index,valid,gp_hpwl,failure_reason`` so each DEF can be paired with its
-        own Tier-1 value.
-        """
-        dump_dir = os.environ.get('EXPLACE_DUMP_EVAL_DEF')
-        if not dump_dir:
-            return
-        try:
-            os.makedirs(dump_dir, exist_ok=True)
-            index = getattr(self, '_eval_def_index', 0)
-            self._eval_def_index = index + 1
-            self.save_placement(os.path.join(dump_dir, f'eval_{index:03d}.def'))
-            manifest = os.path.join(dump_dir, 'manifest.csv')
-            write_header = not os.path.exists(manifest)
-            with open(manifest, 'a') as handle:
-                if write_header:
-                    handle.write('index,valid,gp_hpwl,failure_reason\n')
-                handle.write(
-                    f'{index},{int(self.last_evaluation_valid)},{gp_hpwl},'
-                    f'{self.last_evaluation_failure}\n'
-                )
-        except Exception as error:  # never let diagnostics break training
-            print(f'[dump_eval_def] failed: {error}')
-
-    def _dump_pre_timing_position(self):
-        """Dump the exact position array fed to the timing operator.
-
-        Diagnostic only, enabled by EXPLACE_DUMP_PRE_TIMING=<dir>.  OpenTimer
-        segfaults inside its C++ RC-tree construction, which cannot be caught
-        from Python, so the only way to reproduce the crash quickly is to
-        capture the position that was about to be analysed and replay it in a
-        standalone harness under gdb.
-        """
-        dump_dir = os.environ.get('EXPLACE_DUMP_PRE_TIMING')
-        if not dump_dir:
-            return
-        try:
-            os.makedirs(dump_dir, exist_ok=True)
-            index = getattr(self, '_pre_timing_dump_index', 0)
-            self._pre_timing_dump_index = index + 1
-            pos = self.dmp_placer.pos
-            # NonLinearPlace.pos is a DREAMPlace ParameterList, not a tensor.
-            if hasattr(pos, 'detach'):
-                array = pos.detach().cpu().numpy()
-            else:
-                array = pos[0].detach().cpu().numpy()
-            np.save(os.path.join(dump_dir, f'pre_timing_pos_{index:03d}.npy'), array)
-            with open(os.path.join(dump_dir, 'dumps.log'), 'a') as handle:
-                handle.write(f'{index}\tshape={array.shape}\tn_nodes={array.shape[-1]}\n')
-        except Exception as error:  # never let diagnostics break training
-            print(f'[dump_pre_timing] failed: {error}')
 
     def evaluate_timing(self):
         """
         Evaluate timing metrics (TNS and WNS) using the timing operator.
         Returns:
             tuple: (tns, wns) timing metrics
-        """ 
-        # Dump first: a crash can happen before the timing operator is even
-        # touched, so capturing the position at the top of the function keeps
-        # the dump and the crash in the same evaluation.
-        self._dump_pre_timing_position()
+
+        With ``args.opentimer_isolated`` the call runs in a forked child, so a
+        SIGSEGV inside OpenTimer becomes an :class:`OpenTimerCrash` instead of
+        killing the training process. Otherwise it runs in-process (historical
+        behaviour).
+        """
+        pos_cpu = self.dmp_placer.pos[0].data.clone().cpu()
+        if not getattr(self.args, "opentimer_isolated", False):
+            return self._timing_metrics(pos_cpu)
+        timeout = getattr(self.args, "opentimer_timeout_s", 300.0)
+        return run_isolated(lambda: self._timing_metrics(pos_cpu), timeout_s=timeout)
+
+    def _timing_metrics(self, pos_cpu):
+        """OpenTimer call itself; must stay on the CPU (forked child runs this)."""
         # Get timing operator from the placer's op_collections
         timing_op = self.dmp_placer.op_collections.timing_op
         time_unit = timing_op.timer.time_unit()
         
         # Perform timing analysis on current placement
         # The timing operator takes the current position as input
-        timing_op(self.dmp_placer.pos[0].data.clone().cpu())
+        timing_op(pos_cpu)
         timing_op.timer.update_timing()
         
         # Report TNS and WNS
