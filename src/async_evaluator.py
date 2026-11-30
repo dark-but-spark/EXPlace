@@ -1,51 +1,17 @@
 """Isolated asynchronous DREAMPlace/OpenTimer evaluator."""
 
 import copy
-import os
-import sys
 
+import numpy as np
 import ray
 
 
-def _candidate_import_paths():
-    paths = []
-    module_file = globals().get('__file__')
-    if module_file:
-        src_dir = os.path.dirname(os.path.abspath(module_file))
-        root_dir = os.path.dirname(src_dir)
-        paths = [
-            src_dir,
-            os.path.join(root_dir, 'DREAMPlace', 'install'),
-            os.path.join(root_dir, 'DREAMPlace', 'install', 'dreamplace'),
-        ]
-    return paths
-
-
-def prepare_worker_import_paths(args):
-    """Make repo-local and DREAMPlace modules importable in a Ray worker."""
-    paths = list(getattr(args, 'runtime_paths', ()) or ())
-    paths.extend(_candidate_import_paths())
-    for path in paths:
-        if path and path not in sys.path:
-            sys.path.insert(0, path)
-
-
-_WORKER_PYTHONPATH = os.pathsep.join(
-    _candidate_import_paths() + [os.environ.get('PYTHONPATH', '')]
-).strip(os.pathsep)
-
-
-@ray.remote(
-    num_cpus=0,
-    num_gpus=0,
-    runtime_env={"env_vars": {"PYTHONPATH": _WORKER_PYTHONPATH}},
-)
+@ray.remote(num_gpus=0)
 class AsyncPhysicalEvaluator:
     """Own the physical-design state in one serialized Ray actor."""
 
     def __init__(self, args, benchmark):
         # A worker must never share PlaceDB/OpenTimer state with training.
-        prepare_worker_import_paths(args)
         from problem_instance import ProblemInstance
 
         eval_args = copy.copy(args)
@@ -54,6 +20,14 @@ class AsyncPhysicalEvaluator:
         self.problem = ProblemInstance(eval_args, benchmark, init=False)
 
     def evaluate(self, episode, macro_pos):
+        # Test hook: simulate a worker crash (SIGKILL-like) so the caller's
+        # RayActorError recovery can be exercised without a real OpenTimer bug.
+        import os
+        # Test hook: env var OR a shared trigger file (Ray workers may be started
+        # by a pre-existing cluster and not see the driver's environment).
+        if (os.environ.get("EVALUATOR_SIMULATE_CRASH") == "1"
+                or os.path.exists("/tmp/EVALUATOR_CRASH_TRIGGER")):
+            os._exit(9)
         frozen_pos = copy.deepcopy(macro_pos)
         metrics = self.problem.evaluate(frozen_pos)
         return {

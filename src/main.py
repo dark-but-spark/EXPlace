@@ -377,6 +377,38 @@ def main(args, config_path):
             writer.add_scalar(f'reward_weight/{name}', value, eval_episode)
         print(f"Adaptive reward weights: {weight_update.weights}")
 
+    def restart_async_evaluator(reason):
+        """A dead Ray actor cannot be reused; build a fresh one."""
+        nonlocal async_evaluator
+        print(f"[evaluator] worker died ({reason}); restarting a fresh actor",
+              file=sys.stderr)
+        try:
+            if async_evaluator is not None:
+                ray.kill(async_evaluator, no_restart=True)
+        except Exception:
+            pass
+        async_evaluator = AsyncPhysicalEvaluator.remote(args, args.design_name)
+
+    def _is_worker_crash(error):
+        text = f"{type(error).__name__}: {error}"
+        return any(key in text for key in
+                   ("RayActorError", "WorkerCrashed", "worker died", "RaySystemError"))
+
+    def async_get(future, what="evaluate"):
+        """ray.get that survives an evaluator crash.
+
+        Returns (ok, value). A crashed actor (e.g. OpenTimer segfault) is logged,
+        the actor is restarted, and ok=False so the caller can record the
+        evaluation as invalid instead of killing the whole run.
+        """
+        try:
+            return True, ray.get(future)
+        except Exception as error:                      # noqa: BLE001
+            if _is_worker_crash(error):
+                restart_async_evaluator(f"{what}: {str(error)[:200]}")
+                return False, None
+            raise
+
     def consume_async_eval(block=False):
         nonlocal pending_eval, pending_context, last_metrics, best_tns, best_gp_hpwl
         if pending_eval is None:
@@ -386,10 +418,24 @@ def main(args, config_path):
         )
         if not ready:
             return False
-        result = ray.get(ready[0])
+        ok, result = async_get(ready[0], what="evaluate")
         context = pending_context
         pending_eval = None
         pending_context = None
+        if not ok:
+            # The evaluator process died (e.g. OpenTimer segfault). Keep training:
+            # record the evaluation as invalid and re-queue nothing.
+            episode = context.get('episode')
+            if (episode is not None and not args.debug
+                    and context.get('kind') == 'periodic'):
+                save_physical_evaluation(
+                    os.path.join(args.log_dir, 'physical_evaluations.csv'),
+                    episode, 'periodic', *last_metrics,
+                    valid=False, failure_reason='evaluator_worker_crashed',
+                )
+            print(f"Physical evaluation dropped at episode {episode}: "
+                  f"evaluator worker crashed", file=sys.stderr)
+            return True
         gp_hpwl, tns, wns = result['metrics']
         eval_episode = result['episode']
         valid = bool(result.get('valid', True))
@@ -409,14 +455,14 @@ def main(args, config_path):
         last_metrics = (gp_hpwl, tns, wns)
         trajectory = context['trajectory']
         if context.get('kind') == 'best_reward':
-            ray.get(async_evaluator.save_placement.remote(os.path.join(args.placement_dir, 'best_reward.def')))
-            ray.get(async_evaluator.plot.remote(gp_hpwl, os.path.join(args.visualization_dir, 'best_reward.png')))
+            async_get(async_evaluator.save_placement.remote(os.path.join(args.placement_dir, 'best_reward.def')), what="save_placement")
+            async_get(async_evaluator.plot.remote(gp_hpwl, os.path.join(args.visualization_dir, 'best_reward.png')), what="plot")
             return True
         if args.use_timer_for_evaluation and tns > best_tns:
             best_tns = tns
             th.save(trajectory['macro_pos'], os.path.join(args.placement_dir, 'best_tns_macro_pos.pt'))
-            ray.get(async_evaluator.save_placement.remote(os.path.join(args.placement_dir, 'best_tns.def')))
-            ray.get(async_evaluator.plot.remote(gp_hpwl, os.path.join(args.visualization_dir, 'best_tns.png')))
+            async_get(async_evaluator.save_placement.remote(os.path.join(args.placement_dir, 'best_tns.def')), what="save_placement")
+            async_get(async_evaluator.plot.remote(gp_hpwl, os.path.join(args.visualization_dir, 'best_tns.png')), what="plot")
             agent.save_model(episode=eval_episode, path=args.model_dir, filename='best_tns_model.pt')
             save_best_metrics(best_metrics_path, eval_episode, 'tns', tns, gp_hpwl, wns,
                               context['reward_info'], context['actor_loss'], context['critic_loss'])
@@ -424,8 +470,8 @@ def main(args, config_path):
         if gp_hpwl < best_gp_hpwl:
             best_gp_hpwl = gp_hpwl
             th.save(trajectory['macro_pos'], os.path.join(args.placement_dir, 'best_gp_hpwl_macro_pos.pt'))
-            ray.get(async_evaluator.save_placement.remote(os.path.join(args.placement_dir, 'best_gp_hpwl.def')))
-            ray.get(async_evaluator.plot.remote(gp_hpwl, os.path.join(args.visualization_dir, 'best_gp_hpwl.png')))
+            async_get(async_evaluator.save_placement.remote(os.path.join(args.placement_dir, 'best_gp_hpwl.def')), what="save_placement")
+            async_get(async_evaluator.plot.remote(gp_hpwl, os.path.join(args.visualization_dir, 'best_gp_hpwl.png')), what="plot")
             agent.save_model(episode=eval_episode, path=args.model_dir, filename='best_gp_hpwl_model.pt')
             save_best_metrics(best_metrics_path, eval_episode, 'gp_hpwl', tns, gp_hpwl, wns,
                               context['reward_info'], context['actor_loss'], context['critic_loss'])
@@ -465,6 +511,7 @@ def main(args, config_path):
                         'actor_loss': actor_loss,
                         'critic_loss': critic_loss,
                         'kind': 'periodic',
+                        'episode': episode_counter,
                     }
                     pending_eval = async_evaluator.evaluate.remote(
                         episode_counter, trajectory['macro_pos']
@@ -555,6 +602,7 @@ def main(args, config_path):
                         'actor_loss': actor_loss,
                         'critic_loss': critic_loss,
                         'kind': 'best_reward',
+                        'episode': episode_counter,
                     }
                     pending_eval = async_evaluator.evaluate.remote(episode_counter, macro_pos)
                 elif async_evaluator is None:
