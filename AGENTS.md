@@ -1,6 +1,6 @@
 # AGENTS.md — EXPlace 自适应奖励权重项目
 
-> 给接手的 AI agent / 合作者看的**当前状态说明书**。取代 `archive/docs_2026-09/AGENT.md`
+> 给接手的 AI agent / 合作者看的**当前状态说明书**。取代 `.local/archive/docs_2026-09/AGENT.md`
 > （那份写于设计阶段、大量「NOT YET IMPLEMENTED」已过期，仅作历史）。
 > 最后更新：2026-11-26
 
@@ -11,10 +11,10 @@
 ```bash
 # 本地（Windows）：只读代码 / 写文档，不跑实验
 D:\project\PSS-MLOHI\EXPlace
-  code-cjy/          # 代码 + 配置 + 脚本（GitHub 权威版本）
-  research/          # 队列 / 账本 / 实验设计
-  papers/notes/      # 思路库
-  group_meeting_*/   # 组会材料
+  .server/          # 代码镜像 = 云端/GitHub 的内容（它是 .local/EXPlace 的 git worktree）
+  research/         # 队列 / 账本 / 实验设计 / 会话纪要
+  group_meeting_*/  # 组会材料（figures/ 里是 SVG）
+  .local/           # 本地专属、已 gitignore：papers/ ppt_assets/ archive/ repo/ EXPlace(旧上游快照)
 
 # 云端（Linux，8×GPU）：唯一能跑实验的地方
 cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
@@ -51,7 +51,7 @@ cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
 ## 2. 代码结构（只列你会碰到的）
 
 ```
-code-cjy/
+.server/
 ├── src/
 │   ├── main.py                    # 入口：训练循环、评估调度、权重同步
 │   ├── agent.py                   # PPO agent；resnet18 在此创建（:26）
@@ -91,7 +91,7 @@ code-cjy/
 6. **代码正交 ≠ 统计独立**：改内层（策略）→ 改 rollout → 改 proxy → 改 corr → **间接推动外层权重**。
    所以做内层改动的 A/B 必须 `reward_weight_mode=fixed`。
 
-### 已知缺陷（详见 `papers/notes/IDEA_LIBRARY.md` §10.4）
+### 已知缺陷（详见 `.local/papers/notes/IDEA_LIBRARY.md` §10.4）
 
 | # | 缺陷 | 一句话 |
 |---|---|---|
@@ -189,11 +189,11 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 | 现在有什么待跑实验 | `research/QUEUE.md`（含组会结论、P0/P1/P2、E1~E10）|
 | 已跑完的结论与数字 | `research/LEDGER.md`（R1~R20，含修正警示）|
 | 单个实验族的完整设计 | `research/DESIGNS/*.md` |
-| 论文启发 + 机制缺陷 + 待验证假设 | `papers/notes/IDEA_LIBRARY.md`（§0~§10）|
+| 论文启发 + 机制缺陷 + 待验证假设 | `.local/papers/notes/IDEA_LIBRARY.md`（§0~§10）|
 | **某一天做了什么、哪些说法被修正** | `research/SESSION_2026-11-27.md` |
 | 组会材料与图 | `group_meeting_2026-11-26/`（README + PROGRESS + figures）|
-| 冷归档原始数据 | `code-cjy/experiment_records/<日期_批名>/` |
-| 代码里待办 | `code-cjy/TODO.md` |
+| 冷归档原始数据 | `.server/experiment_records/<日期_批名>/` |
+| 代码里待办 | `.server/TODO.md` |
 | 本地/云端/GitHub 路径 | `LOCAL_REMOTE_MAP.md` |
 | 当前在跑什么 + 交接给下一个 agent | `NEXT_AGENT.md` |
 

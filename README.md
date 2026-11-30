@@ -1,226 +1,67 @@
-# EXPlace
+# EXPlace — 可学习奖励权重 / PPA 对齐
 
-**Expertise Can Be Helpful for Reinforcement Learning-based Macro Placement**
+> 基于 EXPlace（ICLR 2026）的宏布局强化学习，目标是让奖励信号与评估标签对齐真实 PPA。
+> **当前状态（2026-11-16）**：**P1-1 的 Tier-2（OpenROAD post-GRT）已跑通**，产出首个标签（`bp_fe` post-GRT TNS −75.59 / WNS −0.27）；OpenTimer 段错误根因已定位但决定不打补丁。
 
-*Published as a conference paper at* ***ICLR 2026***
+## 一句话现状
 
-Chengrui Gao, Yunqi Shi, Ke Xue, Ruo-Tong Chen, Siyuan Xu, Mingxuan Yuan, Chao Qian†, Zhi-Hua Zhou
+EXPlace 的瓶颈不在策略网络，而在**奖励信号**与**评估标签**。`step+γ=1` 已排除折扣混杂，P1-2 多电路实验又显示**权重学习的收益不可跨电路复现**，因此现在只剩一个关键问题：**评估标签本身可不可信（label fidelity）**。
 
-Nanjing University | Huawei Noah's Ark Lab
+## 先看这几个入口
 
----
+| 想做什么 | 打开 |
+|---|---|
+| **新 agent 交接（先读）** | [`HANDOVER_2026-11-04.md`](HANDOVER_2026-11-04.md) |
+| **目录总览** | [`DIRECTORY_INDEX.md`](DIRECTORY_INDEX.md) |
+| **下次组会 outline** | [`group_meeting_2026-11-19/OUTLINE.md`](group_meeting_2026-11-19/OUTLINE.md) |
+| 上次组会材料 | `.local/archive/group_meetings/2026-11-04/` |
+| 最新主 deck（18 页） | `EXPlace_组会汇报_v4_2026-11-04.pptx` |
+| 论文中文导读（14 篇） | [`.local/papers/translations_zh/00_INDEX.md`](.local/papers/translations_zh/00_INDEX.md) |
+| 论文全文翻译 | [`.local/papers/translations_zh/full/`](.local/papers/translations_zh/full/) |
 
-## 🌟 Highlights
-
-- 🏆 **State-of-the-art PPA**: Best average rank across all critical metrics (rWL, WNS, TNS, DRC) on both ICCAD 2015 and OpenROAD benchmarks
-- ⚡ **32.53% TNS improvement** and **7.74% WNS improvement** over the runner-up on ICCAD 2015
-- 🔄 Outperforms advanced analytical, black-box optimization, and prior RL-based placers
-
----
-
-## 📖 About the Paper
-
-Existing RL-based macro placement methods optimize oversimplified proxy objectives (e.g., macro HPWL) and neglect expert knowledge accumulated through years of engineering practice, resulting in placements that deviate significantly from expert-designed solutions. EXPlace is the first paper to bridge this gap and advance the performance of RL placers.
-
-## Table of Contents
-
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Training](#training)
-- [Evaluation](#evaluation)
-- [Configuration](#configuration)
-- [Project Structure](#project-structure)
-
----
-
-## Installation
-
-1. **Clone the repository:**
-  ```bash
-   git clone <repository_url>
-   cd explace
-  ```
-2. **Download Docker file, benchmarks, DREAMPlace, and preprocessed data** from the Google Drive link: https://drive.google.com/drive/folders/110ZVI-eR-HlzOflRsHC_XgpEJXT0uELN?usp=share_link
-3. **Load the Docker image** (`.tar.gz`):
-  ```bash
-   docker load -i explace_env.tar.gz
-   bash script/start_docker.sh
-  ```
-   Then run your commands inside a container from that image.
-   
-4. **Make DREAMPlace** for global placement:
-  ```bash
-  bash script/make.sh
-  ```
----
-
-## Quick Start
-
-**Train** on a single design (e.g. `superblue3`) with the provided config:
-
-```bash
-python -m src.main --benchmark superblue3 --config iccad --gpu 0 --seed 3
-```
-
-**Evaluate** a trained model:
-
-```bash
-python -m src.main --benchmark superblue3 --config iccad --test \
-  --model_path rl_logs/superblue3/<timestamp>/model/best_tns_model.pt
-```
-
----
-
-## Training
-
-Run training from the **project root**:
-
-```bash
-python -m src.main --benchmark <design_name> --config <config_name> [options]
-```
-
-
-| Argument      | Required | Description                                                      |
-| ------------- | -------- | ---------------------------------------------------------------- |
-| `--benchmark` | Yes      | Design name (e.g. `superblue3`, `superblue1`)                    |
-| `--config`    | Yes      | Config name without `.yaml`; file is `config/<config_name>.yaml` |
-| `--gpu`       | No       | GPU id (overrides `gpu` in config); otherwise inherit the scheduler allocation |
-| `--seed`      | No       | Random seed (overrides `seed` in config)                         |
-| `--debug`     | No       | Debug mode: single env, drops into pdb                           |
-
-
-**Example:**
-
-```bash
-python -m src.main --benchmark superblue3 --config iccad --gpu 0 --seed 3
-```
-
-**Batch training** (multiple designs / GPUs) is demonstrated in `script/run_RL.sh`:
-
-```bash
-bash script/run_RL.sh
-```
-
-The launchers do not choose a physical GPU when `GPU_IDS` is unset. To rerun a
-single seed on a reserved device, let the scheduler restrict visibility and
-leave the launcher in `auto` mode:
-
-```bash
-CUDA_VISIBLE_DEVICES=<reserved-physical-gpu> \
-  GPU_IDS=auto SEEDS=4 VARIANTS=baseline \
-  bash script/run_optimization_long.sh
-```
-
-Outputs are written under `log_dir` (set in config; default `./`) as:
-
-- `rl_logs/<benchmark>/<timestamp>/`
-  - `model/`: e.g. `current_model.pt`, `best_tns_model.pt`, `best_gp_hpwl_model.pt`
-  - `placement/`: best placement `.def` files
-  - `visualization/`: placement figures
-  - TensorBoard logs, `runtime.csv`, `eval_metrics.csv`, `best_metrics.csv`
-
----
-
-## Test
-
-To run **inference** with a trained model:
-
-```bash
-python -m src.main --benchmark <design_name> --config <config_name> --test --model_path <path_to_.pt> [--visualize]
-```
-
-
-| Argument       | Required | Description                                                              |
-| -------------- | -------- | ------------------------------------------------------------------------ |
-| `--benchmark`  | Yes      | Same design name as used in training                                     |
-| `--config`     | Yes      | Same config name as in training (for env and evaluation setup)           |
-| `--test`       | Yes      | Enables evaluation mode                                                  |
-| `--model_path` | Yes      | Path to checkpoint (e.g. `best_tns_model.pt` or `best_gp_hpwl_model.pt`) |
-
-
-Evaluation produces `test_dmp.def`, `test_dmp.png`, and timing metrics (GP-HPWL, post-placement TNS, post-placement WNS) under the run’s log directory. Note that evaluating post-route performance **requires additional commercial or academic tools for routing and sign-off**.
-
----
-
-## Configuration
-
-The active config is selected by `--config <name>` (without `.yaml`); the file is `config/<name>.yaml`. Command-line flags override config for `--gpu` and `--seed`.
-
-### `config/iccad.yaml`
-
-This config is used for ICCAD / SuperBlue-style benchmarks. Main fields:
-
-
-| Section        | Key                                           | Description                                                                                |
-| -------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Training**   | `episode`                                     | Total training episodes (e.g. 1500).                                                       |
-|                | `rollout_batch_size`                          | Number of parallel Ray environments (e.g. 10).                                             |
-|                | `batch_size`                                  | PPO update batch size (e.g. 256).                                                          |
-|                | `buffer_size`                                 | Trajectory buffer size.                                                                    |
-| **PPO**        | `clip_param`, `max_grad_norm`, `ppo_epoch`    | PPO hyperparameters.                                                                       |
-|                | `gamma`, `lr`                                 | Discount factor and learning rate.                                                         |
-| **Reward**     | `used_masks`                                  | Reward terms, e.g. `["reg", "hier", "df", "wire", "port", "pos"]`.                         |
-|                | `trade_off_coeff`                             | Weights for each term (same length as `used_masks`), e.g. `[0.45, 0.2, 0.15, 0.15, 0.05]`. |
-|                | `dataflow_cutoff`, `halo`, `soft_coefficient` | Dataflow cutoff, macro halo, soft constraint.                                              |
-| **Evaluation** | `use_dmp_for_evaluation`                      | Use DREAMPlace for periodic GP-HPWL evaluation.                                            |
-|                | `use_timer_for_evaluation`                    | Use OpenTimer for timing.                                                                  |
-
-
-To customize, copy `config/iccad.yaml` to a new file and run with `--config <new_name>`.
-
-### Incremental reward experiment
-
-The original fixed-weight, step-wise reward remains the default. This fork also
-contains an opt-in terminal global reward and a PPA-correlation reward-weight
-learner under `src/experiments/`. See [EXPERIMENTS.md](EXPERIMENTS.md) for the
-method, configuration, ablations, and output format. A ready-to-run setup is
-provided as `config/adaptive_global.yaml`.
-
-Runtime measurements, implemented optimizations, and remaining bottlenecks are
-documented in [EFFICIENCY.md](EFFICIENCY.md). The reproducible CPU smoke setup is
-`config/compare_quick.yaml`.
-
-For long-running multi-variant, multi-seed experiments, use
-`script/run_experiment_matrix.sh`; tmux launch, monitoring, resume, and matrix
-configuration examples are documented in [LONG_RUN.md](LONG_RUN.md).
-
----
-
-## Project Structure
+## 目录结构
 
 ```
-explace/
-├── config/                 # YAML configs (e.g. iccad.yaml)
-├── src/
-│   ├── main.py             # Entry: training and evaluation
-│   ├── agent.py            # PPO agent
-│   ├── env_utils.py        # Env creation, Ray, preprocessing
-│   ├── problem_instance.py # Problem instance, DREAMPlace interface
-│   ├── state_parsing.py    # State parsing
-│   ├── place_env/          # Placement environment
-│   └── model/              # Actor / critic networks
-├── script/
-│   ├── make.sh             # Build DREAMPlace (cmake, make, install)
-│   ├── run_RL.sh           # Batch training: multiple designs / GPUs
-│   └── start_docker.sh     # Start Docker with GPU and mount repo to /workspace
-├── processed_data/        # Cached env params (from Google Drive)
-├── benchmarks/            # Benchmarks (from Google Drive)
-└── DREAMPlace/            # Global placer and post-placement timer (from Google Drive)
+EXPlace/
+├─ README.md / DIRECTORY_INDEX.md     # 入口与索引
+├─ HANDOVER_2026-11-04.md             # 当前交接（取代旧 NEXT_RUN_PLAN）
+├─ LOCAL_REMOTE_MAP.md                # 本地/服务器/GitHub 路径映射
+├─ group_meeting_2026-11-19/          # 下次组会 outline + 图表数据
+├─ .local/archive/group_meetings/2026-11-04/  # 上次组会全套材料
+├─ .local/papers/
+│  ├─ pdf/                            # 14 篇原始 PDF
+│  ├─ translations_zh/                # 中文导读 + 全文翻译（权威）
+│  └─ notes/                          # 早期阅读笔记
+├─ .server/                          # 本地代码快照（只读参考，HEAD 1e175b4）
+├─ EXPlace/                           # 上游 EXPlace（main@d5d534a）
+├─ .local/ppt_assets/                        # 组会配图
+└─ .local/archive/                           # 旧版/过时/一次性文档与 PPT
 ```
 
-Log and checkpoint paths follow `log_dir` and the run timestamp, typically `rl_logs/<benchmark>/<timestamp>/`.
+## 当前关键结果
 
-### Citation
+| 结果 | 数值 | 口径 |
+|---|---|---|
+| 主结果 sb18 4×3 | adaptive_global GP 退化 **0.08%**、TNS **5.26%** | 单设计、3 seeds、1500 ep、pre-strict-legality |
+| **Tier-2 首个标签（新）** | `bp_fe` post-GRT **TNS −75.59 / WNS −0.27 ns**；post-DRT −103.89 / −0.29 | 600 ep 布局；需 CORE_AREA 内缩 + `ROUTING_LAYER_ADJUSTMENT=0.13`；非 DRC-clean |
+| **P1-2 跨电路（新）** | **adaptive 未复现优势**：best TNS 5 胜/7 负（p=0.77）；仅 WNS 10 胜/2 负（p=0.039） | sb1+sb3、6 seeds、post-adaptation 窗口、非 signoff |
+| adaptive_step best TNS | **-123.88**（`step+γ=1`，3 seeds 均值） | 回溯 checkpoint，非最终模型；final TNS -190.56 |
+| adaptive_global final TNS | **-148.02**，GP 回归 0.08% | 最稳定；峰值 TNS -141.61 |
+| 24 任务合法性矩阵 | 24/24 SUCCESS；sb18 **60/60**；sb4 **47/60** | 50 ep 仅正确性 |
+| 单元测试 | **58/58** | 含 async safety + reward_discount_gamma |
 
-```bibtex
-@inproceedings{gao2026expertise,
-  title={Expertise Can Be Helpful for Reinforcement Learning-based Macro Placement},
-  author={Gao, Chengrui and Shi, Yunqi and Xue, Ke and Chen, Ruo-Tong and Xu, Siyuan and Yuan, Mingxuan and Qian, Chao and Zhou, Zhi-Hua},
-  booktitle={Proceedings of the International Conference on Learning Representations (ICLR)},
-  year={2026}
-}
-```
+> 所有“PPA”结论均为 **post-placement timing surrogate（GP-HPWL/TNS/WNS）**，不是 signoff。
 
-### Acknowledgments
+## 下一步（优先级）
 
-This project builds upon [OpenROAD](https://github.com/The-OpenROAD-Project/OpenROAD) and [DREAMPlace](https://github.com/limbo018/DREAMPlace). We thank the authors and contributors of both projects for their open-source tools and benchmarks.
+1. **构造真正的质量跨度**（当前最关键）：checkpoint 采样只有 2.9% 的 `gp_hpwl` 跨度，必须主动生成劣质布局（短训练 20–50 ep / `halo`、`core_area_block` 配置扫描 / 宏位置扰动），才能做 label fidelity。工具已就绪：`EXPLACE_DUMP_EVAL_DEF`、`batch_stratified.sh`、`extract_labels.py`。
+2. **label fidelity（P1-1 本体）**：跨度问题解决后抽 20–30 个 placement（每电路 best/median/worst），跑 Tier-2，算**分电路 Spearman + Fisher z**。ρ<0.4 就停止权重学习。
+3. **多电路补 superblue18 对照**：把 sb18 并入同一 6-seed 口径，确认「不复现」不是 seed 数差异造成。
+4. ~~`step+γ=1` 控制组~~ ✅ 已完成：折扣与粒度是两个独立因素。
+5. ~~sb4 合法性~~ ⏸ 决定暂不修；~~OpenTimer 段错误~~ ✅ 已定位，决定不打补丁（保留争议 + 重跑）。
+
+详见 [`HANDOVER_2026-11-04.md`](HANDOVER_2026-11-04.md)。
+
+## 归档说明
+
+早期“构思/设计阶段”文档（原 README/PROJECT_SUMMARY/QUICK_START/AGENT）、论文下载/分类流程文档、以及组会被合并的 outline 源文件均已移入 [`.local/archive/`](.local/archive/)，其中内容以本 README、`DIRECTORY_INDEX.md`、`.local/papers/translations_zh/` 为准。

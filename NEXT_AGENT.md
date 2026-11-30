@@ -112,9 +112,9 @@ bash 按字节偏移继续读文件，运行中改写会读到错位。
 | 状态 / 机制 / 坑 / 硬规则 | **`AGENTS.md`**（接手先读）|
 | 要跑什么、优先级 | `research/QUEUE.md`（组会结论 + E1~E10）|
 | 已跑完的结论 + 证据编号 | `research/LEDGER.md`（R1~R20 + 修正警示）|
-| 机制缺陷 D1–D6、待验证假设 | `papers/notes/IDEA_LIBRARY.md` §10 |
+| 机制缺陷 D1–D6、待验证假设 | `.local/papers/notes/IDEA_LIBRARY.md` §10 |
 | 组会材料 / 图 | `group_meeting_2026-11-26/` |
-| 原始数据 | `code-cjy/experiment_records/`（27 个目录）|
+| 原始数据 | `.server/experiment_records/`（27 个目录）|
 
 ---
 

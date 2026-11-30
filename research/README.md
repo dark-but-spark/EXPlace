@@ -7,12 +7,12 @@
 
 | 目录/文件 | 装什么 | 判据（什么时候写进来） | 变化频率 |
 |---|---|---|---|
-| `papers/notes/IDEA_LIBRARY.md` | 未验证的猜想、论文启发、组合创新点 | 「有想法但还没证据」 | 低 |
+| `.local/papers/notes/IDEA_LIBRARY.md` | 未验证的猜想、论文启发、组合创新点 | 「有想法但还没证据」 | 低 |
 | `research/QUEUE.md` | 已设计、等着跑的实验 + 可直接粘贴的命令 | 「设计想清楚了，只差 GPU」 | 中（每天） |
 | `research/DESIGNS/*.md` | 单个实验族的完整设计：假设、臂、配置、判读标准、风险 | 「要做一组有对照的实验」 | 低 |
 | `research/LEDGER.md` | 每个已跑 run 一行：ID、假设、配置、状态、结果、结论 | 「有结果了」 | 高 |
-| `code-cjy/TODO.md` | 要改代码的事：bug、开关、迁移、健壮性 | 「需要写代码，且有 done 条件」 | 低 |
-| `code-cjy/experiment_records/<date>_<name>/` | 冷归档原始证据：CSV、plan、run_metadata | 「这批结果要长期保留」 | 只增 |
+| `.server/TODO.md` | 要改代码的事：bug、开关、迁移、健壮性 | 「需要写代码，且有 done 条件」 | 低 |
+| `.server/experiment_records/<date>_<name>/` | 冷归档原始证据：CSV、plan、run_metadata | 「这批结果要长期保留」 | 只增 |
 
 ## 为什么这样分
 
@@ -53,7 +53,7 @@ IDEA_LIBRARY 更新「锚点」；若需改代码 → TODO
 
 完整优先级与命令骨架见 [`QUEUE.md`](QUEUE.md)。
 
-## 实验记录索引（`code-cjy/experiment_records/`）
+## 实验记录索引（`.server/experiment_records/`）
 
 | 目录 | 内容 | 对应 LEDGER |
 |---|---|---|
@@ -86,4 +86,4 @@ IDEA_LIBRARY 更新「锚点」；若需改代码 → TODO
 - 实验总账 → [`LEDGER.md`](LEDGER.md)
 - 实验设计 → [`DESIGNS/`](DESIGNS/)
 - 思路库 → [`../papers/notes/IDEA_LIBRARY.md`](../papers/notes/IDEA_LIBRARY.md)
-- 工程任务 → [`../code-cjy/TODO.md`](../code-cjy/TODO.md)
+- 工程任务 → [`../.server/TODO.md`](../.server/TODO.md)
