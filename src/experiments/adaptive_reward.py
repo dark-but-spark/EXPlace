@@ -45,9 +45,66 @@ class OpeningWeights:
         return dict(zip(OPENING_MASK_ORDER, self.as_coeff()))
 
 
+OPENING_PATHS = ("df", "uniform")
+
+
+def uniform_coefficients(port=0.05):
+    """Unbiased anchor: equal mass on the four learnable masks.
+
+    This is the scientific control used in the write-ups
+    ``[0.2375, 0.2375, 0.2375, 0.2375, 0.05]``: it carries no prior about which
+    proxy matters.
+    """
+    port = float(port)
+    if not 0.0 < port < 1.0:
+        raise ValueError(f"port must be in (0, 1), got {port!r}")
+    each = round((1.0 - port) / 4.0, _OPENING_ROUND_DP)
+    values = [each, each, each, each, port]
+    residual = 1.0 - sum(values)
+    if abs(residual) > _OPENING_EPS:
+        values[0] = round(values[0] + residual, _OPENING_ROUND_DP)
+    return values
+
+
+def _finalize_opening(raw_values, alpha, hier_borrowed, min_weight, reg_floor):
+    """Round to 6 dp, absorb the rounding residual, and validate the simplex."""
+    reg, hier, df, wire, port = [float(v) for v in raw_values]
+    values = [round(v, _OPENING_ROUND_DP) for v in (reg, hier, df, wire, port)]
+    residual = 1.0 - sum(values)
+    if abs(residual) > _OPENING_EPS:
+        floors = (max(min_weight, reg_floor), min_weight, min_weight, min_weight)
+        for idx in sorted(range(4), key=lambda i: values[i], reverse=True):
+            if values[idx] + residual >= floors[idx] - _OPENING_EPS:
+                values[idx] += residual
+                break
+        else:
+            raise ValueError(
+                "could not absorb the rounding residual without violating a "
+                f"weight floor; values={values!r}, residual={residual!r}"
+            )
+
+    total = sum(values)
+    if abs(total - 1.0) > _OPENING_EPS:
+        raise ValueError(
+            f"opening weights must sum to 1.0, got {total!r} from {values!r}")
+    for name, value in zip(OPENING_MASK_ORDER[:4], values[:4]):
+        if value < min_weight - _OPENING_EPS:
+            raise ValueError(
+                f"{name} weight {value!r} is below min_weight {min_weight!r}")
+    if values[0] < reg_floor - _OPENING_EPS:
+        raise ValueError(f"reg weight {values[0]!r} is below reg_floor {reg_floor!r}")
+
+    return OpeningWeights(
+        reg=values[0], hier=values[1], df=values[2], wire=values[3], port=values[4],
+        alpha=float(alpha),
+        hier_borrowed=round(max(0.0, float(hier_borrowed)), _OPENING_ROUND_DP),
+    )
+
+
 def opening_weights(
     alpha,
     *,
+    path="df",
     hier=0.20,
     wire=0.15,
     port=0.05,
@@ -56,30 +113,31 @@ def opening_weights(
     reg_floor=0.10,
     min_weight=0.02,
 ):
-    """Map one scalar ``alpha`` in [0, 1] to the five reward coefficients.
+    """Map one scalar ``alpha`` in [0, 1] onto the five reward coefficients.
 
-    This is a *parameterization of a verified path*, not a predictor:
+    Two parameterizations ("paths") are implemented; both are affine in
+    ``alpha`` on the weight simplex, so ``sum(coeff) == 1.0`` for every value.
 
-    * ``alpha = 0`` -> ``[0.40, 0.20, 0.20, 0.15, 0.05]`` (reg-heavy original)
-    * ``alpha = 1`` -> ``[0.10, 0.20, 0.50, 0.15, 0.05]`` (E10 grid winner)
+    ``path="df"`` (default, the original calibration)
+        ``df`` walks from ``df_lo`` to ``df_hi``, ``reg`` is the residual:
+        ``alpha=0`` -> ``[0.40, 0.20, 0.20, 0.15, 0.05]`` (reg-heavy),
+        ``alpha=1`` -> ``[0.10, 0.20, 0.50, 0.15, 0.05]`` (E10 grid winner).
 
-    ``df`` walks linearly from ``df_lo`` to ``df_hi`` and ``reg`` is the
-    residual, so ``sum(coeff) == 1.0`` exactly for every ``alpha``. ``hier``,
-    ``wire`` and ``port`` are held fixed. If the residual would push ``reg``
-    below ``reg_floor``, the shortfall is taken from ``hier`` and reported in
-    ``hier_borrowed``; if that would take ``hier`` below ``min_weight`` the
-    combination is rejected with ``ValueError``.
+    ``path="uniform"`` (scientific control)
+        Interpolates from the **unbiased uniform anchor**
+        ``[0.2375, 0.2375, 0.2375, 0.2375, 0.05]`` (``alpha=0``) to the same
+        champion (``alpha=1``). Use this when the comparison is "how much is a
+        *direction* worth", because a uniform opening carries no prior.
 
-    Deliberately *not* implemented here (do not extend without new evidence):
+    ``hier``/``wire``/``port`` are held fixed on the ``df`` path; if the residual
+    would push ``reg`` below ``reg_floor`` the shortfall is taken from ``hier``
+    and reported in ``hier_borrowed`` (never silently). A combination that would
+    take ``hier`` below ``min_weight`` is rejected.
 
-    * predicting ``alpha`` from circuit features (only 2 designs exist, and the
-      probe-attribution was refuted by R25 -- revisit with 5+ designs);
-    * online adaptation of the opening (an opening only matters before
-      ``min_observations``);
-    * computing the opening from proxy correlations (that is the probe again).
-
-    All validation failures raise ``ValueError`` with the offending value in
-    the message.
+    Deliberately **not** implemented (do not extend without new evidence):
+    predicting ``alpha`` from circuit features (2 designs only, and the probe
+    attribution was refuted by LEDGER R25), online adaptation of the opening, or
+    computing the opening from proxy correlations (= the probe again).
     """
     alpha = float(alpha)
     hier = float(hier)
@@ -90,6 +148,8 @@ def opening_weights(
     reg_floor = float(reg_floor)
     min_weight = float(min_weight)
 
+    if path not in OPENING_PATHS:
+        raise ValueError(f"path must be one of {OPENING_PATHS}, got {path!r}")
     if not 0.0 <= alpha <= 1.0:
         raise ValueError(f"alpha must be in [0, 1], got {alpha!r}")
     if df_lo <= 0.0:
@@ -108,15 +168,23 @@ def opening_weights(
         raise ValueError(f"hier ({hier!r}) must be >= min_weight ({min_weight!r})")
     if reg_floor < min_weight:
         raise ValueError(
-            f"reg_floor ({reg_floor!r}) must be >= min_weight ({min_weight!r})"
-        )
+            f"reg_floor ({reg_floor!r}) must be >= min_weight ({min_weight!r})")
 
     budget = 1.0 - port
     if 4.0 * min_weight > budget:
         raise ValueError(
             f"min_weight ({min_weight!r}) is too large for learnable budget "
-            f"{budget!r} (4 * min_weight must fit)"
-        )
+            f"{budget!r} (4 * min_weight must fit)")
+
+    if path == "uniform":
+        anchor = uniform_coefficients(port)
+        champion = opening_weights(1.0, path="df", hier=hier, wire=wire, port=port,
+                                   df_lo=df_lo, df_hi=df_hi, reg_floor=reg_floor,
+                                   min_weight=min_weight)
+        champ = champion.as_coeff()
+        raw = [(1.0 - alpha) * anchor[i] + alpha * champ[i] for i in range(5)]
+        return _finalize_opening(raw, alpha, alpha * champion.hier_borrowed,
+                                 min_weight, reg_floor)
 
     df = df_lo + alpha * (df_hi - df_lo)
     reg = budget - df - hier - wire
@@ -131,54 +199,15 @@ def opening_weights(
                 f"alpha={alpha!r} with hier={hier + hier_borrowed!r} needs "
                 f"{hier_borrowed!r} borrowed from hier to keep reg >= "
                 f"reg_floor={reg_floor!r}, leaving hier={hier!r} < "
-                f"min_weight={min_weight!r}"
-            )
+                f"min_weight={min_weight!r}")
 
-    values = [round(v, _OPENING_ROUND_DP) for v in (reg, hier, df, wire, port)]
-    # Absorb the rounding residual on the largest learnable term (port stays
-    # fixed at its configured value), skipping any term that would fall below
-    # its floor.
-    residual = 1.0 - sum(values)
-    if abs(residual) > _OPENING_EPS:
-        floors = (max(min_weight, reg_floor), min_weight, min_weight, min_weight)
-        for idx in sorted(range(4), key=lambda i: values[i], reverse=True):
-            if values[idx] + residual >= floors[idx] - _OPENING_EPS:
-                values[idx] += residual
-                break
-        else:
-            raise ValueError(
-                "could not absorb the rounding residual without violating a "
-                f"weight floor; values={values!r}, residual={residual!r}"
-            )
-
-    total = sum(values)
-    if abs(total - 1.0) > _OPENING_EPS:
-        raise ValueError(
-            f"opening weights must sum to 1.0, got {total!r} from {values!r}"
-        )
-    for name, value in zip(OPENING_MASK_ORDER[:4], values[:4]):
-        if value < min_weight - _OPENING_EPS:
-            raise ValueError(
-                f"{name} weight {value!r} is below min_weight {min_weight!r}"
-            )
-    if values[0] < reg_floor - _OPENING_EPS:
-        raise ValueError(
-            f"reg weight {values[0]!r} is below reg_floor {reg_floor!r}"
-        )
-
-    return OpeningWeights(
-        reg=values[0],
-        hier=values[1],
-        df=values[2],
-        wire=values[3],
-        port=values[4],
-        alpha=alpha,
-        hier_borrowed=round(max(0.0, hier_borrowed), _OPENING_ROUND_DP),
-    )
+    return _finalize_opening((reg, hier, df, wire, port), alpha,
+                             hier_borrowed, min_weight, reg_floor)
 
 
 _OPENING_CONFIG_KEYS = frozenset(
-    {"alpha", "hier", "wire", "port", "df_lo", "df_hi", "reg_floor", "min_weight"}
+    {"alpha", "path", "hier", "wire", "port", "df_lo", "df_hi",
+     "reg_floor", "min_weight"}
 )
 _OPENING_EXPECTED_MASKS = list(OPENING_MASK_ORDER)
 _OPENING_MASKS_PLUS_POS = _OPENING_EXPECTED_MASKS + ["pos"]

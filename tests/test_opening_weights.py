@@ -12,6 +12,8 @@ import numpy as np
 SRC_DIR = pathlib.Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC_DIR))
 
+from experiments import adaptive_reward as ar  # noqa: E402
+
 from experiments.adaptive_reward import (  # noqa: E402
     OpeningWeights,
     PPACorrelationWeightLearner,
@@ -260,3 +262,45 @@ class ApplyRewardOpeningTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class OpeningUniformPathTest(unittest.TestCase):
+    """path="uniform"：从"无偏向的 uniform 锚点"插值到 E10 冠军点。"""
+
+    def test_anchor_is_the_unbiased_uniform_vector(self):
+        self.assertEqual(ar.uniform_coefficients(),
+                         [0.2375, 0.2375, 0.2375, 0.2375, 0.05])
+        ow = ar.opening_weights(0.0, path="uniform")
+        self.assertEqual(ow.as_coeff(), [0.2375, 0.2375, 0.2375, 0.2375, 0.05])
+        self.assertEqual(ow.hier_borrowed, 0.0)
+
+    def test_champion_endpoint_matches_the_df_path(self):
+        self.assertEqual(ar.opening_weights(1.0, path="uniform").as_coeff(),
+                         ar.opening_weights(1.0, path="df").as_coeff())
+
+    def test_midpoint_is_the_simplex_average(self):
+        ow = ar.opening_weights(0.5, path="uniform")
+        self.assertEqual(ow.as_coeff(), [0.16875, 0.21875, 0.36875, 0.19375, 0.05])
+
+    def test_every_point_sums_to_one_and_keeps_port(self):
+        for i in range(11):
+            ow = ar.opening_weights(i / 10.0, path="uniform")
+            coeff = ow.as_coeff()
+            self.assertAlmostEqual(sum(coeff), 1.0, places=12)
+            self.assertAlmostEqual(coeff[4], 0.05, places=12)
+            self.assertTrue(all(v >= 0.02 - 1e-12 for v in coeff[:4]))
+
+    def test_uniform_path_is_monotone_in_df(self):
+        dfs = [ar.opening_weights(i / 10.0, path="uniform").df for i in range(11)]
+        self.assertEqual(dfs, sorted(dfs))
+
+    def test_rejects_unknown_path(self):
+        with self.assertRaisesRegex(ValueError, "path must be one of"):
+            ar.opening_weights(0.5, path="cluster")
+
+    def test_apply_reward_opening_accepts_the_path_key(self):
+        config = {"used_masks": ["reg", "hier", "df", "wire", "port", "pos"],
+                  "reward_opening": {"alpha": 0.0, "path": "uniform"}}
+        opening = ar.apply_reward_opening(config)
+        self.assertEqual(config["trade_off_coeff"],
+                         [0.2375, 0.2375, 0.2375, 0.2375, 0.05])
+        self.assertEqual(opening.alpha, 0.0)

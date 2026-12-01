@@ -97,17 +97,20 @@ def main(argv=None):
     group.add_argument("--sweep", type=int, metavar="N",
                        help="print N evenly spaced alphas (2..21)")
     group.add_argument("--config", help="inspect a YAML config's reward_opening")
+    ap.add_argument("--path", choices=("df", "uniform"), default="df",
+                    help="df = 原来标定的路径；uniform = 从无偏向的 uniform 锚点插值")
     ap.add_argument("--hier", type=float, default=0.20)
     ap.add_argument("--wire", type=float, default=0.15)
     ap.add_argument("--reg-floor", type=float, default=0.10)
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
 
-    kwargs = {"hier": args.hier, "wire": args.wire, "reg_floor": args.reg_floor}
+    kwargs = {"path": args.path, "hier": args.hier, "wire": args.wire,
+              "reg_floor": args.reg_floor}
     try:
         if args.alpha is not None:
             ow = opening_weights(args.alpha, **kwargs)
-            payload = {"alpha": args.alpha,
+            payload = {"alpha": args.alpha, "path": args.path,
                        "coeff": dict(zip(OPENING_MASK_ORDER, ow.as_coeff())),
                        "hier_borrowed": ow.hier_borrowed}
             if args.json:
