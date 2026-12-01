@@ -1,0 +1,54 @@
+{
+  "design": "superblue18",
+  "n_macro": 57,
+  "n_cluster": 30,
+  "n_placements": 40,
+  "flow_mass": {
+    "total": 412.5,
+    "within": 83.5,
+    "across": 329.0,
+    "within_share": 0.202
+  },
+  "variant_vs_hpwl": {
+    "single(current)": {
+      "spearman_vs_hpwl": 0.732,
+      "pearson_vs_hpwl": 0.771
+    },
+    "within(cluster)": {
+      "spearman_vs_hpwl": 0.84,
+      "pearson_vs_hpwl": 0.876
+    },
+    "across(cluster)": {
+      "spearman_vs_hpwl": 0.601,
+      "pearson_vs_hpwl": 0.581
+    },
+    "mix .6within+.4across": {
+      "spearman_vs_hpwl": 0.845,
+      "pearson_vs_hpwl": 0.875
+    }
+  },
+  "collinearity_with_hier": {
+    "spearman(df_single, hier_proxy)": 0.764,
+    "spearman(df_within, hier_proxy)": 1.0
+  },
+  "mask_shape": [
+    {
+      "run": "seed_11",
+      "iou_single_vs_mix": 0.914,
+      "spearman_single_vs_mix": 0.984,
+      "spearman_within_vs_single": 0.965
+    },
+    {
+      "run": "seed_3",
+      "iou_single_vs_mix": 0.682,
+      "spearman_single_vs_mix": 0.828,
+      "spearman_within_vs_single": 0.74
+    },
+    {
+      "run": "seed_7",
+      "iou_single_vs_mix": 0.79,
+      "spearman_single_vs_mix": 0.918,
+      "spearman_within_vs_single": 0.869
+    }
+  ]
+}
