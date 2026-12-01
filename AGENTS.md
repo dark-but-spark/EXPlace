@@ -206,6 +206,12 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 
 ## 8. 写文档 / 做图的硬规则
 
+**对照基线（2026-12-01 新规则）**：
+- **科学对照 = `uniform` 开局**（`trade_off_coeff=[.2375×4,.05]`，无偏向先验）——问"方向值多少"时一律与它比；
+- **`fixed_global` 原始 reg-heavy 权重（272.55M）只作"vs 论文"的参考**，不再作为主基线，
+  因为它本身带偏向（reg 占 45%），拿它当基线会把"去掉偏向"的收益算进我们的方法；
+- 报告里两个数都写：`Δ vs EXPlace`（对外可比）与 `Δ vs uniform`（科学上诚实）。
+
 1. **不手写数字**：图上的数字必须来自 `script/export_fig_numbers.py` 生成的 JSON。
 2. **warm 臂的标签必须写 `init`**（如 `init df=.50`），并同时报 final 与全程平均。
 3. **冻结 vs 自适应要标清**：`fixed` 才是"方向剂量"，`ppa_correlation` 是"起点+自反馈"。

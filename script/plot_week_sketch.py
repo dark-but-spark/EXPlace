@@ -146,6 +146,15 @@ def collect(root_for):
     return out
 
 
+UNIFORM_LABEL = "uniform 17 次"
+
+
+def uniform_baseline(data):
+    """对照基线：**无偏向的 uniform 开局**（EXPlace 原始 reg-heavy 只作参考）。"""
+    d = data.get(UNIFORM_LABEL)
+    return d["best"] if d else BASE["superblue18"] / 1e6
+
+
 def finished(data):
     """只保留至少有一个完整 run 的臂（正在跑的臂不进图）。"""
     return {k: v for k, v in data.items() if v.get("n_complete", 0) > 0}
@@ -167,10 +176,14 @@ def fig_direction(data, outdir):
     for i, (_, d) in enumerate(items):
         ax.text(i, d["best"] - 1.2, f"{d['best']:.1f}\n{d['pct']:+.1f}%", ha="center",
                 va="top", color="white", fontsize=8.8, fontweight="bold")
-    ax.axhline(BASE["superblue18"] / 1e6, color="black", ls="--", lw=1.2)
+    uni = uniform_baseline(data)
+    ax.axhline(BASE["superblue18"] / 1e6, color="#9e9e9e", ls=":", lw=1.4)
+    ax.axhline(uni, color="#1565c0", ls="--", lw=1.6)
+    ax.annotate(f"uniform 对照 {uni:.1f}M", xy=(0, uni), xytext=(0, 4),
+                textcoords="offset points", fontsize=8.5, color="#1565c0")
     ax.set_xticks(x); ax.set_xticklabels([l for l, _ in items], rotation=20, ha="right", fontsize=8.8)
     ax.set_ylabel("mean best GP-HPWL [M]"); ax.set_ylim(min(vals) - 12, max(vals) + 10)
-    ax.set_title("组 1｜方向：冻结 / warm / 探针 / uniform / 方向 init（误差棒 = 1 sd）")
+    ax.set_title("组 1｜方向（对照 = uniform 无偏向开局；灰点线 = EXPlace 原始权重）")
     path = os.path.join(outdir, "figW1_direction_group.svg")
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
     return path
@@ -220,7 +233,8 @@ def fig_eval_budget(data, outdir):
     for (label, d), x, y in zip(items, xs, ys):
         ax.annotate(f"{label}\n{y:.1f}M", (x, y), textcoords="offset points",
                     xytext=(8, -6), fontsize=8.2)
-    ax.axhline(BASE["superblue18"] / 1e6, color="black", ls="--", lw=1.2)
+    ax.axhline(BASE["superblue18"] / 1e6, color="#9e9e9e", ls=":", lw=1.4)
+    ax.axhline(uniform_baseline(data), color="#1565c0", ls="--", lw=1.6)
     ax.set_xlabel("每次 run 的物理评估次数"); ax.set_ylabel("mean best GP-HPWL [M]")
     ax.set_title("组 2｜评估预算：次数 vs best（位置无效，次数过少/过多都变差）")
     ax.set_xlim(4, 68); ax.set_ylim(min(ys) - 6, max(ys) + 8)
@@ -245,9 +259,12 @@ def fig_coefficients(data, outdir):
     for i, (_, d) in enumerate(items):
         ax.text(i, d["best"] - 1.0, f"{d['best']:.1f}", ha="center", va="top",
                 color="white", fontsize=9, fontweight="bold")
+    uni = uniform_baseline(data)
+    ax.axhline(BASE["superblue18"] / 1e6, color="#9e9e9e", ls=":", lw=1.4)
+    ax.axhline(uni, color="#1565c0", ls="--", lw=1.6)
     ax.set_xticks(x); ax.set_xticklabels([t for t, _ in items], fontsize=9)
     ax.set_ylabel("mean best GP-HPWL [M]"); ax.set_ylim(min(vals) - 10, max(vals) + 6)
-    ax.set_title("组 3｜系数：先验退火有害；温度对 best 无明显剂量效应")
+    ax.set_title("组 3｜系数（蓝虚线 = uniform 对照；先验退火有害，温度对 best 无明显效应）")
     path = os.path.join(outdir, "figW4_coefficients.svg")
     fig.tight_layout(); fig.savefig(path); plt.close(fig)
     return path
@@ -294,12 +311,15 @@ def fig_ranking(data, outdir):
                 capsize=3, lw=1.0)
     for i, (label, d) in enumerate(items):
         ax.text(d["best"] + d["sd"] + 0.7, i,
-                f"{d['best']:.1f}M {d['pct']:+.1f}% (n={d['n']})", va="center", fontsize=8)
-    ax.axvline(BASE["superblue18"] / 1e6, color="black", ls="--", lw=1.2)
+                f"{d['best']:.1f}M  {d['pct']:+.1f}% vsEX  "
+                f"{100*(d['best']-uniform_baseline(data))/uniform_baseline(data):+.1f}% vsU  (n={d['n']})",
+                va="center", fontsize=7.6)
+    ax.axvline(BASE["superblue18"] / 1e6, color="#9e9e9e", ls=":", lw=1.4)
+    ax.axvline(uniform_baseline(data), color="#1565c0", ls="--", lw=1.6)
     ax.set_yticks(y); ax.set_yticklabels([l for l, _ in items], fontsize=8.5)
     ax.invert_yaxis(); ax.set_xlim(250, 300)
     ax.set_xlabel("mean best GP-HPWL [M]（越低越好）")
-    ax.set_title("全部臂排名（误差棒 = 1 sd；同档内不可分辨）")
+    ax.set_title("全部臂排名：灰点线 = EXPlace 原始权重，蓝虚线 = uniform 无偏向对照")
     handles = [plt.Rectangle((0, 0), 1, 1, color=c, ec="black") for c in COLOR.values()]
     ax.legend(handles, list(COLOR), fontsize=8.5, ncol=6, loc="lower right")
     path = os.path.join(outdir, "figW6_ranking.svg")
