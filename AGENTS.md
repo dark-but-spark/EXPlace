@@ -20,6 +20,10 @@ D:\project\PSS-MLOHI\EXPlace
 cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
 ```
 
+**GPU 预算（硬规则，2026-12-01 起）**：EXPlace 实验**同时最多占 3 张卡**，且
+**禁止 `GPU_IDS=auto`**（它会抢任意空闲卡，导致一次占 6 张的事故）。起任何新任务前先跑
+`bash script/gpu_budget_guard.sh 3`（达到上限会返回 1 并拒绝）。要更多卡先问，不要自己加。
+
 **关键纪律**：代码改动走 GitHub → 同步到云端；实验只在云端跑；结果只在云端，
 本地只取 CSV / 图片小文件。详见 `LOCAL_REMOTE_MAP.md`。
 
