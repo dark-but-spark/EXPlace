@@ -8,6 +8,221 @@ from dataclasses import dataclass
 
 import numpy as np
 
+# Opening-book constants. The order of the learnable masks is fixed by
+# ``used_masks`` (minus the hard ``pos`` mask): [reg, hier, df, wire, port].
+OPENING_MASK_ORDER = ("reg", "hier", "df", "wire", "port")
+_OPENING_ROUND_DP = 6
+_OPENING_EPS = 1e-12
+
+
+@dataclass(frozen=True)
+class OpeningWeights:
+    """Resolved opening reward weights for one ``alpha``.
+
+    ``alpha`` is the only knob: it expresses trust in the df-heavy direction.
+    ``alpha = 0`` reproduces the reg-heavy original method and ``alpha = 1``
+    reproduces the E10 grid winner (df=.50, reg=.10). Intermediate values are
+    *not* a verified dose-response curve (see research/DESIGN_opening_weights.md
+    and LEDGER R21/R25), so the default and only validated setting is 1.0.
+
+    ``hier_borrowed`` records how much was moved out of ``hier`` to satisfy
+    ``reg_floor``; it is 0.0 when nothing moved, and the move is never silent.
+    """
+
+    reg: float
+    hier: float
+    df: float
+    wire: float
+    port: float
+    alpha: float
+    hier_borrowed: float
+
+    def as_coeff(self):
+        """Return ``[reg, hier, df, wire, port]`` with ``sum == 1.0``."""
+        return [self.reg, self.hier, self.df, self.wire, self.port]
+
+    def as_dict(self):
+        return dict(zip(OPENING_MASK_ORDER, self.as_coeff()))
+
+
+def opening_weights(
+    alpha,
+    *,
+    hier=0.20,
+    wire=0.15,
+    port=0.05,
+    df_lo=0.20,
+    df_hi=0.50,
+    reg_floor=0.10,
+    min_weight=0.02,
+):
+    """Map one scalar ``alpha`` in [0, 1] to the five reward coefficients.
+
+    This is a *parameterization of a verified path*, not a predictor:
+
+    * ``alpha = 0`` -> ``[0.40, 0.20, 0.20, 0.15, 0.05]`` (reg-heavy original)
+    * ``alpha = 1`` -> ``[0.10, 0.20, 0.50, 0.15, 0.05]`` (E10 grid winner)
+
+    ``df`` walks linearly from ``df_lo`` to ``df_hi`` and ``reg`` is the
+    residual, so ``sum(coeff) == 1.0`` exactly for every ``alpha``. ``hier``,
+    ``wire`` and ``port`` are held fixed. If the residual would push ``reg``
+    below ``reg_floor``, the shortfall is taken from ``hier`` and reported in
+    ``hier_borrowed``; if that would take ``hier`` below ``min_weight`` the
+    combination is rejected with ``ValueError``.
+
+    Deliberately *not* implemented here (do not extend without new evidence):
+
+    * predicting ``alpha`` from circuit features (only 2 designs exist, and the
+      probe-attribution was refuted by R25 -- revisit with 5+ designs);
+    * online adaptation of the opening (an opening only matters before
+      ``min_observations``);
+    * computing the opening from proxy correlations (that is the probe again).
+
+    All validation failures raise ``ValueError`` with the offending value in
+    the message.
+    """
+    alpha = float(alpha)
+    hier = float(hier)
+    wire = float(wire)
+    port = float(port)
+    df_lo = float(df_lo)
+    df_hi = float(df_hi)
+    reg_floor = float(reg_floor)
+    min_weight = float(min_weight)
+
+    if not 0.0 <= alpha <= 1.0:
+        raise ValueError(f"alpha must be in [0, 1], got {alpha!r}")
+    if df_lo <= 0.0:
+        raise ValueError(f"df_lo must be > 0, got {df_lo!r}")
+    if df_hi < df_lo:
+        raise ValueError(f"df_hi ({df_hi!r}) must be >= df_lo ({df_lo!r})")
+    if df_hi > 0.95:
+        raise ValueError(f"df_hi must be <= 0.95 (learnable budget), got {df_hi!r}")
+    if port <= 0.0:
+        raise ValueError(f"port must be > 0, got {port!r}")
+    if wire <= 0.0:
+        raise ValueError(f"wire must be > 0, got {wire!r}")
+    if min_weight < 0.0:
+        raise ValueError(f"min_weight must be >= 0, got {min_weight!r}")
+    if hier < min_weight:
+        raise ValueError(f"hier ({hier!r}) must be >= min_weight ({min_weight!r})")
+    if reg_floor < min_weight:
+        raise ValueError(
+            f"reg_floor ({reg_floor!r}) must be >= min_weight ({min_weight!r})"
+        )
+
+    budget = 1.0 - port
+    if 4.0 * min_weight > budget:
+        raise ValueError(
+            f"min_weight ({min_weight!r}) is too large for learnable budget "
+            f"{budget!r} (4 * min_weight must fit)"
+        )
+
+    df = df_lo + alpha * (df_hi - df_lo)
+    reg = budget - df - hier - wire
+
+    hier_borrowed = 0.0
+    if reg < reg_floor - _OPENING_EPS:
+        hier_borrowed = reg_floor - reg
+        hier = hier - hier_borrowed
+        reg = reg_floor
+        if hier < min_weight - _OPENING_EPS:
+            raise ValueError(
+                f"alpha={alpha!r} with hier={hier + hier_borrowed!r} needs "
+                f"{hier_borrowed!r} borrowed from hier to keep reg >= "
+                f"reg_floor={reg_floor!r}, leaving hier={hier!r} < "
+                f"min_weight={min_weight!r}"
+            )
+
+    values = [round(v, _OPENING_ROUND_DP) for v in (reg, hier, df, wire, port)]
+    # Absorb the rounding residual on the largest learnable term (port stays
+    # fixed at its configured value), skipping any term that would fall below
+    # its floor.
+    residual = 1.0 - sum(values)
+    if abs(residual) > _OPENING_EPS:
+        floors = (max(min_weight, reg_floor), min_weight, min_weight, min_weight)
+        for idx in sorted(range(4), key=lambda i: values[i], reverse=True):
+            if values[idx] + residual >= floors[idx] - _OPENING_EPS:
+                values[idx] += residual
+                break
+        else:
+            raise ValueError(
+                "could not absorb the rounding residual without violating a "
+                f"weight floor; values={values!r}, residual={residual!r}"
+            )
+
+    total = sum(values)
+    if abs(total - 1.0) > _OPENING_EPS:
+        raise ValueError(
+            f"opening weights must sum to 1.0, got {total!r} from {values!r}"
+        )
+    for name, value in zip(OPENING_MASK_ORDER[:4], values[:4]):
+        if value < min_weight - _OPENING_EPS:
+            raise ValueError(
+                f"{name} weight {value!r} is below min_weight {min_weight!r}"
+            )
+    if values[0] < reg_floor - _OPENING_EPS:
+        raise ValueError(
+            f"reg weight {values[0]!r} is below reg_floor {reg_floor!r}"
+        )
+
+    return OpeningWeights(
+        reg=values[0],
+        hier=values[1],
+        df=values[2],
+        wire=values[3],
+        port=values[4],
+        alpha=alpha,
+        hier_borrowed=round(max(0.0, hier_borrowed), _OPENING_ROUND_DP),
+    )
+
+
+_OPENING_CONFIG_KEYS = frozenset(
+    {"alpha", "hier", "wire", "port", "df_lo", "df_hi", "reg_floor", "min_weight"}
+)
+_OPENING_EXPECTED_MASKS = list(OPENING_MASK_ORDER)
+_OPENING_MASKS_PLUS_POS = _OPENING_EXPECTED_MASKS + ["pos"]
+
+
+def apply_reward_opening(config):
+    """Resolve ``reward_opening`` in a raw config dict into ``trade_off_coeff``.
+
+    Mutates ``config`` in place and returns the resolved :class:`OpeningWeights`,
+    or ``None`` when the key is absent/``None``. A missing key never changes
+    ``trade_off_coeff``, so historical configs stay bit-for-bit identical.
+
+    Raises ``ValueError`` when both ``reward_opening`` and ``trade_off_coeff``
+    are given (choose one), when the mask order is not the documented
+    ``[reg, hier, df, wire, port, pos]``, or when ``opening_weights`` rejects
+    the arguments.
+    """
+    opening_config = config.get("reward_opening")
+    if opening_config is None:
+        return None
+    if config.get("trade_off_coeff") is not None:
+        raise ValueError(
+            "reward_opening and trade_off_coeff are mutually exclusive; "
+            "remove trade_off_coeff when using reward_opening"
+        )
+    if not isinstance(opening_config, dict):
+        raise ValueError(
+            f"reward_opening must be a mapping or null, got {type(opening_config).__name__}"
+        )
+    unknown = set(opening_config) - _OPENING_CONFIG_KEYS
+    if unknown:
+        raise ValueError(f"unknown reward_opening keys: {sorted(unknown)}")
+    if list(config.get("used_masks", [])) != _OPENING_MASKS_PLUS_POS:
+        raise ValueError(
+            "reward_opening is only defined for mask schema v1 "
+            f"(used_masks == {_OPENING_MASKS_PLUS_POS!r}), got "
+            f"{config.get('used_masks')!r}. A different mask set (e.g. DAS-MP "
+            "df_mask_mode) needs its own opening book and its own calibration "
+            "-- see research/DESIGN_dasmp.md."
+        )
+    opening = opening_weights(**opening_config)
+    config["trade_off_coeff"] = opening.as_coeff()
+    return opening
+
 
 @dataclass(frozen=True)
 class RewardWeightUpdate:

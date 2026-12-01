@@ -26,7 +26,7 @@ from collections import namedtuple
 from types import SimpleNamespace
 from agent import PPOAgent
 from env_utils import init_ray_envs, create_single_env
-from experiments.adaptive_reward import build_reward_weight_learner
+from experiments.adaptive_reward import apply_reward_opening, build_reward_weight_learner
 from problem_instance import ProblemInstance
 from async_evaluator import AsyncPhysicalEvaluator
 from utils.log_utils import (
@@ -228,6 +228,28 @@ def process_args():
         raise ValueError("amp_dtype must be 'float16' or 'bfloat16'")
     if not config_dict.get('used_masks') or config_dict['used_masks'][-1] != 'pos':
         raise ValueError("used_masks must end with the hard position mask 'pos'")
+    # Optional opening book (research/DESIGN_opening_weights.md): one scalar
+    # alpha replaces the hand-written trade_off_coeff. Default None keeps every
+    # existing config bit-for-bit identical.
+    config_dict.setdefault('reward_opening', None)
+    # df 掩码的 schema 守卫。DAS-MP 的"四类连接 + cell cluster"尚未实现；
+    # 这里先只允许 single（= 现状：macro-macro dataflow_mat），其它取值直接报错，
+    # 避免有人写了 df_mask_mode 却被静默忽略。接口约定见 research/DESIGN_dasmp.md。
+    config_dict.setdefault('df_mask_mode', 'single')
+    _DF_MASK_MODES = {'single'}
+    if config_dict['df_mask_mode'] not in _DF_MASK_MODES:
+        raise NotImplementedError(
+            "df_mask_mode="
+            f"{config_dict['df_mask_mode']!r} is not implemented; supported: "
+            f"{sorted(_DF_MASK_MODES)} (see research/DESIGN_dasmp.md)"
+        )
+    opening = apply_reward_opening(config_dict)
+    if opening is not None:
+        print(
+            f"[reward_opening] alpha={opening.alpha} "
+            f"hier_borrowed={opening.hier_borrowed} "
+            f"trade_off_coeff={opening.as_coeff()}"
+        )
     if len(config_dict.get('trade_off_coeff', [])) != len(config_dict['used_masks']) - 1:
         raise ValueError("trade_off_coeff must contain one value per non-position mask")
     if config_dict['evaluation_interval'] <= 0:

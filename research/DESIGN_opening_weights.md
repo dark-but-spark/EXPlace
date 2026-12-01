@@ -30,12 +30,16 @@ alpha ∈ [0, 1]  ──opening_weights()──▶  {"reg","hier","df","wire","p
 | alpha | df | hier | wire | port | reg（残差）| 实测 best（frozen，sb18）| 实测 best（当 init）|
 |---|---|---|---|---|---|---|---|
 | 0.00 | 0.20 | 0.20 | 0.15 | 0.05 | 0.40 | ~274.8（df.20/h.20，1 seed）| — |
-| 0.33 | 0.30 | 0.20 | 0.15 | 0.05 | 0.35 | 264.8（df.30/h.20，**1 seed**）| — |
-| 0.67 | 0.40 | 0.20 | 0.15 | 0.05 | 0.25 | 267.1（df.40/h.20，3 seed）| — |
+| 0.33 | 0.30 | 0.20 | 0.15 | 0.05 | **0.30** | 264.8（df.30/h.20，**1 seed**）| — |
+| 0.67 | 0.40 | 0.20 | 0.15 | 0.05 | **0.20** | 267.1（df.40/h.20，3 seed）| — |
 | **1.00** | **0.50** | **0.20** | **0.15** | **0.05** | **0.10** | **260.3**（3 seed）| **261.5**（n=5）|
 
 参考基线：EXPlace 原始 `[.45,.20,.15,.15]` = **268.86**（同配置 3500 eps/17 次评估）；
 uniform `[.2375×4,.05]` = **264.63**。⇒ 方向这一档值 −1.6%（uniform）再 −1.2%（方向）。
+
+> 校准锚点：`config/e10_grid/e10_fixed_df{30,40}_{hier20}.yaml` 的实际值是
+> `[0.30,0.20,0.30,0.15,0.05]` 与 `[0.20,0.20,0.40,0.15,0.05]`（**reg 是残差，不是我最初写错的 0.35/0.25**）。
+> 实现里已用四个真实 E10 网格 config 做锚点测试（`OpeningWeightsMatchesE10GridTest`）。
 
 **只有两个端点（alpha=0 与 1）可信，中间值没有单调性证据**（0.30/0.40 是 1–3 seed，且 0.40 比 0.30 更差）。
 因此：
@@ -139,8 +143,9 @@ def opening_weights(alpha: float, *, hier: float = 0.20, wire: float = 0.15,
 | `alpha=0.0` | 输出 == `[0.40,0.20,0.20,0.15,0.05]` |
 | `alpha=0.5` | 输出 == `[0.25,0.20,0.35,0.15,0.05]` |
 | 任意 alpha | `sum(coeff) == 1.0`（1e-12）；`coeff[4] == 0.05`；每个可学 ≥ `min_weight` |
-| `alpha=1.0, hier=0.30` | reg 会被压到 0 → 从 hier 借 0.10 → `hier=0.20`，`hier_borrowed=0.10`，且 sum==1 |
-| `alpha=1.0, hier=0.05, min_weight=0.02` 借到 hier<min_weight | raise |
+| `alpha=1.0, hier=0.30` | reg = 0 → 从 hier 借 0.10 → `hier=0.20`，`hier_borrowed=0.10`，且 sum==1（这就是 E10 排除 df.50/hier.30 的原因）|
+| 借到 hier<min_weight（如 `hier=0.05, wire=0.25, df_hi=0.60` ⇒ reg=.05 需借 .05）| raise |
+| 借到恰好 `hier == min_weight` 的边界 | 通过，`hier_borrowed` 记录实际借走量 |
 | `alpha=-0.1` / `alpha=1.1` / `hier=0.001` | raise |
 | 和 `PPACorrelationWeightLearner` 联调 | `learnable_budget == 0.95`（1e-12）；`prior` 和 == 1.0 |
 
