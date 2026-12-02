@@ -63,24 +63,32 @@ def save(fig, name):
 
 # ---------------------------------------------------------------- 图 1
 def fig_count():
-    """评估次数 vs mean best（同一配方，只改 evaluation_interval / 评估表）。"""
-    pts = [(15, 269.0, "eval=200（均匀 15 次）", C["gray"]),
-           (17, 268.86, "B0 3500ep / 17 次", C["gray"]),
-           (29, 264.9, "eval=100（29 次）★", C["green"]),
-           (59, 267.2, "eval=50（59 次）", C["red"])]
-    fig, ax = plt.subplots(figsize=(11.0, 3.7), dpi=200)
+    """评估次数 vs mean best（同一配方，只改 evaluation_interval）。"""
+    pts = [(15, 269.0, "eval=200 · 15 次", C["gray"], -22),
+           (29, 264.9, "eval=100 · 29 次 ★", C["green"], 14),
+           (59, 267.2, "eval=50 · 59 次", C["red"], 14)]
+    fig, ax = plt.subplots(figsize=(11.0, 3.9), dpi=200)
     fig.patch.set_facecolor(C["page"])
-    style_ax(ax, "评估次数：够用就行，多了反而更差（同一配方，只改评估间隔）")
-    for x, y, lab, col in pts:
-        ax.scatter(x, y, s=90, color=col, zorder=3)
-        ax.annotate(lab, (x, y), textcoords="offset points",
-                    xytext=(0, 12 if col == C["green"] else -20),
-                    ha="center", fontsize=9.5, color=col, weight="bold")
-    ax.plot([p[0] for p in sorted(pts)], [p[1] for p in sorted(pts)],
-            color=C["light"], lw=1.4, zorder=1, ls="--")
+    style_ax(ax, "评估次数：够用就行，撒多了反而更差（同一配方，只改 evaluation_interval）")
+
+    # 两条参照线：EXPlace 原始权重 / uniform 无偏起点
+    ax.axhline(272.55, color=C["gray"], ls=":", lw=1.2)
+    ax.text(9, 273.1, "EXPlace 原始权重 272.55M", fontsize=8.5, color=C["gray"])
+    ax.axhline(264.63, color=C["mid"], ls=":", lw=1.2)
+    ax.text(9, 265.2, "uniform（无偏向起点）264.63M", fontsize=8.5, color=C["mid"])
+
+    ax.plot([p[0] for p in pts], [p[1] for p in pts], color=C["light"], lw=1.6,
+            ls="--", zorder=1)
+    for x, y, lab, col, dy in pts:
+        ax.scatter(x, y, s=110, color=col, zorder=3, edgecolor="white", linewidth=1.2)
+        ax.annotate(lab, (x, y), textcoords="offset points", xytext=(0, dy),
+                    ha="center", fontsize=10, color=col, weight="bold")
+    ax.annotate("", xy=(29, 264.9), xytext=(29, 269.0),
+                arrowprops=dict(arrowstyle="->", color=C["green"], lw=1.4))
+    ax.text(30.4, 267.1, "−4.1M", fontsize=9.5, color=C["green"], weight="bold")
     ax.set_xlabel("物理评估次数（3000 episode 内）", fontsize=10, color=C["gray"])
     ax.set_ylabel("mean best GP-HPWL (M)", fontsize=10, color=C["gray"])
-    ax.set_ylim(262, 272)
+    ax.set_ylim(262.5, 274.5)
     ax.set_xlim(8, 66)
     save(fig, "fig_eval_count")
 
