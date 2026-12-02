@@ -33,11 +33,9 @@ vcg.lp
 config/test_quick.yaml
 config/test_superblue18.yaml
 test_explace_simple.py
-OpenROAD-flow/EXPlace_defs/
-OpenROAD-flow/logs/
-OpenROAD-flow/objects/
-OpenROAD-flow/reports/
-OpenROAD-flow/results/
+# Vendored OpenROAD-flow (264 MB, third-party + 13 EXPlace files). Not tracked:
+# restore with script/setup_openroad_flow.sh restore  (see patches/openroad-flow/README.md)
+/OpenROAD-flow/
 labels.csv.bak
 
 # Chart staging / intermediate figure artifacts
