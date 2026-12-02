@@ -21,8 +21,8 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(ROOT, ".local", "创新实践", "deck_mine")
-SPEC = "第二部分_方向与开局库.pptd"
-FOOTER = "第二部分｜方向与开局库"
+SPEC = "方法2_方向与开局库.pptd"
+FOOTER = "方法 2｜方向与开局库"
 
 # (源 page, 输出 slug)
 PAGES = [
@@ -34,8 +34,8 @@ PAGES = [
 ]
 
 THEME = {
-    "version": "direction_opening",
-    "title": "第二部分：方向与开局库",
+    "version": "method2",
+    "title": "方法 2：方向与开局库",
     "size": [960, 540],
     "theme": {
         "colors": {"primary": "#1F4E79", "mid": "#2E75B6", "light": "#9DC3E6",
@@ -54,7 +54,7 @@ THEME = {
 
 
 def main():
-    out_dir = os.path.join(DECK, "merged")
+    out_dir = os.path.join(DECK, "method2")
     os.makedirs(out_dir, exist_ok=True)
     names = []
     for i, (rel, slug) in enumerate(PAGES, start=1):
@@ -67,7 +67,7 @@ def main():
                 el["content"]["text"] = FOOTER
             elif eid == "fr":
                 el["content"]["text"] = str(i)
-        name = f"merged/{i:02d}_{slug}.page"
+        name = f"method2/{i:02d}_{slug}.page"
         with open(os.path.join(DECK, name), "w", encoding="utf-8") as fh:
             yaml.safe_dump(spec, fh, allow_unicode=True, sort_keys=False, width=200)
         names.append(name)
