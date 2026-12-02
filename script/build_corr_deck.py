@@ -115,29 +115,53 @@ def fig_weights(path, outbase):
     return w, c, ep
 
 
-# ---------------------------------------------------------------- 图 2
-def fig_shortrun(paths, outbase, n_updates=4):
-    fig, axes = plt.subplots(1, len(paths), figsize=(4.1 * len(paths), 3.9), dpi=200,
-                             sharey=True)
+# ---------------------------------------------------------------- 图 2（雷达，0 在半径一半）
+def fig_shortrun_radar(paths, outbase, n_updates=4, vmax=1.0):
+    """四条方向（reg/hier/df/wire）为轴；每条序列 = 一个 seed 的相关系数。
+    轴范围取 -vmax..+vmax ⇒ 0 点正好落在半径一半处，负相关落在内圈。"""
+    import numpy as np
+
+    fig = plt.figure(figsize=(11.4, 4.3), dpi=200)
     fig.patch.set_facecolor(C["page"])
-    if len(paths) == 1:
-        axes = [axes]
-    for ax, p in zip(axes, paths):
+    angles = np.linspace(0, 2 * np.pi, len(MASKS), endpoint=False).tolist()
+    angles += angles[:1]
+
+    panels = []
+    for p in paths:
         ep, w, c = load(p)
         seed = os.path.basename(p).split("__")[-1].replace(".csv", "")
-        style_ax(ax, f"seed {seed.split('s')[-1]}")
-        idx = np.where(~np.isnan(c["reg"]))[0][:n_updates]
-        x = np.arange(len(idx))
-        width = 0.2
-        for k, m in enumerate(MASKS):
-            ax.bar(x + (k - 1.5) * width, c[m][idx], width, color=C[m], label=m)
-        ax.set_xticks(x)
-        ax.set_xticklabels([f"第 {i + 1} 次" for i in x], fontsize=9)
-        ax.axhline(0, color=C["gray"], lw=1.0)
-        ax.set_ylim(-1.05, 1.05)
-    axes[0].set_ylabel("秩相关系数", fontsize=10, color=C["gray"])
-    axes[0].legend(fontsize=8.5, frameon=False, ncol=2, loc="lower left")
-    fig.tight_layout()
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            rows = [r for r in csv.DictReader(fh) if r.get("updated") == "1"]
+        upd = [np.array([float(r[f"corr_{m}"]) for m in MASKS]) for r in rows[:n_updates]]
+        panels.append((seed.split("s")[-1], upd))
+
+    for i, (seed, upd) in enumerate(panels):
+        ax = fig.add_subplot(1, len(panels), i + 1, polar=True)
+        ax.set_facecolor("white")
+        ax.set_theta_offset(np.pi / 2)
+        ax.set_theta_direction(-1)
+        ax.set_ylim(-vmax, vmax)                 # ← 0 在半径一半
+        ax.set_xticks(angles[:-1])
+        ax.set_xticklabels(MASKS, fontsize=11, color=C["deep"])
+        ax.set_yticks([-vmax, -0.5, 0, 0.5, vmax])
+        ax.set_yticklabels(["-1", "", "0", "", "+1"], fontsize=7.5, color=C["gray"])
+        ax.tick_params(pad=1)
+        ax.grid(color="#E3EEF7", lw=0.8)
+        ax.spines["polar"].set_color(C["light"])
+        # 0 点圆环：加粗虚线，标出「一半位置 = 0」
+        ax.plot(np.linspace(0, 2 * np.pi, 200), np.zeros(200),
+                lw=1.8, ls=(0, (5, 3)), color=C["gray"], zorder=3)
+        for k, (vec, lab) in enumerate(zip(upd, [f"第{j + 1}次" for j in range(len(upd))])):
+            vals = vec.tolist() + [vec[0]]
+            ax.plot(angles, vals, lw=1.6 if k == 0 else 1.1,
+                    marker="o", ms=3.5 if k == 0 else 2.5,
+                    color=C["mid"] if k == 0 else C["light"],
+                    label=lab if i == 0 else None, zorder=4)
+        ax.set_title(f"seed {seed}", fontsize=12, color=C["deep"], pad=14)
+    fig.legend(loc="lower center", ncol=4, frameon=False, fontsize=9.5)
+    fig.text(0.5, 0.955, "0 点在半径一半处：向外为正相关，向内为负相关（同一轴）",
+             ha="center", fontsize=9.5, color=C["gray"])
+    fig.tight_layout(rect=(0, 0.06, 1, 0.93))
     out = os.path.join(FIG, outbase)
     fig.savefig(out + ".svg", facecolor=C["page"])
     fig.savefig(out + ".png", facecolor=C["page"], dpi=200)
@@ -249,7 +273,7 @@ def build_deck(w_last, c_end, first_corr, arms):
         rect("figbg", [30, 100, 900, 300], "#FFFFFF"),
         img("fig", [34, 104, 892, 292], "fig_corr_shortrun.png")],
         2, "短跑：前几次评估的相关性又极端又互相矛盾",
-        "三个 seed 的前 4 次评估（同配置、同一起点）；纵轴是 Spearman",
+        "极坐标雷达：0 在半径一半处，向外为正、向内为负；每个 seed 三条线 = 前 3 次评估",
         [f"<strong>极端</strong>：第一次更新（ep400）df 就给到 "
          + " / ".join(f"{s} {first_corr[s]['df']:+.1f}" for s in seeds)
          + "，n=4 时 Spearman 能直接给到 ±1.0。",
@@ -281,7 +305,7 @@ def main():
     # 页 2：三个 seed 的前 4 次更新
     p2 = pick("*20260920_140834__adaptive_global__superblue18__s*.csv")
     p2 = [p for s in ("s3", "s7", "s11") for p in p2 if p.endswith(f"{s}.csv")]
-    fig_shortrun(p2, "fig_corr_shortrun")
+    fig_shortrun_radar(p2, "fig_corr_shortrun")
     # 页 3：heavy 开局对比（数字来自 LEDGER R3/R11/R17，基线 272.55M）
     arms = [("EXPlace 原始（reg 0.45）", 272.55, 0.0, "gray"),
             ("hier-heavy 0.45", 269.42, -1.15, "mid"),
