@@ -115,57 +115,60 @@ def fig_weights(path, outbase):
     return w, c, ep
 
 
-# ---------------------------------------------------------------- 图 2（雷达，0 在半径一半）
-def fig_shortrun_radar(paths, outbase, n_updates=4, vmax=1.0):
-    """四条方向（reg/hier/df/wire）为轴；每条序列 = 一个 seed 的相关系数。
-    轴范围取 -vmax..+vmax ⇒ 0 点正好落在半径一半处，负相关落在内圈。"""
-    import numpy as np
+# ---------------------------------------------------------------- 图 2（按电路，雷达，0 在一半）
+BATCH = "global_multidesign_adaptive_fixed_20261012_095649"
 
-    fig = plt.figure(figsize=(11.4, 4.3), dpi=200)
-    fig.patch.set_facecolor(C["page"])
-    angles = np.linspace(0, 2 * np.pi, len(MASKS), endpoint=False).tolist()
-    angles += angles[:1]
 
-    panels = []
-    for p in paths:
-        ep, w, c = load(p)
-        seed = os.path.basename(p).split("__")[-1].replace(".csv", "")
-        with open(p, encoding="utf-8", errors="replace") as fh:
+def circuit_first_corr(batch=BATCH, n_updates=3):
+    """同一批次、同一 seed 集合下，各电路前 n 次更新的相关系数（seed 取平均）。"""
+    from collections import defaultdict
+    per = defaultdict(lambda: defaultdict(list))
+    for f in sorted(glob.glob(os.path.join(RAW, f"rw__{batch}__adaptive_global__*__*.csv"))):
+        parts = os.path.basename(f).replace(".csv", "").split("__")
+        bench = parts[3]
+        with open(f, encoding="utf-8", errors="replace") as fh:
             rows = [r for r in csv.DictReader(fh) if r.get("updated") == "1"]
-        upd = [np.array([float(r[f"corr_{m}"]) for m in MASKS]) for r in rows[:n_updates]]
-        panels.append((seed.split("s")[-1], upd))
+        for m in MASKS:
+            vals = [float(r[f"corr_{m}"]) for r in rows[:1]]      # 第一次更新
+            if vals:
+                per[bench][m].extend(vals)
+    out = {b: {m: float(np.mean(v)) for m, v in d.items()} for b, d in per.items()}
+    return out
 
-    for i, (seed, upd) in enumerate(panels):
-        ax = fig.add_subplot(1, len(panels), i + 1, polar=True)
-        ax.set_facecolor("white")
-        ax.set_theta_offset(np.pi / 2)
-        ax.set_theta_direction(-1)
-        ax.set_ylim(-vmax, vmax)                 # ← 0 在半径一半
-        ax.set_xticks(angles[:-1])
-        ax.set_xticklabels(MASKS, fontsize=11, color=C["deep"])
-        ax.set_yticks([-vmax, -0.5, 0, 0.5, vmax])
-        ax.set_yticklabels(["-1", "", "0", "", "+1"], fontsize=7.5, color=C["gray"])
-        ax.tick_params(pad=1)
-        ax.grid(color="#E3EEF7", lw=0.8)
-        ax.spines["polar"].set_color(C["light"])
-        # 0 点圆环：加粗虚线，标出「一半位置 = 0」
-        ax.plot(np.linspace(0, 2 * np.pi, 200), np.zeros(200),
-                lw=1.8, ls=(0, (5, 3)), color=C["gray"], zorder=3)
-        for k, (vec, lab) in enumerate(zip(upd, [f"第{j + 1}次" for j in range(len(upd))])):
-            vals = vec.tolist() + [vec[0]]
-            ax.plot(angles, vals, lw=1.6 if k == 0 else 1.1,
-                    marker="o", ms=3.5 if k == 0 else 2.5,
-                    color=C["mid"] if k == 0 else C["light"],
-                    label=lab if i == 0 else None, zorder=4)
-        ax.set_title(f"seed {seed}", fontsize=12, color=C["deep"], pad=14)
-    fig.legend(loc="lower center", ncol=4, frameon=False, fontsize=9.5)
-    fig.text(0.5, 0.955, "0 点在半径一半处：向外为正相关，向内为负相关（同一轴）",
-             ha="center", fontsize=9.5, color=C["gray"])
-    fig.tight_layout(rect=(0, 0.06, 1, 0.93))
+
+def fig_circuit_radar(data, outbase, vmax=1.0):
+    """一张雷达：4 条轴 = 4 个方向；每条序列 = 一个电路（同批次、同 seed 集合）。"""
+    fig = plt.figure(figsize=(7.6, 6.0), dpi=200)
+    fig.patch.set_facecolor(C["page"])
+    ax = fig.add_subplot(111, polar=True)
+    ax.set_facecolor("white")
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    ax.set_ylim(-vmax, vmax)                       # ← 0 点落在半径一半
+    angles = np.linspace(0, 2 * np.pi, len(MASKS), endpoint=False).tolist()
+    ax.set_xticks(angles)
+    ax.set_xticklabels(MASKS, fontsize=13, color=C["deep"], weight="bold")
+    ax.set_yticks([-vmax, -0.5, 0, 0.5, vmax])
+    ax.set_yticklabels(["-1", "", "0", "", "+1"], fontsize=8.5, color=C["gray"])
+    ax.grid(color="#E3EEF7", lw=0.8)
+    ax.spines["polar"].set_color(C["light"])
+    ax.plot(np.linspace(0, 2 * np.pi, 240), np.zeros(240), lw=2.0, ls=(0, (5, 3)),
+            color=C["gray"], zorder=3, label="0（半径一半）")
+
+    colors = [C["reg"], C["hier"], C["df"], C["wire"], C["mid"]]
+    for k, (bench, vals) in enumerate(sorted(data.items())):
+        v = [vals[m] for m in MASKS] + [vals[MASKS[0]]]
+        ax.plot(angles + angles[:1], v, lw=2.0, marker="o", ms=5,
+                color=colors[k % len(colors)], label=bench)
+    ax.legend(loc="upper right", bbox_to_anchor=(1.28, 1.12), frameon=False, fontsize=10.5)
+    ax.set_title("第一次更新时的相关系数（同批次 3 个 seed 的平均）",
+                 fontsize=12.5, color=C["deep"], pad=22)
+    fig.tight_layout()
     out = os.path.join(FIG, outbase)
     fig.savefig(out + ".svg", facecolor=C["page"])
     fig.savefig(out + ".png", facecolor=C["page"], dpi=200)
     plt.close(fig)
+    return data
 
 
 # ---------------------------------------------------------------- 图 3
@@ -268,20 +271,19 @@ def build_deck(w_last, c_end, first_corr, arms):
          "<strong>靠训练自己漂，选错了参数</strong>。",
          "<strong>原因</strong>：相关性只是输入之一，EMA(0.75/0.25) + 先验(0.25) "
          "决定了谁能持续吃到份额 → 于是改为「直接把方向写成开局」。"]))
-    seeds = sorted(first_corr)
+    circ = sorted(circuit_first_corr().items())
+    circ_txt = "；".join(f"{b} " + " ".join(f"{m}{v:+.2f}" for m, v in d.items())
+                         for b, d in circ)
     pages.append(page([
         rect("figbg", [30, 100, 900, 300], "#FFFFFF"),
         img("fig", [34, 104, 892, 292], "fig_corr_shortrun.png")],
-        2, "短跑：前几次评估的相关性又极端又互相矛盾",
-        "极坐标雷达：0 在半径一半处，向外为正、向内为负；每个 seed 三条线 = 前 3 次评估",
-        [f"<strong>极端</strong>：第一次更新（ep400）df 就给到 "
-         + " / ".join(f"{s} {first_corr[s]['df']:+.1f}" for s in seeds)
-         + "，n=4 时 Spearman 能直接给到 ±1.0。",
-         f"<strong>矛盾</strong>：同一次评估里 reg 在 "
-         + " / ".join(f"{s} {first_corr[s]['reg']:+.1f}" for s in seeds)
-         + "，hier 与 wire 的符号也在 seed 间来回翻。",
-         "<strong>含义</strong>：单次短跑的 ρ 不能当方向依据；"
-         "方向要靠「多次运行 + 跨电路」的一致性（也就是后面 df 拿到 +0.40/+0.37 的证据链）。"]))
+        2, "换电路：第一次评估的相关性完全对不上",
+        "同一批次、同一 3 个 seed，四个电路；0 在半径一半处（向外正、向内负）",
+        [f"<strong>逐电路</strong>：{circ_txt}。",
+         "<strong>矛盾点</strong>：df 在 sb1/sb10/sb4 为正，在 sb18 却明显为负；"
+         "reg/hier 的符号也随电路翻。",
+         "<strong>说明</strong>：短跑 ρ 既受 seed 也受电路影响 ⇒ 方向必须靠"
+         "「同起点 + 密集评估 + 多电路」的平均证据。"]))
     arms_desc = "　".join(f"{a[0].split('（')[0]} {a[1]:.1f}M" for a in arms[1:])
     pages.append(page([
         rect("figbg", [30, 100, 900, 300], "#FFFFFF"),
@@ -305,7 +307,7 @@ def main():
     # 页 2：三个 seed 的前 4 次更新
     p2 = pick("*20260920_140834__adaptive_global__superblue18__s*.csv")
     p2 = [p for s in ("s3", "s7", "s11") for p in p2 if p.endswith(f"{s}.csv")]
-    fig_shortrun_radar(p2, "fig_corr_shortrun")
+    fig_circuit_radar(circuit_first_corr(), "fig_corr_shortrun")
     # 页 3：heavy 开局对比（数字来自 LEDGER R3/R11/R17，基线 272.55M）
     arms = [("EXPlace 原始（reg 0.45）", 272.55, 0.0, "gray"),
             ("hier-heavy 0.45", 269.42, -1.15, "mid"),
