@@ -30,7 +30,7 @@ PAL = {
     "light": "#9DC3E6", "text": "#262626", "gray": "#595959", "white": "#FFFFFF",
     "red": "#C00000", "green": "#2E7D32",
 }
-W, H = 1420, 580
+W, H = 1420, 600
 CELLS = 14          # 每张掩码示意用 14×14 画
 RAMP = ["#FFFFFF", "#EAF2FA", "#DEEBF7", "#C6DDF1", "#9DC3E6",
         "#6FA8D8", "#2E75B6", "#1F4E79"]   # 由浅到深
@@ -150,16 +150,22 @@ def build():
     text(40, 58, "EXPlace 流程", 15.5, PAL["deep"], True)
 
     # ---------- 流程 ----------
-    steps = [("① 输入", "DEF + Verilog"), ("② 网格化", "224×224 · 定宏序"),
-             ("③ 算掩码", "每宏 5 张"), ("④ 融合", "cost = Σ w·m"),
-             ("⑤ 采样", "CNN 策略（PPO）"), ("⑥ 放置", "固定该宏")]
-    bw, bh, gap, y0 = 200, 88, 24, 72
-    for i, (t1, t2) in enumerate(steps):
+    steps = [
+        ("① 输入", "DEF + Verilog", "宏尺寸 · 网表 · dataflow · 端口"),
+        ("② 预处理", "定宏顺序 + 网格化", "画布离散成 224×224，逐宏放置"),
+        ("③ 算掩码", "5 张 grid×grid", "reg/hier/df/wire/port，每宏重算"),
+        ("④ 融合", "cost = Σ wᵢ·mᵢ", "五个专家按权重相加成一张图"),
+        ("⑤ 采样位置", "CNN 双分支（PPO）", "局部 1×1 conv ＋ 全局 ResNet18"),
+        ("⑥ 放置并循环", "固定该宏 → 下一个", "放完所有宏 = 1 个 episode"),
+    ]
+    bw, bh, gap, y0 = 200, 104, 24, 72
+    for i, (t1, t2, t3) in enumerate(steps):
         x = 40 + i * (bw + gap)
         box(x, y0, bw, bh, PAL["white"], PAL["mid"], 1.8, 10)
         rect(x, y0, bw, 5, PAL["mid"], None, 0, 3)
-        text(x + 16, y0 + 34, t1, 14.5, PAL["deep"], True)
-        text(x + 16, y0 + 60, t2, 12, PAL["text"])
+        text(x + 16, y0 + 32, t1, 14.5, PAL["deep"], True)
+        text(x + 16, y0 + 56, t2, 11.5, PAL["text"])
+        text(x + 16, y0 + 80, t3, 10, PAL["gray"])
         if i < len(steps) - 1:
             line([(x + bw + 3, y0 + bh / 2), (x + bw + gap - 4, y0 + bh / 2)],
                  PAL["mid"], 2.0, arrow=True)
