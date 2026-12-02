@@ -48,9 +48,10 @@ ANCHOR = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE, "bottom": MSO_ANCH
 
 # ---------------------------------------------------------------- 颜色/样式
 class Renderer:
-    def __init__(self, deck_dir):
+    def __init__(self, deck_dir, spec=None):
         self.root = deck_dir
-        specs = sorted(glob.glob(os.path.join(deck_dir, "*.pptd")))
+        specs = ([os.path.join(deck_dir, spec)] if spec
+                 else sorted(glob.glob(os.path.join(deck_dir, "*.pptd"))))
         if not specs:
             raise SystemExit(f"no *.pptd found under {deck_dir}")
         self.spec = yaml.safe_load(open(specs[0], encoding="utf-8"))
@@ -340,9 +341,10 @@ class Renderer:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--deck", default=".local/创新实践/deck")
+    ap.add_argument("--spec", default=None)
     ap.add_argument("--out", default=".local/创新实践/创新实践_deck.pptx")
     args = ap.parse_args()
-    renderer = Renderer(args.deck)
+    renderer = Renderer(args.deck, args.spec)
     path, n = renderer.render(args.out)
     print(f"wrote {path} ({n} slides)")
 
