@@ -30,7 +30,7 @@ PAL = {
     "light": "#9DC3E6", "text": "#262626", "gray": "#595959", "white": "#FFFFFF",
     "red": "#C00000", "green": "#2E7D32",
 }
-W, H = 1420, 560
+W, H = 1420, 580
 CELLS = 14          # 每张掩码示意用 14×14 画
 RAMP = ["#FFFFFF", "#EAF2FA", "#DEEBF7", "#C6DDF1", "#9DC3E6",
         "#6FA8D8", "#2E75B6", "#1F4E79"]   # 由浅到深
@@ -145,14 +145,15 @@ def build():
                'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
                f'<path d="M 0 0 L 10 5 L 0 10 z" fill="{PAL["mid"]}"/></marker></defs>')
 
-    text(40, 36, "一个 episode = 放完全部宏；多个 episode 攒满 buffer 才更新一次网络，"
+    text(40, 32, "一个 episode = 放完全部宏；多个 episode 攒满 buffer 才更新一次网络，"
                  "四个权重全程不变。", 12.5, PAL["gray"])
+    text(40, 58, "EXPlace 流程", 15.5, PAL["deep"], True)
 
     # ---------- 流程 ----------
     steps = [("① 输入", "DEF + Verilog"), ("② 网格化", "224×224 · 定宏序"),
              ("③ 算掩码", "每宏 5 张"), ("④ 融合", "cost = Σ w·m"),
              ("⑤ 采样", "CNN 策略（PPO）"), ("⑥ 放置", "固定该宏")]
-    bw, bh, gap, y0 = 200, 88, 24, 58
+    bw, bh, gap, y0 = 200, 88, 24, 72
     for i, (t1, t2) in enumerate(steps):
         x = 40 + i * (bw + gap)
         box(x, y0, bw, bh, PAL["white"], PAL["mid"], 1.8, 10)
@@ -199,9 +200,11 @@ def build():
         text(x, ty + tsize + 40, f"w = {wgt}" + ("（固定）" if fixed else ""), 11.5,
              PAL["red"] if fixed else PAL["mid"], True)
         if not fixed:
-            cx = x + tsize + 18
-            text(cx, ty + tsize / 2 - 14, "×", 15, PAL["mid"], True)
-            text(cx + 12, ty + tsize / 2 + 4, wgt, 10.5, PAL["mid"])
+            cx = x + tsize + 20
+            mid = ty + tsize / 2
+            text(cx, mid - 8, "×", 15, PAL["mid"], True)
+            text(cx + 13, mid - 8, wgt, 11, PAL["mid"], True)
+            text(cx + 3, mid + 20, "+", 16, PAL["gray"], True)
 
     stacked = (0.45 * mask_reg() + 0.20 * mask_hier() + 0.15 * mask_df()
                + 0.15 * mask_wire() + 0.05 * mask_port())
