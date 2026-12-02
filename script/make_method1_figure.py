@@ -104,18 +104,23 @@ def build():
           PAL["green"], 2.4)
     text(ox - 14, ys[3] + oh / 2 - 10, "4 个 w 回填", 10, PAL["green"], True, "end")
 
-    # ---------- 内层：episode / 多 episode ----------
-    rect(40, 212, 848, 62, PAL["white"], PAL["mid"], 1.6, 8)
-    text(56, 236, "episode 结束 → 重置环境 → 下一个 episode；多个 episode 攒满 buffer → PPO 更新",
-         11.5, PAL["deep"], True)
-    text(56, 258, "（clip 0.2 · 蒙特卡洛折扣回报 · 无 GAE · 不进 entropy）", 10, PAL["gray"])
-    x4 = px + 3 * (pw + gap) + pw / 2        # 788：④ 的下方
-    x2 = px + (pw + gap) + pw / 2            # 356：② 的下方
-    arrow([(x4, y0 + ph + 2), (x4, 210)], PAL["mid"], 1.8)     # ④ → 内层带
-    arrow([(x2, 210), (x2, y0 + ph + 2)], PAL["mid"], 1.8)     # 内层带 → ②（下一 episode）
+    # ---------- 内层：两条独立的回路 ----------
+    x1 = px + pw / 2                          # 140：① 中心
+    x2 = px + (pw + gap) + pw / 2             # 356：② 中心
+    x4 = px + 3 * (pw + gap) + pw / 2         # 788：④ 中心
+
+    # ① 同一 episode 内：④ → ②（下一个宏）
+    arrow([(x4, y0 + ph + 2), (x4, 208), (x2, 208), (x2, y0 + ph + 2)], PAL["mid"], 1.9)
+    text(x2 + 14, 202, "下一个宏（同一 episode 内）", 10, PAL["mid"], True)
+
+    # ② episode 之间：④ → ①（重置环境，重新定宏顺序）
+    arrow([(x4 + 62, y0 + ph + 2), (x4 + 62, 250), (x1, 250), (x1, y0 + ph + 2)],
+          PAL["deep"], 1.7)
+    text(x1 + 14, 244, "episode 结束 → 下一 episode；多个 episode 攒满 buffer → PPO 更新"
+                       "（clip 0.2 · MC 回报）", 9.5, PAL["deep"])
 
     # ---------- ① 奖励口径：step vs global ----------
-    text(40, 306, "① 奖励口径：step vs global", 14, PAL["green"], True)
+    text(40, 312, "① 奖励口径：step vs global", 14, PAL["green"], True)
 
     def lane(y, label, color, filled_flags, note):
         text(40, y + 6, label, 10.5, color, True)
@@ -131,12 +136,12 @@ def build():
             text(x, y + 20, f"宏{i + 1}" if i < 4 else "宏N", 8.5, PAL["gray"], anchor="middle")
         text(716, y + 4, note, 10.5, color)
 
-    lane(334, "step（EXPlace）", PAL["mid"], [True] * 5, "每步一个奖励 = 当前掩码加权和")
-    text(230, 322, "r₁", 9, PAL["mid"], True, "middle")
-    text(630, 322, "r_N", 9, PAL["mid"], True, "middle")
-    lane(404, "global（我们）", PAL["green"], [False, False, False, False, True],
+    lane(342, "step（EXPlace）", PAL["mid"], [True] * 5, "每步一个奖励 = 当前掩码加权和")
+    text(230, 330, "r₁", 9, PAL["mid"], True, "middle")
+    text(630, 330, "r_N", 9, PAL["mid"], True, "middle")
+    lane(410, "global（我们）", PAL["green"], [False, False, False, False, True],
          "整局只给一次，才能与 PPA 对齐")
-    text(630, 392, "r = −Σc_total", 9, PAL["green"], True, "middle")
+    text(630, 398, "r = −Σc_total", 9, PAL["green"], True, "middle")
 
     # ---------- 图例 ----------
     yl = 456
