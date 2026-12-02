@@ -28,6 +28,7 @@ import statistics as st
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 import numpy as np
 
 ALSO_PNG = False
@@ -85,10 +86,10 @@ FRIENDLY = [
     (r"^20261129_e1b_sb1", "密集 25 次（E1-B）", "评估"),
     (r"^20261122_eval100", "ev100（30 次）", "评估"),
     (r"^20261122_eval50", "ev50（60 次）", "评估"),
-    (r"^2026120[12]_trig_sb1", "触发式（sb1）", "评估"),
-    (r"^2026120[12]_trig_", "触发式（>3%）", "评估"),
+    (r"^20261[12].*trig_sb1", "触发式（sb1）", "评估"),
+    (r"^2026[0-9]{4}_trig_s[0-9]+$", "触发式（>3%）", "评估"),
     (r"^20261202_surtrig", "surrogate 触发式", "评估"),
-    (r"^2026120[12]_sb1_dir", "方向 init（sb1）", "方向"),
+    (r"^2026[0-9]{4}_sb1_dir_s[0-9]+$", "方向 init（sb1）", "方向"),
     (r"^20261123_dfscan_040", "df=.40 起点 warm", "方向"),
     (r"^20261123_dfscan_050", "df=.50 起点 warm", "方向"),
     (r"^20261122_warmstart_dfinit", "df=.33 起点 warm", "方向"),
@@ -97,6 +98,20 @@ FRIENDLY = [
 ]
 COLOR = {"基线": "#9e9e9e", "方向": "#2e7d32", "探针": "#5c6bc0",
          "评估": "#c62828", "系数": "#6a1b9a", "开局": "#00838f"}
+
+
+HISTORY_PATTERNS = (r"^optimization_", r"^compare_", r"^halo", r"^spread_", r"^strat_",
+                    r"^repro_", r"^legalization_", r"^2026092", r"^202610", r"^global_multidesign",
+                    r"^20261109", r"^20261116", r"^20261117", r"^20261118", r"^p12_")
+
+
+def is_main_arm(label, variant, run_name):
+    """主线 = 当前研究线（方向/评估/系数/开局），排除 step 粒度与历史优化批次。"""
+    if variant.endswith("_step"):
+        return False
+    if label.startswith("EXPlace 原始权重") and "step" in label:
+        return False
+    return not any(re.search(pat, run_name) for pat in HISTORY_PATTERNS)
 
 
 def friendly(run_name):
@@ -141,7 +156,9 @@ def discover(bench, root="long_runs"):
             label = f"{label}［{variant.replace('_global','').replace('_step','-step')}］"
         usable = {s: v for s, v in seeds.items() if v["done"]} or seeds
         bests = [v["best"] for v in usable.values()]
+        first = next(iter(usable.values()))
         out[label] = {"family": family, "seeds": seeds, "n": len(bests),
+                      "main": is_main_arm(label, first["variant"], first["run"]),
                       "n_complete": sum(1 for v in seeds.values() if v["done"]),
                       "best": st.mean(bests),
                       "sd": st.stdev(bests) if len(bests) > 1 else 0.0,
@@ -184,6 +201,17 @@ def save(fig, outdir, bench, idx, title):
     return path
 
 
+MAIN_ONLY = True
+
+
+def pick(data, families=None, require_main=True):
+    items = [(l, d) for l, d in data.items()
+             if d["n_complete"] > 0 and (families is None or d["family"] in families)]
+    if require_main and MAIN_ONLY:
+        items = [(l, d) for l, d in items if d.get("main", True)]
+    return items
+
+
 def bar_panel(ax, items, bench, ex, uni, unit_title):
     x = np.arange(len(items))
     vals = [d["best"] for _, d in items]
@@ -217,8 +245,7 @@ def bar_panel(ax, items, bench, ex, uni, unit_title):
 
 
 def fig_direction(data, bench, outdir):
-    items = [(l, d) for l, d in data.items()
-             if d["family"] in ("方向", "探针") and d["n_complete"] > 0]
+    items = pick(data, ("方向", "探针"))
     items.sort(key=lambda kv: kv[1]["best"])
     if len(items) < 2:
         return None
@@ -229,8 +256,7 @@ def fig_direction(data, bench, outdir):
 
 
 def fig_eval_density(data, bench, outdir):
-    items = [(l, d) for l, d in data.items()
-             if d["family"] == "评估" and d["n_complete"] > 0]
+    items = pick(data, ("评估",))
     items.sort(key=lambda kv: st.mean(len(v["eps"]) for v in kv[1]["seeds"].values()))
     if not items:
         return None
@@ -256,7 +282,7 @@ def fig_eval_density(data, bench, outdir):
 
 
 def fig_eval_budget(data, bench, outdir):
-    items = [(l, d) for l, d in data.items() if d["family"] == "评估" and d["n_complete"] > 0]
+    items = pick(data, ("评估",))
     if len(items) < 2:
         return None
     ex, uni = baselines(data, bench)
@@ -279,7 +305,7 @@ def fig_eval_budget(data, bench, outdir):
 
 
 def fig_coefficients(data, bench, outdir):
-    items = [(l, d) for l, d in data.items() if d["family"] == "系数" and d["n_complete"] > 0]
+    items = pick(data, ("系数",))
     if len(items) < 2:
         return None
     items.sort(key=lambda kv: kv[1]["best"])
@@ -289,8 +315,8 @@ def fig_coefficients(data, bench, outdir):
     return save(fig, outdir, bench, 4, "coefficients")
 
 
-def fig_ranking(data, bench, outdir):
-    items = [(l, d) for l, d in data.items() if d["n_complete"] > 0]
+def fig_ranking(data, bench, outdir, min_n=2, suffix="ranking"):
+    items = [(l, d) for l, d in pick(data, None) if d["n"] >= min_n]
     if len(items) < 2:
         return None
     items.sort(key=lambda kv: kv[1]["best"])
@@ -319,10 +345,56 @@ def fig_ranking(data, bench, outdir):
     ax.set_yticklabels([l for l, _ in items], fontsize=8.6)
     ax.invert_yaxis()
     ax.set_xlabel("mean best GP-HPWL [M]")
-    ax.set_title(f"{bench}｜全部臂排名（灰点线 = EXPlace，蓝虚线 = uniform）")
+    ax.set_title(f"{bench}｜臂排名（n≥{min_n}；灰点线 = EXPlace，蓝虚线 = uniform）")
     handles = [plt.Rectangle((0, 0), 1, 1, color=c, ec="black") for c in COLOR.values()]
     ax.legend(handles, list(COLOR), fontsize=8, ncol=6, loc="lower right")
-    return save(fig, outdir, bench, 5, "ranking")
+    return save(fig, outdir, bench, 5, suffix)
+
+
+def fig_cross(data_by_bench, outdir):
+    """跨电路对照：同一家族里最好的臂，在两片电路上相对各自 uniform 的 Δ%。"""
+    groups = [("方向", ("方向", "探针")), ("评估", ("评估",)), ("开局", ("开局",))]
+    rows = []
+    for gname, fams in groups:
+        row = {"group": gname}
+        for bench, data in data_by_bench.items():
+            ex, uni = baselines(data, bench)
+            if uni is None:
+                continue
+            cand = [(l, d) for l, d in pick(data, fams)]
+            if not cand:
+                continue
+            label, d = min(cand, key=lambda kv: kv[1]["best"])
+            row[bench] = (f"{label} {d['best']:.1f}M", 100 * (d["best"] - uni) / uni)
+        rows.append(row)
+    if not rows:
+        return None
+    benches = [b for b in data_by_bench if any(b in r for r in rows)]
+    fig, ax = plt.subplots(figsize=(11, 0.9 + 0.9 * len(rows)))
+    width = 0.36
+    colors = ["#2e7d32", "#1565c0", "#00838f", "#e65100"]
+    for i, row in enumerate(rows):
+        for j, bench in enumerate(benches):
+            if bench not in row:
+                continue
+            label, delta = row[bench]
+            ax.barh(i + (j - 0.5) * width, delta, height=width * 0.92,
+                    color=colors[j % len(colors)], edgecolor="black", lw=0.6)
+            ax.text(delta - 0.08, i + (j - 0.5) * width, f"{delta:+.2f}%",
+                    va="center", ha="right", fontsize=8.5, color="white", fontweight="bold")
+            ax.text(0.05, i + (j - 0.5) * width, label, va="center", fontsize=7.6,
+                    color="#37474f")
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r["group"] for r in rows])
+    ax.invert_yaxis()
+    ax.axvline(0, color="black", lw=1.1)
+    ax.set_xlabel("相对该电路 uniform 开局的变化 [%]（越负越好）")
+    ax.set_title("跨电路对照：各组最好臂 vs 各自的 uniform 基线"
+                 f"（{'/'.join(benches)}）")
+    handles = [plt.Rectangle((0, 0), 1, 1, color=colors[j % len(colors)], ec="black")
+               for j in range(len(benches))]
+    ax.legend(handles, benches, fontsize=8.5, loc="lower left")
+    return save(fig, outdir, "cross", 6, "circuit")
 
 
 def main():
@@ -359,10 +431,21 @@ def main():
         made = [fn(data, bench, args.outdir)
                 for fn in (fig_direction, fig_eval_density, fig_eval_budget,
                            fig_coefficients, fig_ranking)]
+        # 附录：不做主线过滤、允许 n=1（把 step 粒度与历史批次也画出来）
+        global MAIN_ONLY
+        MAIN_ONLY = False
+        made.append(fig_ranking(data, bench, args.outdir, min_n=1,
+                                suffix="appendix_ranking"))
+        MAIN_ONLY = True
         print(f"{bench}: {len(data)} arms, baselines ex={ex} uni={uni}")
         for path in made:
             if path:
                 print("   wrote", path)
+    if payload:
+        collected = {b: discover(b) for b in payload}
+        path = fig_cross(collected, args.outdir)
+        if path:
+            print("   wrote", path)
     with open(os.path.join(args.outdir, "by_circuit_numbers.json"), "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
     print("wrote", os.path.join(args.outdir, "by_circuit_numbers.json"))
