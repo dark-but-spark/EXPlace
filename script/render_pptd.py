@@ -21,6 +21,7 @@
 """
 
 import argparse
+import glob
 import os
 import re
 import sys
@@ -49,8 +50,10 @@ ANCHOR = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE, "bottom": MSO_ANCH
 class Renderer:
     def __init__(self, deck_dir):
         self.root = deck_dir
-        self.spec = yaml.safe_load(open(os.path.join(deck_dir, "创新实践_v2.pptd"),
-                                        encoding="utf-8"))
+        specs = sorted(glob.glob(os.path.join(deck_dir, "*.pptd")))
+        if not specs:
+            raise SystemExit(f"no *.pptd found under {deck_dir}")
+        self.spec = yaml.safe_load(open(specs[0], encoding="utf-8"))
         self.colors = self.spec.get("theme", {}).get("colors", {})
         self.text_styles = self.spec.get("theme", {}).get("textStyles", {})
         self.table_styles = self.spec.get("theme", {}).get("tableStyles", {})
