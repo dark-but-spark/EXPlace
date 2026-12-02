@@ -140,20 +140,23 @@ def page1():
             "src": "figures/fig_opening_alpha.png", "fit": {"mode": "contain"}},
            rect("b0", [40, 406, 890, 26], "$xlight"),
            txt("b0t", [54, 410, 870, 20],
-               "α 只决定「在两点之间走多远」；走哪条路线由 path 决定，端点由历史结果标定",
+               "当前只支持「两点一线」：α 决定走多远、path 决定路线；"
+               "把 hier 也做成第二个旋钮（α_df, α_hier）需要扩展 opening_weights",
                10.5, "$primary", True)]
     notes = [
-        "<strong>为什么需要</strong>：方向是存在的（跨电路证据），但<strong>学不稳</strong>"
-        "——同一个掩码的秩相关随 seed / 电路翻号；长跑漂向 df、短跑漂向 wire。",
-        "<strong>所以换一种问法</strong>：不问「权重该是多少」，只问「该不该用这个方向、用多少」"
-        "→ 在单纯形上取一条单参数路径，α ∈ [0,1]。",
-        "<strong>端点怎么来</strong>：α=1 用历史最好的 df-heavy 权重，α=0 用「贴基线」（df 路径）"
-        "或「无偏向」（uniform 路径）；中间的 α 由少量实验决定，不用重训。",
+        "<strong>先说清楚：方向不止一个</strong>。df 单独 −3.06%、hier 单独 −1.15%、"
+        "<strong>df+hier 组合 −4.93%</strong>，而完全不分方向的 uniform 也已经 −2.91%"
+        "（第一块收益来自「别让 reg 主导」）。",
+        "<strong>问题在于学不稳</strong>：同一个掩码的秩相关随 seed / 电路翻号，"
+        "长跑漂向 df、短跑漂向 wire ⇒ 不能指望训练自己找到组合。"
+        "<strong>所以先简化成一条路径</strong>：α ∈ [0,1] 只回答「用多少」。",
+        "<strong>端点怎么来</strong>：α=1 = 历史最好的 df-heavy `[.10,.20,.50,.15]`；"
+        "α=0 = 贴基线（df 路径）或无偏向（uniform 路径）；中间 α 由少量实验定，不用重训。",
     ]
     for i, s in enumerate(notes):
         els.append(txt(f"n{i}", [40, 440 + i * 24, 890, 24], s, 11, "$text"))
-    return page("开局库：把「方向」变成一个一维旋钮",
-                "不学权重，只标定端点；中间的 α 是一个可复现的旋钮", els, 1)
+    return page("开局库：先把一条方向路径做成旋钮",
+                "不学权重，只标定端点；一条路径一个 α —— 多方向组合（df+hier）是下一步", els, 1)
 
 
 CODE = """opening_weights(alpha, path="df"|"uniform")   # → 5 个系数
