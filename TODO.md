@@ -60,8 +60,11 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 
 ## P1: 评价指标和实验设计
 
-- [ ] 增加 seed `17/23/29`（**未做**：这两组 seed 只在早期 halo 族用过；当前 adaptive 线全是 3/7/11。
-      补 seed 是最便宜的降低不确定性手段，见 `research/SYNTHESIS_2026-11-28.md`）。
+- [x] 增加 seed `17/23/29`（部分完成：opC s17/23、T 扫描补 s29/31/37、e10 冠军补 s29/31/37）。
+      **新规则（2026-12-01）**：主结论一律 n≥5，并改报 **median/IQR**——T=0.50 的 3 seed 258.0
+      vs 8 seed 269.7、E10 单 seed 冠军翻车，两次 winner's curse 证明 3 seed 均值系统性偏乐观。
+- [ ] **方差缩减主张验证**：trig sd≈1.9M、openA05 sd≈1.7M vs 普通臂 2.6–7.5M——
+      「好开局 + 触发式评估把 seed 方差压到 1/3」。补 trig seed 17/23/29 确认后可以作为独立卖点。
 - [x] 增加 `superblue1`、`superblue3`（已完成；df 一致正、reg 随电路翻转）。
 - [ ] 补充 rWL、rOverflow、congestion、DRC；条件允许时补 Power/Area/NVP。
 - [ ] 明确 post-placement OpenTimer、post-GRT、post-DRT 的评估阶段和量纲。
@@ -75,6 +78,17 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [x] 收集 placement、proxy costs、GP-HPWL、TNS、WNS 的统一数据集（`script/build_surrogate_dataset.py`，298 行）。
 - [ ] 先训练 post-placement surrogate，用于 checkpoint ranking，不直接改变 PPO reward。
 - [x] 验证 surrogate 排名与真实 DREAMPlace/OpenTimer 的相关性（df 最稳：gp_hpwl +0.37~0.40、tns -0.39~0.66）。
+- [x] **排序可预测性验证（2026-12-01，`script/surrogate_rank_analysis.py`）**：聚合全库
+      163 个 run / 2947 行 `surrogate_observations.csv`，留一 run 交叉验证：
+      **线性组合（M1）全面超过单 df 启发式**——sb18 within-run 0.51 vs 0.31、pooled 0.68 vs 0.43；
+      sb1 pooled 0.78；tns/wns pooled 0.6–0.68（单 proxy 在 run 内是负相关，线性组合翻正）。
+      **best-checkpoint recall**：预测 top-3 含真实 best，中位差距 sb1 0.02% / sb18 1.1%。
+      ⇒ 结论：proxy→PPA 排序可用（checkpoint 排名、触发器升级），不能替代物理评估（within-run 只有 ~0.5）。
+- [ ] **surrogate 应用一：触发式评估 v2**——trig 现用裸 `|Δscaled_reward|>3%` 触发，
+      换成「surrogate 预测有改善才评」。接在已验证的 trig 机制上，改码小。
+- [ ] **surrogate 应用二：评估间隔内的 checkpoint 排序**（省 DREAMPlace 调用）。
+- [ ] **surrogate 应用三（后置）**：预测值以小权重（~0.1）混作第 5 个 proxy 进 reward——
+      「专家知识 × 数据驱动」的最小实现；需先冻结外层做 A/B。
 - [ ] 再考虑加入 Post-GRT 标签和 PPAPlace 风格 dual-stream predictor。
 - [ ] 仅在 surrogate 稳定后，将其用于 adaptive weight 或 terminal reward。
 
@@ -88,16 +102,51 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] 参数库（方向库）：`config/directions.yaml` + `--direction-from <名>` CLI 读取方向；
       脚本从 `reward_weights.csv` 自动写入。参考 TODO 下方「工具」节。
       **优先级上升**：C 臂证明「用固定方向当 init」是目前最好的开局（261.29M），方向库正好承载它。
-      脚本从 `reward_weights.csv` 自动写入。参考 TODO 下方「工具」节。
+      前置：扩到 ≥5 个电路（sb3/sb4/sb10 各补 frozen 2–3 格 × 3 seed），否则库里没有可迁的条目。
 - [x] 固化方向为默认 `trade_off_coeff`：**暂不固化**。C 臂在 sb18 拿到 261.29M（−4.13%），
       但 sb1 上无同向证据，且方向跨电路会变（reg 的 corr 符号翻转）→ 方向应进方向库按电路选。
 - [x] ~~A1: SE 通道注意力编码器~~ —— **组会决定不做**（只做通道重标定，不解决宏–宏长程依赖，预期 ≤1%）。
 - [x] **E8 固定评估表**：`evaluation_schedule` 已实现并跑完三种形状（14/12/8 次），**全部输给均匀 15 次** → LEDGER R22/R24。
-- [ ] **E8 触发式评估**（唯一没做的分支）：`|Δbest_proxy|/best_proxy > 阈值` 且间隔 ∈[100,600]。
+- [x] **E8 触发式评估**（2026-11-30 跑完，3/3 SUCCESS）：`rel_change=0.03, gap∈[200,600]`，
+      17–18 次评估，best 259.24/259.06/262.43 → **mean 260.24M、sd 仅 ~1.9M**（追平 frozen 冠军
+      260.28M，且是所有臂里方差最小的）→ 固定表三形状全输（R22/R24）后，触发式是第一个赢家。
+      **待办**：补 seed 到 n=6 确认方差优势；做触发机理分析（触发时刻 × 权重轨迹，解释为何固定表必输）。
 - [x] **E10 heavy 策略 v2**：frozen (df × hier) 网格 11 格跑完，冠军 df=.50/hier=.20 = 260.28M（−4.50%，3 seed）→ R21。
+      补 seed 29/31/37 在 2026-12-01 被杀（GPU 被抢，ep2260 处中断）→ **待 RESUME 重跑 3 个**。
 - [x] **开局参数策略**：uniform@10 / uniform@25 / E10方向@17 / 先验衰减 / 温度退火 → R25/R26。
       **结论：起点方向是唯一大杠杆；评估次数是燃料；系数退火里"先验衰减"有害。**
-- [ ] A3: df 掩码细分（DAS-MP 四种连接；开关 `df_mask_mode`）。
+- [ ] A3: df 掩码细分。**更新（2026-12-01）**：DAS-MP 宏簇拆分已被离线诊断**证伪**
+      （簇内部分与 hier 共线 r>0.88，跨簇部分本身弱，见 `research/OPENING_BOOK_STRATEGY.md` §5）；
+      唯一活路是 **A3a cell 级连接**（从 `superblue18.v` 抽标准单元 cluster，30 min 预研至今未做）。
+- [x] **开局库 `opening_weights()`（已验收）**：等价性（alpha=1.0 与写死 coeff 逐字节相同）、
+      零影响、CLI 校验全部通过（`research/OPENING_BOOK_STRATEGY.md` §1）。
+      **alpha 曲线已测三点**（df 路径，17 次评估，sb18）：0.0 → ~264.6M（n=2，s7 flaky 待补）、
+      0.5 → **260.77M（n=3，sd 1.7M）**、1.0 → 261.54M（n=5）。单调成立但 **0.5→1.0 进平台**
+      ⇒ 方向收益在 df≈0.35 饱和，reg 不必压到 0.10。待补：openA00_s7 重跑、uniform 路径中点 openA05u。
+
+## P1: 早停与评估效率（2026-12-01 新增，回放已出结论）
+
+- [x] **proxy 耐心早停 = 证伪**（`script/early_stop_replay.py`，207 个完成 run 回放）：
+      `scaled_reward` 在 ep400–800 就进平台，而真实 best 中位数落在 ep1800——proxy 耐心
+      在 best 到来之前早就触发，任何 patience 都救不了。**别再往这个方向做。**
+      （副作用：这解释了 trig 的收益不可能来自「proxy 能预测改善时机」，机理分析更必须做。）
+- [x] **物理评估版早停回放**（`script/early_stop_replay_evalbased.py`，318 run、5 个 benchmark）：
+      「连续 K 次评估 best 无改善 → 停」。K=4 时 sb18 省 ~40% 墙钟、中位损失 0.00%（但 max +11.75%）。
+      ⇒ **中位无损失，尾部有风险**（~15% 的 run best 来得很晚，如 ep3200）。
+- [ ] **早停开关化（仅用于 sweep，不用于定稿 run）**：`early_stop_eval_patience: K`（默认 0=关）。
+      注意与「评估次数是燃料」机制的冲突：坏开局下早停 = 自断燃料，只应在 alpha=1.0 好开局下用。
+- [ ] **trig 触发机理分析**（0 GPU）：把 trig 三个 run 的触发时刻 × 权重轨迹 × proxy 变化画出来，
+      对照 E8 被否的三种固定表——回答「自适应排布到底长什么样、为什么固定表怎么排都输」。
+- [ ] **blend_direction() 离线回放**（0 GPU，`SESSION_2026-11-27` §7）：`n/(n+k)` 收缩混合
+      早期 corr 与先验；探针被否的根因是方向估计精度不足，这是唯一没被否掉的探针变体。
+
+## P2: 新优化维度（权重空间已饱和，往这两处找增量）
+
+- [ ] **宏放置顺序**（OrderPlace 启发）：四个 mask 的空间探完了，但「按什么顺序放宏」从未碰过
+      （现为固定聚类/面积序）。与方向/评估正交。轻量起步：按 dataflow 度中心排序做 A/B，
+      必须 `reward_weight_mode=fixed` 冻结外层防统计串扰。
+- [ ] **扩 benchmark 到 sb3/sb4/sb10**：方向库和「电路特征 → alpha」需要 ≥5 个电路；
+      也是 related work 同口径对比的刚需。每电路 frozen 2–3 格 × 3 seed 即可起步。
 
 ## P1: 健壮性（本轮实测暴露）
 
@@ -112,11 +161,16 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 
 - [x] `script/probe_direction.py`：从探针 run 的 `reward_weights.csv` 提取方向并生成
       warm-start config（`--select last|best`）。
+- [x] `script/surrogate_rank_analysis.py`（2026-12-01）：聚合全库 `surrogate_observations.csv`，
+      留一 run CV 验证 proxy→PPA 排序可预测性（结论见 P2 surrogate 节）。
+- [x] `script/early_stop_replay.py` / `early_stop_replay_evalbased.py`（2026-12-01）：
+      早停规则离线回放（结论见 P1 早停节）。
 - [ ] `config/directions.yaml`：方向库，记录每个 benchmark/seed 的收敛方向。
 - [ ] `script/build_surrogate_dataset.py` 扩展：优先读 `surrogate_observations.csv`
       （对齐成本），回退到 `eval_metrics.csv`。
-- [ ] `src/model/cnn.py` 加 SE block，开关 `use_se_attention`（默认 False）。
+- [x] ~~`src/model/cnn.py` 加 SE block~~ —— 组会决定不做（A1 归档）。
 - [ ] `place_env.get_dataflow_mask` 加 `df_mask_mode`（默认 `single`；`dasmp` 拆四类连接）。
+      **先做 A3a 预研**（cell 级），宏簇路线已证伪。
 
 ## 暂不做
 
@@ -124,31 +178,3 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] 不把 cu118 PyTorch 与未经验证的 CUDA12 extension 当作正式性能基线。
 - [ ] 不用 GP-HPWL 单独宣称 PPA 改善。
 - [ ] 不把单 benchmark、3 seed 的结果写成统计显著或普适结论。
-
-## P1: OpenTimer 段错误（2026-11-30 实测）
-
-`opT010_s7`（T=0.10 + seed 7）连续两次 **exit 139 = SIGSEGV**，都挂在 `launch rc tree construction...`
-（OpenTimer 构建 RC 树），崩溃前 legalization 位移 14.66、Greedy 2.45 s ⇒ **是"坏布局触发 OpenTimer
-的 bug"，不是随机 flaky**，重试无效。
-
-**已尝试且不可用**：把时序评估放到 fork 出来的子进程（`opentimer_isolated: True`）。
-- 崩溃路径 OK：注入 `OPENTIMER_SIMULATE_CRASH=1` 后 run 继续跑，评估记成 `valid=0, opentimer_signal:11`。
-- **正常路径不可用**：`fork()` 后子进程里的 OpenTimer 调用永不返回（每次评估 `opentimer_timeout:120s`），
-  因为父进程已持有 CUDA context 与 OpenMP 线程 ⇒ 打开该开关会把**所有**评估变成 valid=0。
-  已在 `main.py` 加启动警告，默认关闭。
-
-**已实现的缓解（提交 `1b757a2`）**：`async_evaluation: 1` 时评估跑在 Ray actor 里，`main.py` 把所有
-对该 actor 的 `ray.get` 包成 `async_get()`：worker 崩溃（`RayActorError`）时自动重建 actor、把这次评估
-记成 `valid=0, failure_reason=evaluator_worker_crashed` 并继续训练；成功后的 `save_placement/plot`
-也走同一包装。崩溃钩子：`EVALUATOR_SIMULATE_CRASH=1` 或 `/tmp/EVALUATOR_CRASH_TRIGGER` 存在时
-actor 直接 `os._exit(9)`。
-
-⚠️ **验收状态**：白天这台机器有 ~390 个 ray worker（别人的任务），evaluator actor 排不上、第一次
-评估一直 pending，`evaluate()` 从没进入 ⇒ 崩溃路径**尚未在真实集群上验收**。已挂等待器
-`script/wait_ray_quiet_and_test_async.sh`（tmux `asyncchk`）：等 ray worker < 50 时自动跑 3 次评估的
-小验收，日志 `long_runs/async_crash_test.log`，脚本自己打 PASS/FAIL。
-
-**其余可用做法（按代价）**
-1. 把崩溃的 (config, seed) 对当作不可跑，换 seed（T=0.10 已换 seed 29）。
-2. 用 `async_evaluation: 1`（见上）。
-3. 长期：独立 evaluator 进程 + 重启/跳过策略。

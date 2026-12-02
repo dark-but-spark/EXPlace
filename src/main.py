@@ -196,6 +196,20 @@ def process_args():
         if _min <= 0 or _max < _min or _max > int(config_dict['episode']):
             raise ValueError("evaluation_trigger needs 0 < min_gap <= max_gap <= episode")
         _trig['rel_change'], _trig['min_gap'], _trig['max_gap'] = _rel, _min, _max
+        # 可选：surrogate 触发模式（script/fit_surrogate_coef.py 拟合的线性模型）。
+        # 用预测的 gp_hpwl 代替裸 scaled_reward 判断"有没有改善"；改进方向为值下降。
+        _sur = _trig.get('surrogate')
+        if _sur is not None:
+            if not isinstance(_sur, dict):
+                raise ValueError("evaluation_trigger.surrogate must be a mapping")
+            coef = [float(x) for x in _sur.get('coef', [])]
+            if len(coef) != 6:
+                raise ValueError(
+                    "evaluation_trigger.surrogate.coef must be 6 values "
+                    "[reg, hier, df, wire, port, episode_frac]"
+                )
+            intercept = float(_sur.get('intercept', 0.0))
+            _trig['surrogate'] = {'coef': coef, 'intercept': intercept}
         config_dict['evaluation_trigger'] = _trig
 
     config_dict.setdefault('opentimer_isolated', False)
@@ -395,6 +409,21 @@ def main(args, config_path):
     # 触发式评估的状态：上次评估的 episode 与当时的代理指标
     trigger_state = {'episode': 0, 'proxy': None}
 
+    def trigger_proxy(reward_info):
+        """The signal the evaluation trigger watches.
+
+        Default: raw scaled_reward. With evaluation_trigger.surrogate set:
+        the linear surrogate's predicted gp_hpwl from the current proxy costs
+        and episode fraction (lower = better).
+        """
+        trig = getattr(args, 'evaluation_trigger', None) or {}
+        sur = trig.get('surrogate') if isinstance(trig, dict) else None
+        if sur:
+            feats = [float(reward_info.get(k, 0.0)) for k in ('reg', 'hier', 'df', 'wire', 'port')]
+            feats.append(episode_counter / max(int(args.episode), 1))
+            return float(sur['intercept'] + sum(c * f for c, f in zip(sur['coef'], feats)))
+        return float(reward_info.get('scaled_reward', 0.0))
+
     def update_reward_weights(trajectory, metrics, eval_episode):
         """Observe the evaluated placement in both sync and async modes."""
         if reward_weight_learner is None:
@@ -541,7 +570,9 @@ def main(args, config_path):
         if trigger:
             # 触发式：代理指标相对上次评估变化超过 rel_change 才评；
             # 两次评估至少隔 min_gap、最长隔 max_gap。
-            _proxy = float(reward_info.get('scaled_reward', 0.0))
+            # surrogate 模式下信号是预测 gp_hpwl（越低越好），
+            # 只有"改善幅度 ≥ rel_change"才触发，恶化不触发（等 max_gap）。
+            _proxy = trigger_proxy(reward_info)
             _gap = episode_counter - trigger_state['episode']
             if trigger_state['proxy'] is None:
                 eval_due = True
@@ -549,6 +580,9 @@ def main(args, config_path):
                 eval_due = True
             elif _gap < trigger['min_gap']:
                 eval_due = False
+            elif trigger.get('surrogate'):
+                _denom = max(abs(trigger_state['proxy']), 1e-8)
+                eval_due = (trigger_state['proxy'] - _proxy) / _denom >= trigger['rel_change']
             else:
                 _denom = max(abs(trigger_state['proxy']), 1e-8)
                 eval_due = abs(_proxy - trigger_state['proxy']) / _denom >= trigger['rel_change']
@@ -573,7 +607,7 @@ def main(args, config_path):
                     )
                     if trigger:
                         trigger_state['episode'] = episode_counter
-                        trigger_state['proxy'] = float(reward_info.get('scaled_reward', 0.0))
+                        trigger_state['proxy'] = trigger_proxy(reward_info)
                     print(f"Submitted asynchronous physical evaluation for episode {episode_counter}")
                 else:
                     print("Physical evaluation pending; skipping stale submission")
@@ -581,7 +615,7 @@ def main(args, config_path):
                 trajectory = inference(args, model_path=None, agent=agent, test_env=test_env)
                 if trigger:
                     trigger_state['episode'] = episode_counter
-                    trigger_state['proxy'] = float(reward_info.get('scaled_reward', 0.0))
+                    trigger_state['proxy'] = trigger_proxy(reward_info)
                 gp_hpwl, tns, wns = test_problem.evaluate(trajectory['macro_pos'])
                 valid_value = getattr(test_problem, 'last_evaluation_valid', True)
                 valid = valid_value if isinstance(valid_value, bool) else True

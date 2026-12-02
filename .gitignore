@@ -43,3 +43,6 @@ labels.csv.bak
 experiment_records/_chart_stage/
 reports/*/*.png
 script/*.fixed
+
+# Local-only workspace (papers, snapshots, incoming dumps)
+.local/

@@ -1,4 +1,4 @@
 run,config,seeds,run_count,n_complete,evals,invalid,best_gp_hpwl,final_gp_hpwl,pct_vs_baseline,gap,wall
 20261126_sb1_unif_s3,adaptive_global_base3500_uniform,3,1,1,17,0,450364896,487558528,-10.08,8.26,18258
 20261126_sb1_unif_s11,adaptive_global_base3500_uniform,11,1,1,17,0,459752096,459752096,-8.21,0.0,17942
-20261126_sb1_unif_s7,adaptive_global_base3500_uniform,7,1,0,14,0,575007232,,14.8,,43
+20261129_sb1_unif_s7,adaptive_global_base3500_uniform,7,1,1,17,0,567967168,628840704,13.4,10.72,19211

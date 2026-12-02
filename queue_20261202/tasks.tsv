@@ -1,0 +1,17 @@
+# RUN_ROOT	CONFIG	BENCH	SEED	VARIANTS
+20261202_e10df50h20_s29	e10_grid/e10_fixed_df50_hier20	superblue18	29	fixed_global
+20261202_e10df50h20_s31	e10_grid/e10_fixed_df50_hier20	superblue18	31	fixed_global
+20261202_e10df50h20_s37	e10_grid/e10_fixed_df50_hier20	superblue18	37	fixed_global
+20261202_openA00_s7	opening_alpha0	superblue18	7	adaptive_global
+20261202_openA05u_s3	opening_alpha05u	superblue18	3	adaptive_global
+20261202_openA05u_s7	opening_alpha05u	superblue18	7	adaptive_global
+20261202_openA05u_s11	opening_alpha05u	superblue18	11	adaptive_global
+20261202_trig_s17	trig_eval	superblue18	17	adaptive_global
+20261202_trig_s23	trig_eval	superblue18	23	adaptive_global
+20261202_trig_s29	trig_eval	superblue18	29	adaptive_global
+20261202_surtrig_s3	trig_surrogate_eval	superblue18	3	adaptive_global
+20261202_surtrig_s7	trig_surrogate_eval	superblue18	7	adaptive_global
+20261202_surtrig_s11	trig_surrogate_eval	superblue18	11	adaptive_global
+20261202_trig_sb1_s3	trig_eval	superblue1	3	adaptive_global
+20261202_trig_sb1_s7	trig_eval	superblue1	7	adaptive_global
+20261202_trig_sb1_s11	trig_eval	superblue1	11	adaptive_global
