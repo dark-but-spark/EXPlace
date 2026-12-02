@@ -37,6 +37,7 @@ OpenROAD-flow/EXPlace_defs/
 OpenROAD-flow/logs/
 OpenROAD-flow/objects/
 OpenROAD-flow/reports/
+OpenROAD-flow/results/
 labels.csv.bak
 
 # Chart staging / intermediate figure artifacts
