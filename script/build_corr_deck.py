@@ -308,7 +308,7 @@ def rect(eid, b, color):
             "shapeName": "rect", "fill": {"type": "solid", "color": color}}
 
 
-def page(els, no, subtitle, title, notes):
+def page(els, no, title, subtitle, notes):
     els = [rect("band", [0, 0, W, 74], "$xlight"),
            txt("t", [42, 12, 870, 40], title, 29, "$primary", True),
            rect("bar", [42, 62, 140, 5], "$mid"),
