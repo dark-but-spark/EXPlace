@@ -136,39 +136,55 @@ def circuit_first_corr(batch=BATCH, n_updates=3):
     return out
 
 
-def fig_circuit_radar(data, outbase, vmax=1.0):
-    """一张雷达：4 条轴 = 4 个方向；每条序列 = 一个电路（同批次、同 seed 集合）。"""
-    fig = plt.figure(figsize=(7.6, 6.0), dpi=200)
-    fig.patch.set_facecolor(C["page"])
-    ax = fig.add_subplot(111, polar=True)
-    ax.set_facecolor("white")
-    ax.set_theta_offset(np.pi / 2)
-    ax.set_theta_direction(-1)
-    ax.set_ylim(-vmax, vmax)                       # ← 0 点落在半径一半
-    angles = np.linspace(0, 2 * np.pi, len(MASKS), endpoint=False).tolist()
-    ax.set_xticks(angles)
-    ax.set_xticklabels(MASKS, fontsize=13, color=C["deep"], weight="bold")
-    ax.set_yticks([-vmax, -0.5, 0, 0.5, vmax])
-    ax.set_yticklabels(["-1", "", "0", "", "+1"], fontsize=8.5, color=C["gray"])
-    ax.grid(color="#E3EEF7", lw=0.8)
-    ax.spines["polar"].set_color(C["light"])
-    ax.plot(np.linspace(0, 2 * np.pi, 240), np.zeros(240), lw=2.0, ls=(0, (5, 3)),
-            color=C["gray"], zorder=3, label="0（半径一半）")
+def fig_circuit_seed_radars(batch=BATCH, outbase="fig_corr_shortrun", vmax=1.0):
+    """每个电路一张雷达；同一张里每条线 = 一个 seed（第一次更新的相关系数）。"""
+    from collections import defaultdict
+    per = defaultdict(dict)
+    for f in sorted(glob.glob(os.path.join(RAW, f"rw__{batch}__adaptive_global__*__*.csv"))):
+        parts = os.path.basename(f).replace(".csv", "").split("__")
+        bench, seed = parts[3], parts[4]
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            rows = [r for r in csv.DictReader(fh) if r.get("updated") == "1"]
+        if not rows:
+            continue
+        per[bench][seed] = [float(rows[0][f"corr_{m}"]) for m in MASKS]
 
-    colors = [C["reg"], C["hier"], C["df"], C["wire"], C["mid"]]
-    for k, (bench, vals) in enumerate(sorted(data.items())):
-        v = [vals[m] for m in MASKS] + [vals[MASKS[0]]]
-        ax.plot(angles + angles[:1], v, lw=2.0, marker="o", ms=5,
-                color=colors[k % len(colors)], label=bench)
-    ax.legend(loc="upper right", bbox_to_anchor=(1.28, 1.12), frameon=False, fontsize=10.5)
-    ax.set_title("第一次更新时的相关系数（同批次 3 个 seed 的平均）",
-                 fontsize=12.5, color=C["deep"], pad=22)
-    fig.tight_layout()
+    benches = sorted(per)
+    seed_colors = [C["mid"], C["df"], C["wire"], C["reg"]]
+    angles = np.linspace(0, 2 * np.pi, len(MASKS), endpoint=False).tolist()
+    angles_c = angles + angles[:1]
+
+    fig = plt.figure(figsize=(3.15 * len(benches), 3.5), dpi=200)
+    fig.patch.set_facecolor(C["page"])
+    for i, b in enumerate(benches):
+        ax = fig.add_subplot(1, len(benches), i + 1, polar=True)
+        ax.set_facecolor("white")
+        ax.set_theta_offset(np.pi / 2)
+        ax.set_theta_direction(-1)
+        ax.set_ylim(-vmax, vmax)                     # ← 0 在半径一半
+        ax.set_xticks(angles)
+        ax.set_xticklabels(MASKS, fontsize=10.5, color=C["deep"], weight="bold")
+        ax.set_yticks([-vmax, 0, vmax])
+        ax.set_yticklabels(["-1", "0", "+1"], fontsize=7.5, color=C["gray"])
+        ax.grid(color="#E3EEF7", lw=0.7)
+        ax.spines["polar"].set_color(C["light"])
+        ax.plot(np.linspace(0, 2 * np.pi, 240), np.zeros(240), lw=1.8, ls=(0, (5, 3)),
+                color=C["gray"], zorder=3)
+        for k, (seed, vals) in enumerate(sorted(per[b].items())):
+            ax.plot(angles_c, vals + [vals[0]], lw=1.8, marker="o", ms=4,
+                    color=seed_colors[k % len(seed_colors)], label=seed)
+        ax.set_title(b, fontsize=12, color=C["deep"], pad=16)
+    handles, labels = fig.axes[0].get_legend_handles_labels()
+    handles.append(plt.Line2D([], [], color=C["gray"], ls=(0, (5, 3)), lw=1.8))
+    labels.append("0 环（半径一半）")
+    fig.legend(handles, labels, loc="lower center", ncol=len(labels), frameon=False,
+               fontsize=9.5)
+    fig.tight_layout(rect=(0, 0.09, 1, 1))
     out = os.path.join(FIG, outbase)
     fig.savefig(out + ".svg", facecolor=C["page"])
     fig.savefig(out + ".png", facecolor=C["page"], dpi=200)
     plt.close(fig)
-    return data
+    return per
 
 
 # ---------------------------------------------------------------- 图 3
@@ -271,19 +287,29 @@ def build_deck(w_last, c_end, first_corr, arms):
          "<strong>靠训练自己漂，选错了参数</strong>。",
          "<strong>原因</strong>：相关性只是输入之一，EMA(0.75/0.25) + 先验(0.25) "
          "决定了谁能持续吃到份额 → 于是改为「直接把方向写成开局」。"]))
-    circ = sorted(circuit_first_corr().items())
-    circ_txt = "；".join(f"{b} " + " ".join(f"{m}{v:+.2f}" for m, v in d.items())
-                         for b, d in circ)
+    per = fig_circuit_seed_radars()
+    sb18 = per.get("superblue18", {})
+    sb4 = per.get("superblue4", {})
+    sb1 = per.get("superblue1", {})
+    df18 = "/".join(f"{v[2]:+.1f}" for _, v in sorted(sb18.items()))
+    df4 = "/".join(f"{v[2]:+.1f}" for _, v in sorted(sb4.items()))
+    reg1 = "/".join(f"{v[0]:+.1f}" for _, v in sorted(sb1.items()))
     pages.append(page([
-        rect("figbg", [30, 100, 900, 300], "#FFFFFF"),
-        img("fig", [34, 104, 892, 292], "fig_corr_shortrun.png")],
-        2, "换电路：第一次评估的相关性完全对不上",
-        "同一批次、同一 3 个 seed，四个电路；0 在半径一半处（向外正、向内负）",
-        [f"<strong>逐电路</strong>：{circ_txt}。",
-         "<strong>矛盾点</strong>：df 在 sb1/sb10/sb4 为正，在 sb18 却明显为负；"
-         "reg/hier 的符号也随电路翻。",
-         "<strong>说明</strong>：短跑 ρ 既受 seed 也受电路影响 ⇒ 方向必须靠"
-         "「同起点 + 密集评估 + 多电路」的平均证据。"]))
+        rect("figbg", [30, 96, 900, 300], "#FFFFFF"),
+        img("fig", [34, 100, 892, 292], "fig_corr_shortrun.png"),
+        rect("limbg", [40, 396, 890, 30], "#FDF3F2"),
+        rect("limbar", [40, 396, 5, 30], "$red"),
+        txt("lim", [56, 402, 870, 22],
+            "数据局限：只有 reg-heavy 起点的 3 个 seed；df-heavy / uniform 的原始相关序列尚未归档"
+            "（本地 110 份原始 CSV 里 dfheavy 命中 0）；n=4 时 Spearman 只有 ±0.2 档", 10, "$red")],
+        2, "换电路：每个电路一张雷达，同一张里是不同 seed",
+        "第一次更新的相关系数；0 环 = 半径一半（向外正、向内负）",
+        [f"<strong>电路属性</strong>：sb18 的 df 三个 seed 全为负（{df18}），"
+         f"sb4 全为正（{df4}）⇒ 方向随电路翻，不是 seed 噪声。",
+         f"<strong>seed 也不稳</strong>：同一电路内 sb1 的 reg 从 {reg1} 都有正有负，"
+         "单次短跑无法定方向。",
+         "<strong>下一步</strong>：换 uniform 起点（去先验偏向）+ eval=50 密集短测，"
+         "3 电路 × 1 seed = 3 张卡。"]))
     arms_desc = "　".join(f"{a[0].split('（')[0]} {a[1]:.1f}M" for a in arms[1:])
     pages.append(page([
         rect("figbg", [30, 100, 900, 300], "#FFFFFF"),
@@ -307,7 +333,6 @@ def main():
     # 页 2：三个 seed 的前 4 次更新
     p2 = pick("*20260920_140834__adaptive_global__superblue18__s*.csv")
     p2 = [p for s in ("s3", "s7", "s11") for p in p2 if p.endswith(f"{s}.csv")]
-    fig_circuit_radar(circuit_first_corr(), "fig_corr_shortrun")
     # 页 3：heavy 开局对比（数字来自 LEDGER R3/R11/R17，基线 272.55M）
     arms = [("EXPlace 原始（reg 0.45）", 272.55, 0.0, "gray"),
             ("hier-heavy 0.45", 269.42, -1.15, "mid"),
