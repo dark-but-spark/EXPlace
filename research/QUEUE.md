@@ -5,21 +5,18 @@
 
 ## 当前在跑（RUNNING）
 
-| ID | 实验 | 配置 | 任务 | 运行器 | RUN_ROOT |
-|---|---|---|---|---|---|
-| `20261202_queue` | 一/二梯队：e10 补 seed（已完成→R29）、openA05u、trig 补 seed、**surtrig（B5 surrogate 触发器）**、trig sb1 版 | `e10_fixed_df50_hier20` / `opening_alpha05u` / `trig_eval` / `trig_surrogate_eval` | 16 run | `script/queue_runner_20261202.sh`（无状态版，自动挑空闲卡，job `20261202-141042-ab2591`） | `long_runs/20261202_*` |
+（空——`20261202_queue` 16/16 于 12-02 15:05 UTC 全部 SUCCESS，入账 R29/R30）
 
-> 2026-11-28~30 的旧批次全部完成并已入账（R26/R27/R28/R29），原 RUNNING 表见 git 历史。
-
-## READY（2026-12-02 新增，依据 R29）
+## READY（2026-12-03 重排，依据 R30）
 
 | 优先级 | 实验 | 动机 | 规模 |
 |---|---|---|---|
-| P0 | **H2 warm 补 seed**（255.56M 目前最强单点但只有 n=1） | R29 后它是唯一没被证伪的冠军候选 | 2 run（sb18） |
-| P0 | **组合配方**：openA05（df 路径 α=0.5）+ T=0.50 + 触发式评估 | 三个独立验证过的最好成分合一，看是否可加 | 3 run（sb18） |
-| P1 | **surrogate top-k checkpoint 复评**：训练末用 surrogate 预测挑 top-3 再物评 | 离线分析：预测 top-3 必含真实 best（recall 100%），成本 2–3 次评估 | 改码 + 附在任意臂 |
-| P1 | **openA05 的 sb1 版** | 开场策略只在 sb18 验过；R23 显示 sb1 行为不同 | 3 run（sb1，~7–9h/run）|
-| P2 | frozen 其余格点补 seed | 只有想画「可信地形图」时才需要；frozen 方差 ±11.6M，优先级低 | 每格 +2 seed |
+| P0 | **surtrig 补 seed**（s17/23/29） | 258.99M 是好结果但 sd 8.1M 靠 249.7M 单点撑起；补到 n=6 才能坐实「surrogate 触发器双赢」 | 3 run（sb18，~5.5h/run） |
+| P0 | **surtrig 的 sb1 版**（sb1 系数已拟合：R²=0.671） | sb1 上 trig 已 −8.75%；surrogate 若同样省评估则 sb1 收益更大（单次评估更贵） | 3 run（sb1，~9h/run） |
+| P1 | **组合配方**：openA05（df 路径 α=0.5）开场 + T=0.50 + surrogate 触发 | 三个独立验证过的最优成分合一 | 3 run（sb18） |
+| P1 | **surrogate top-k checkpoint 复评**：训练末用 surrogate 预测挑 top-3 再物评 | 离线分析：预测 top-3 必含真实 best，成本 2–3 次评估 | 改码 + 附在任意臂 |
+| P2 | H2 warm 补 seed（255.56M，n=1） | 优先级被 surtrig 249.72M 超过；有空卡再跑 | 2 run（sb18） |
+| P2 | frozen 其余格点补 seed | 只有想画「可信地形图」时才需要；frozen 方差 ±11.6M | 每格 +2 seed |
 
 ### 已完成（2026-11-27 状态）
 

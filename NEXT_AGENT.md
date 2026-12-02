@@ -18,8 +18,12 @@
 - 冲突判定、备份路径、为什么本地有些文件反而是旧的：`research/CONSOLIDATION_2026-12-02.md`。
 - 新规约（避免再次分叉）：**云端只 pull、不写代码**；云端只允许窄路径提交实验档案
   （`experiment_records/<批次>/`、`reports/`），跑实验前的 `git status --porcelain` 必须为空。
-- 云端 `queue_20261202` 有 **8 个 runner 在等 GPU 预算**（`sleep 60` 轮询，日志停在 START）；
-  它们后续会重新写脏 `experiment_records/`，属预期。
+- 云端 `queue_20261202` 共 **16 个任务**（TSV 含表头共 17 行）：前 8 个（e10 补 seed ×3、openA00_s7、
+  openA05u ×3、trig_s17）已于 12-02 06:10 前跑完并入账 **LEDGER R29**；后 8 个
+  （trig s23/s29、**surtrig s3/7/11 = B5 surrogate 触发器**、trig_sb1 s3/7/11）正在 8 张卡上跑
+  （13 GiB/卡的是**我们自己的**训练进程，不是别人的）。无状态运行器
+  `script/queue_runner_20261202.sh`（pid 3869966）每 60s 轮询；sb18 lane ETA ~13:00 UTC，
+  sb1 lane 更慢（~ep240/3500 @ 07:35 UTC）。
 
 ---
 
