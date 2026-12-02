@@ -107,47 +107,50 @@ def page1():
 
 
 # ------------------------------------------------------------------ 页 2
-CODE1 = """对每个 episode：                      # 一个 episode = 放完全部宏
-  对每个待放宏：
-    五张掩码 ← 计算掩码(该宏)
-    归一化代价 ← 各掩码 min-max 归一化(位置)     # EXPlace 原有
-    本步奖励 = 0                              # ← 改动：step 不再给奖励
-    存入经验池(状态, 动作, 本步奖励)
-  本局总代价 ← Σ 每张掩码的累计代价
-  经验池.最后一步奖励 ← −Σ(权重 × 本局总代价)      # ← 整局只给一次
-  重置环境，进入下一个 episode
+CODE1 = """# 改动 1：奖励口径  step → global
+for ep in range(n_episodes):
+    for macro in macro_order:            # 1 episode = 放完全部宏
+        masks = {m: get_mask(m, macro) for m in MASK5}
+        cost_norm = normalize(masks[m][x, y])   # EXPlace 原有归一化
+        r_t = 0.0                               # << step 不再给奖励
+        buffer.append(Transition(s, a, logp, r_t))
+    total_cost = {m: sum(history[m]) for m in MASK5}
+    buffer[-1].reward = -dot(w, total_cost) # << 整局只给一次
+    reset_env()
 """
 
-CODE2 = """每 200 个 episode 调用一次：
-  对 m ∈ [reg, hier, df, wire]：            # port 固定，不参与
-    历史代价[m] ← 每次评估时的掩码累计代价      # 原始单位，不加权
-  PPA惩罚 ← 秩(hpwl) + 秩(−tns) + 秩(−wns)     # 秩归一化，防 HPWL 碾压
-  对 m：
-    相关[m] ← Spearman(历史代价[m], PPA惩罚)    # 用秩相关代替梯度
-    有效[m] ← max(相关[m], 0)                 # 负相关当作 0
-  分布 ← softmax(有效 / 温度)                  # 温度 = 0.25
-  目标 ← (1 − 先验强度) × 分布 + 先验强度 × 起点先验   # 先验强度 = 0.25
-  目标权重 ← 最小权重 + (0.95 − 4×最小权重) × 目标
-  新权重 ← 0.75 × 旧权重 + 0.25 × 目标权重          # 指数滑动平均
-  新权重[port] ← 0.05
+CODE2 = """# 改动 2：外层自适应（每 200 episode）
+def update_weights(evals, w, prior):
+    for m in MASK4:                        # reg/hier/df/wire
+        hist[m] = cumulative_cost(evals, m)    # 原始单位，未加权
+    penalty = rank(hpwl) + rank(-tns) + rank(-wns)
+    for m in MASK4:                        # 秩归一化 PPA penalty
+        rho[m] = spearman(hist[m], penalty)    # 秩相关替代梯度
+        u[m] = max(rho[m], 0.0)                # 负相关置 0
+    learned = softmax(u / T)                   # T = 0.25
+    target = (1 - ps) * learned + ps * prior   # ps = 0.25
+    w_new = min_w + (budget - 4 * min_w) * target   # budget = 0.95
+    w = (1 - beta) * w + beta * w_new          # beta = 0.25
+    w['port'] = 0.05                           # port 固定
+    return w
 """
 
 
 def page2():
     els = head("两段伪代码：改在哪、外层怎么算",
-               "可读版（中文标识符），不是源码抄录；退火 / 触发式评估都不在这两段里")
+               "可读版伪代码：变量名用英文、中文只留注释；退火 / 触发式评估都不在这两段里")
     els += [rect("c1bg", [26, 100, 448, 296], "#FFFFFF"),
             rect("c1bar", [26, 100, 5, 296], "$mid"),
             txt("c1t", [42, 106, 420, 22], "改动 1｜奖励口径：step → global", 13.5,
                 "$primary", True)]
-    els.append(txt("c1", [38, 132, 428, 258], CODE1, 10.5,
-                   family="微软雅黑", line_height=1.42))
+    els.append(txt("c1", [38, 132, 428, 258], CODE1, 9.8,
+                   family="Consolas", line_height=1.45))
     els += [rect("c2bg", [484, 100, 450, 296], "#FFFFFF"),
             rect("c2bar", [484, 100, 5, 296], "$green"),
             txt("c2t", [500, 106, 430, 22], "改动 2｜外层自适应（Spearman 秩相关）", 13.5,
                 "$green", True)]
-    els.append(txt("c2", [496, 132, 434, 258], CODE2, 10.5,
-                   family="微软雅黑", line_height=1.42))
+    els.append(txt("c2", [496, 132, 434, 258], CODE2, 9.8,
+                   family="Consolas", line_height=1.45))
     notes = [
         "<strong>为什么用秩相关</strong>：PPA 不可微、每 200 episode 只有一个样本、方差大 ⇒ "
         "不做梯度，用 Spearman 当代理梯度。",

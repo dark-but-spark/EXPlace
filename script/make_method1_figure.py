@@ -20,7 +20,7 @@ FONT = "Microsoft YaHei"
 PAL = {"page": "#F4F9FD", "deep": "#1F4E79", "mid": "#2E75B6", "band": "#DEEBF7",
        "light": "#9DC3E6", "text": "#262626", "gray": "#595959", "white": "#FFFFFF",
        "red": "#C00000", "green": "#2E7D32"}
-W, H = 1420, 500
+W, H = 1420, 480
 S = []
 
 
@@ -51,13 +51,16 @@ def arrow(pts, color, sw=2.0, dash=None):
 
 
 def build():
+    """左：改动后的流程；右：外层自适应（自下而上，最后横向接回融合）。"""
     S.clear()
     for c in (PAL["mid"], PAL["green"], PAL["gray"]):
         S.append(f'<defs><marker id="ah-{c[1:]}" viewBox="0 0 10 10" refX="9" refY="5" '
-                 f'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+                 f'markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
                  f'<path d="M 0 0 L 10 5 L 0 10 z" fill="{c}"/></marker></defs>')
 
-    # ---------- 左：改动后的流程（4 步）----------
+    px, pw, ph, gap, y0 = 40, 200, 84, 16, 100
+
+    # ---------- 左：4 步 ----------
     text(40, 40, "改动后的流程", 15.5, PAL["deep"], True)
     steps = [
         ("① 输入 + 预处理", "DEF/Verilog → 224×224 网格", "定宏顺序"),
@@ -65,75 +68,78 @@ def build():
         ("③ 融合", "cost = Σ wᵢ·mᵢ", "w 来自外层（改动）"),
         ("④ 采样 + 放置", "PPO 策略选格子 → 下一个宏", "与 EXPlace 相同"),
     ]
-    px, pw, ph, gap, y0 = 40, 200, 84, 16, 100
     for i, (t1, t2, t3) in enumerate(steps):
         x = px + i * (pw + gap)
-        new = (i == 2)
-        rect(x, y0, pw, ph, PAL["white"], PAL["green"] if new else PAL["mid"],
-             2.2 if new else 1.8, 10, "6 4" if new else None)
-        rect(x, y0, pw, 5, PAL["green"] if new else PAL["mid"], None, 0, 3)
+        new_box = (i == 2)
+        rect(x, y0, pw, ph, PAL["white"], PAL["green"] if new_box else PAL["mid"],
+             2.2 if new_box else 1.8, 10, "6 4" if new_box else None)
+        rect(x, y0, pw, 5, PAL["green"] if new_box else PAL["mid"], None, 0, 3)
         text(x + 14, y0 + 30, t1, 13.5, PAL["deep"], True)
         text(x + 14, y0 + 52, t2, 10.5, PAL["text"])
-        text(x + 14, y0 + 72, t3, 9.5, PAL["green"] if new else PAL["gray"])
+        text(x + 14, y0 + 72, t3, 9.5, PAL["green"] if new_box else PAL["gray"])
         if i < 3:
             arrow([(x + pw + 3, y0 + ph / 2), (x + pw + gap - 3, y0 + ph / 2)], PAL["mid"], 1.8)
 
-    # ---------- 右：外层自适应（竖排 4 步）----------
+    # ---------- 右：外层自适应，自下而上（① 评估在最下面）----------
     text(940, 40, "外层自适应（新增）", 15.5, PAL["green"], True)
-    outer = [
+    ox, ow, oh = 940, 440, 74
+    outer = [  # 自下而上
         ("① 每 200 episode 评估", "DREAMPlace + OpenTimer ≈ 5–10 s"),
         ("② PPA 指标", "GP-HPWL / TNS / WNS → 秩归一化 penalty"),
         ("③ Spearman 秩相关", "掩码累计代价 vs penalty（代理梯度）"),
         ("④ softmax(T) → 混先验 → EMA", "输出 4 个 w（port 固定 0.05）"),
     ]
-    ox, ow, oh, og = 940, 440, 74, 18
-    for i, (t1, t2) in enumerate(outer):
-        y = 100 + i * (oh + og)
+    ys = [375, 285, 195, 105]          # ①..④ 的 y（① 最下）
+    for (t1, t2), y in zip(outer, ys):
         rect(ox, y, ow, oh, "#FFFFFF", PAL["green"], 1.8, 10, "6 4")
         text(ox + 14, y + 30, t1, 13, PAL["green"], True)
         text(ox + 14, y + 53, t2, 10.5, PAL["text"])
-        if i < 3:
-            arrow([(ox + ow / 2, y + oh + 2), (ox + ow / 2, y + oh + og - 3)], PAL["green"],
-                  1.8, "6 3")
+    for i in range(3):                  # 向上的箭头
+        y_from = ys[i]
+        y_to = ys[i + 1] + oh
+        arrow([(ox + ow / 2, y_from - 2), (ox + ow / 2, y_to + 3)], PAL["green"], 2.0, "6 3")
 
-    # 外层的输出：沿中间通道回到 ③ 融合
-    y_last = 100 + 3 * (oh + og) + oh / 2
-    arrow([(ox, y_last), (ox - 26, y_last), (ox - 26, y0 + ph / 2), (px + 3 * (pw + gap) + pw + 2, y0 + ph / 2)],
-          PAL["green"], 2.2, "6 3")
-    text(ox - 22, y_last - 12, "4 个 w 回填", 10, PAL["green"], True, "end")
-
-    # ---------- 改动 ①：step vs global 的时间轴对比 ----------
-    text(40, 200, "① 奖励口径：step vs global", 14, PAL["green"], True)
-
-    def lane(y, label, color, marks, note):
-        text(40, y + 6, label, 10.5, color, True)
-        S.append(f'<line x1="200" y1="{y}" x2="700" y2="{y}" stroke="{PAL["light"]}" '
-                 f'stroke-width="1.6"/>')
-        for i, (x, filled, lab) in enumerate(marks):
-            S.append(f'<line x1="{x}" y1="{y - 5}" x2="{x}" y2="{y + 5}" '
-                     f'stroke="{PAL["gray"]}" stroke-width="1"/>')
-            S.append(f'<circle cx="{x}" cy="{y}" r="5.5" fill="{color if filled else "#D9D9D9"}" '
-                     f'stroke="{color if filled else "#BFBFBF"}" stroke-width="1.2"/>')
-            text(x, y + 20, f"宏{i + 1}" if i < 4 else "宏N", 8.5, PAL["gray"], anchor="middle")
-            if lab:
-                text(x, y - 12, lab, 9, color, True, "middle")
-        text(716, y + 4, note, 10.5, color)
-
-    lane(232, "step（EXPlace）", PAL["mid"],
-         [(220, True, "r₁"), (320, True, "r₂"), (420, True, "r₃"), (520, True, "…"),
-          (620, True, "r_N")], "每步一个奖励 = 当前掩码加权和")
-    lane(300, "global（我们）", PAL["green"],
-         [(220, False, ""), (320, False, ""), (420, False, ""), (520, False, ""),
-          (620, True, "r = −Σc_total")], "整局只给一次，才能与 PPA 对齐")
+    # ④ 的输出：横向接回 ③ 融合的右边缘
+    arrow([(ox - 2, ys[3] + oh / 2), (px + 3 * (pw + gap) + pw + 3, ys[3] + oh / 2)],
+          PAL["green"], 2.4)
+    text(ox - 14, ys[3] + oh / 2 - 10, "4 个 w 回填", 10, PAL["green"], True, "end")
 
     # ---------- 内层：episode / 多 episode ----------
-    rect(40, 340, 848, 62, PAL["white"], PAL["mid"], 1.6, 8)
-    text(56, 364, "episode 结束 → 重置环境 → 下一个 episode；多个 episode 攒满 buffer → PPO 更新",
+    rect(40, 212, 848, 62, PAL["white"], PAL["mid"], 1.6, 8)
+    text(56, 236, "episode 结束 → 重置环境 → 下一个 episode；多个 episode 攒满 buffer → PPO 更新",
          11.5, PAL["deep"], True)
-    text(56, 386, "（clip 0.2 · 蒙特卡洛折扣回报 · 无 GAE · 不进 entropy）", 10, PAL["gray"])
+    text(56, 258, "（clip 0.2 · 蒙特卡洛折扣回报 · 无 GAE · 不进 entropy）", 10, PAL["gray"])
+    x4 = px + 3 * (pw + gap) + pw / 2        # 788：④ 的下方
+    x2 = px + (pw + gap) + pw / 2            # 356：② 的下方
+    arrow([(x4, y0 + ph + 2), (x4, 210)], PAL["mid"], 1.8)     # ④ → 内层带
+    arrow([(x2, 210), (x2, y0 + ph + 2)], PAL["mid"], 1.8)     # 内层带 → ②（下一 episode）
 
-    # ---------- 图例 / 注脚 ----------
-    yl = 452
+    # ---------- ① 奖励口径：step vs global ----------
+    text(40, 306, "① 奖励口径：step vs global", 14, PAL["green"], True)
+
+    def lane(y, label, color, filled_flags, note):
+        text(40, y + 6, label, 10.5, color, True)
+        S.append(f'<line x1="210" y1="{y}" x2="700" y2="{y}" stroke="{PAL["light"]}" '
+                 f'stroke-width="1.6"/>')
+        for i, x in enumerate((230, 330, 430, 530, 630)):
+            S.append(f'<line x1="{x}" y1="{y - 5}" x2="{x}" y2="{y + 5}" '
+                     f'stroke="{PAL["gray"]}" stroke-width="1"/>')
+            on = filled_flags[i]
+            fill = color if on else "#E3E3E3"
+            S.append(f'<circle cx="{x}" cy="{y}" r="5.5" fill="{fill}" '
+                     f'stroke="{color if on else "#C9C9C9"}" stroke-width="1.2"/>')
+            text(x, y + 20, f"宏{i + 1}" if i < 4 else "宏N", 8.5, PAL["gray"], anchor="middle")
+        text(716, y + 4, note, 10.5, color)
+
+    lane(334, "step（EXPlace）", PAL["mid"], [True] * 5, "每步一个奖励 = 当前掩码加权和")
+    text(230, 322, "r₁", 9, PAL["mid"], True, "middle")
+    text(630, 322, "r_N", 9, PAL["mid"], True, "middle")
+    lane(404, "global（我们）", PAL["green"], [False, False, False, False, True],
+         "整局只给一次，才能与 PPA 对齐")
+    text(630, 392, "r = −Σc_total", 9, PAL["green"], True, "middle")
+
+    # ---------- 图例 ----------
+    yl = 456
     S.append(f'<line x1="40" y1="{yl}" x2="96" y2="{yl}" stroke="{PAL["mid"]}" '
              f'stroke-width="2.4"/>')
     text(104, yl + 4, "EXPlace 原有", 10.5, PAL["gray"])
