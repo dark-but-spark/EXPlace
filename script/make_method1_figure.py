@@ -119,6 +119,11 @@ def build():
     text(x1 + 14, 244, "episode 结束 → 下一 episode；多个 episode 攒满 buffer → PPO 更新"
                        "（clip 0.2 · MC 回报）", 9.5, PAL["deep"])
 
+    # ③ episode 边界 → 外层评估（进入自适应区域的入口）
+    arrow([(x4 + 62, 250), (900, 250), (900, 412), (938, 412)], PAL["green"], 1.9, "6 3")
+    text(660, 240, "每 200 个 episode 抽一次评估 →", 9.5, PAL["green"], True)
+
+
     # ---------- ① 奖励口径：step vs global ----------
     text(40, 312, "① 奖励口径：step vs global", 14, PAL["green"], True)
 
