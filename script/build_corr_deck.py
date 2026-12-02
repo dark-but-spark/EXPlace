@@ -17,6 +17,7 @@
 
 import csv
 import glob
+import json
 import os
 
 import matplotlib
@@ -79,40 +80,62 @@ def style_ax(ax, title=None):
         ax.set_title(title, fontsize=12, color=C["deep"], loc="left", pad=8)
 
 
-# ---------------------------------------------------------------- 图 1
-def fig_weights(path, outbase):
-    ep, w, c = load(path)
-    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.1), dpi=200)
+# ---------------------------------------------------------------- 图 1（与 11-27 报告同源）
+REPORT_JSON = os.path.join(ROOT, ".local", "archive", "reports_2026-11-27", "fig_numbers.json")
+
+
+def fig_run_anchors(outbase):
+    """左：15000 轮长跑的 df 权重锚点（0 / 2000 / 6000 / 15000）；
+    右：各臂**终点**的 df 权重（f5.weights）。两组数都来自 11-27 报告的 fig_numbers.json。"""
+    j = json.load(open(REPORT_JSON, encoding="utf-8"))
+    f2, f5 = j["f2"], j["f5.weights"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(12.4, 4.0), dpi=200,
+                             gridspec_kw={"width_ratios": [1.15, 1]})
     fig.patch.set_facecolor(C["page"])
 
     ax = axes[0]
-    style_ax(ax, "四个系数（weight）随训练变化")
-    for m in MASKS:
-        ax.plot(ep, w[m], marker="o", ms=3.5, lw=1.8, color=C[m],
-                label=f"{m}（终点 {w[m][-1]:.2f}）")
-    ax.axhline(0.05, color=C["gray"], lw=1.0, ls=":")
-    ax.text(ep[-1], 0.062, "port = 0.05（固定）", ha="right", fontsize=8.5, color=C["gray"])
+    style_ax(ax, "长跑（15000 轮 / 76 次评估）：df 权重一路加码")
+    ep = [0, 2000, 6000, 15000]
+    val = [f2["df_start"], f2["df_at_2000"], f2["df_at_6000"], f2["df_end"]]
+    ax.plot(ep, val, marker="o", ms=7, lw=2.4, color=C["df"])
+    for x, y in zip(ep, val):
+        ax.annotate(f"{y:.3f}", (x, y), textcoords="offset points", xytext=(0, 9),
+                    ha="center", fontsize=9.5, color=C["text"], weight="bold")
+    ax.axhline(0.15, color=C["gray"], ls=":", lw=1.2)
+    ax.text(15000, 0.163, "EXPlace 原始 df = 0.15", ha="right", fontsize=8.5, color=C["gray"])
+    ax.set_ylim(0.10, 0.70)
     ax.set_xlabel("episode", fontsize=10, color=C["gray"])
-    ax.set_ylabel("权重", fontsize=10, color=C["gray"])
-    ax.set_ylim(0, 0.52)
-    ax.legend(fontsize=9, frameon=False, loc="upper right")
+    ax.set_ylabel("df 权重", fontsize=10, color=C["gray"])
+    ax.text(0.02, 0.06,
+            f"末次相关：df {f2['corr_df_last']:+.2f} / reg {f2['corr_reg_last']:+.2f}"
+            f"　（n_obs = {f2['n_obs']}）",
+            transform=ax.transAxes, fontsize=9.5, color=C["text"],
+            bbox=dict(fc="#F4F9FD", ec=C["light"], lw=0.8, pad=4))
 
     ax = axes[1]
-    style_ax(ax, "四条相关性（Spearman，与 PPA penalty）")
-    for m in MASKS:
-        ax.plot(ep, c[m], marker="s", ms=3.5, lw=1.6, color=C[m], label=m)
-    ax.axhline(0, color=C["gray"], lw=1.0)
-    ax.set_ylim(-1.05, 1.05)
-    ax.set_xlabel("episode", fontsize=10, color=C["gray"])
-    ax.set_ylabel("秩相关系数", fontsize=10, color=C["gray"])
-    ax.legend(fontsize=9, frameon=False, loc="lower right", ncol=2)
+    style_ax(ax, "各臂的终点 df 权重（同一份报告）")
+    order = ["baseline", "adaptive_orig", "hier_heavy", "uniform",
+             "df33_warm", "df40_warm", "df50_warm", "dfhier"]
+    order = [a for a in order if a in f5]
+    ys = np.arange(len(order))[::-1]
+    vals = [f5[a]["df"] for a in order]
+    cols = [C["gray"] if a == "baseline" else (C["df"] if a.startswith("df") or a == "uniform"
+                                               else C["mid"]) for a in order]
+    ax.barh(ys, vals, 0.6, color=cols, alpha=0.9)
+    for y, v, a in zip(ys, vals, order):
+        ax.text(v + 0.008, y, f"{v:.2f}", va="center", fontsize=9, color=C["text"], weight="bold")
+    ax.set_yticks(ys)
+    ax.set_yticklabels(order, fontsize=9.5)
+    ax.set_xlim(0, 0.62)
+    ax.set_xlabel("终点 df 权重", fontsize=10, color=C["gray"])
 
     fig.tight_layout()
     out = os.path.join(FIG, outbase)
     fig.savefig(out + ".svg", facecolor=C["page"])
     fig.savefig(out + ".png", facecolor=C["page"], dpi=200)
     plt.close(fig)
-    return w, c, ep
+    return f2, f5
 
 
 # ---------------------------------------------------------------- 图 2（按电路，雷达，0 在一半）
@@ -270,23 +293,28 @@ def img(eid, b, src):
             "src": f"figures/{src}", "fit": {"mode": "contain"}}
 
 
-def build_deck(w_last, c_end, first_corr, arms):
+def build_deck(arms):
     pages = []
+    f2, f5 = fig_run_anchors("fig_corr_run")
+    ao, un = f5["adaptive_orig"], f5["uniform"]
     pages.append(page([
-        rect("figbg", [30, 100, 900, 300], "#FFFFFF"),
-        img("fig", [34, 104, 892, 292], "fig_corr_run.png")],
-        1, "追踪一次完整运行：系数在漂，而且偏向的那一个和我们后来的证据相反",
-        "superblue18 / seed 3 / 3000 episode；左图系数，右图与之对应的秩相关",
-        [f"<strong>现象</strong>：0.45/0.20/0.15/0.15 → "
-         f"reg {w_last['reg']:.2f} / hier {w_last['hier']:.2f} / "
-         f"df {w_last['df']:.2f} / wire {w_last['wire']:.2f}；"
-         f"reg 的相关性长期为负（末次 {c_end['reg']:+.2f}），份额被 wire 吃掉"
-         f"（末次 {c_end['wire']:+.2f}）。",
-         f"<strong>关键</strong>：df 的相关性一直贴着 0（末次 {c_end['df']:+.2f}），"
-         "可跨电路证据显示 df 才是唯一稳定为正的方向 ⇒ "
-         "<strong>靠训练自己漂，选错了参数</strong>。",
-         "<strong>原因</strong>：相关性只是输入之一，EMA(0.75/0.25) + 先验(0.25) "
-         "决定了谁能持续吃到份额 → 于是改为「直接把方向写成开局」。"]))
+        rect("figbg", [30, 96, 900, 300], "#FFFFFF"),
+        img("fig", [34, 100, 892, 292], "fig_corr_run.png"),
+        rect("limbg", [40, 396, 890, 30], "#FDF3F2"),
+        rect("limbar", [40, 396, 5, 30], "$red"),
+        txt("lim", [56, 402, 870, 22],
+            "数据局限：源序列 = 20261123_ep15000（df-heavy 0.33 起点 / 15000 轮 / 76 次评估）；"
+            "本地只有 4 个锚点，完整逐次轨迹仍在服务器的 reward_weights.csv 里", 10, "$red")],
+        1, "一次长跑：权重确实往 df 上加码，而且和相关性同向",
+        "数据源与 11-27 报告一致（fig2 / fig5）；左图 4 个锚点，右图各臂终点",
+        [f"<strong>轨迹</strong>：df 从 0.33（df-heavy 起点）→ 0.498（ep2000）→ 0.614（ep6000）"
+         f"→ {f2['df_end']:.2f}（末次），末次相关 df {f2['corr_df_last']:+.2f} / "
+         f"corr reg {f2['corr_reg_last']:+.2f} —— 权重和相关性同向。",
+         f"<strong>偏向哪一侧</strong>：终点 df —— adaptive_orig {ao['df']:.2f}、"
+         f"uniform 自发漂到 {un['df']:.2f}、df 系 warm 到 {f5['df50_warm']['df']:.2f}；"
+         f"reg 被压到 {ao['reg']:.2f}。",
+         "<strong>注意</strong>：短跑（15 次评估）里偏向的是 wire，长跑才是 df ⇒ "
+         "「偏向」本身依运行长度而变，不能拿短跑下结论。"]))
     per = fig_circuit_seed_radars()
     sb18 = per.get("superblue18", {})
     sb4 = per.get("superblue4", {})
@@ -327,9 +355,6 @@ def build_deck(w_last, c_end, first_corr, arms):
 def main():
     os.makedirs(FIG, exist_ok=True)
     # 页 1：一次完整运行（16 次评估）
-    p1 = pick("*global_multidesign_adaptive_fixed_20261012_095649__adaptive_global__superblue18__s3.csv")
-    p1 = p1[0] if p1 else pick("*__adaptive_global__superblue18__s3.csv")[0]
-    w, c, ep = fig_weights(p1, "fig_corr_run")
     # 页 2：三个 seed 的前 4 次更新
     p2 = pick("*20260920_140834__adaptive_global__superblue18__s*.csv")
     p2 = [p for s in ("s3", "s7", "s11") for p in p2 if p.endswith(f"{s}.csv")]
@@ -341,8 +366,6 @@ def main():
             ("df+hier heavy 0.45", 259.11, -4.93, "green")]
     fig_heavy(None, "fig_corr_heavy", arms)
 
-    c_end = {m: float(c[m][-1]) for m in MASKS}
-    w_last = {m: float(w[m][-1]) for m in MASKS}
     first_corr = {}
     for q in p2:
         seed = os.path.basename(q).split("__")[-1].replace(".csv", "")
@@ -351,7 +374,7 @@ def main():
         first_corr[seed] = {m: float(rows[0][f"corr_{m}"]) for m in MASKS}
 
     spec = dict(THEME)
-    spec.update(build_deck(w_last, c_end, first_corr, arms))
+    spec.update(build_deck(arms))
     names = []
     for i, pg in enumerate(spec.pop("pages"), start=1):
         name = f"corr/{i:02d}_" + {1: "run", 2: "shortrun", 3: "heavy"}[i] + ".page"
@@ -363,10 +386,6 @@ def main():
     with open(os.path.join(DECK, SPEC), "w", encoding="utf-8") as fh:
         yaml.safe_dump(spec, fh, allow_unicode=True, sort_keys=False, width=200)
     print("wrote", SPEC, len(names), "pages")
-    print("page1 run:", os.path.basename(p1), "evals:", len(ep))
-    print("weights last:", {k: round(v, 3) for k, v in w_last.items()})
-    print("corr end:", {k: round(v, 2) for k, v in c_end.items()})
-    print("first-update corr:", {k: {m: round(x, 2) for m, x in v.items()} for k, v in first_corr.items()})
 
 
 if __name__ == "__main__":
