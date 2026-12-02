@@ -43,7 +43,7 @@ THEME = {
             "small": {"fontSize": 10, "color": "$gray", "fontFamily": "微软雅黑"},
         },
         "tableStyles": {"default": {
-            "cellStyle": {"fontSize": 12, "color": "$text", "align": ["center", "middle"]},
+            "cellStyle": {"fontSize": 15, "color": "$text", "align": ["center", "middle"]},
             "firstRowStyle": {"fill": {"type": "solid", "color": "$primary"},
                               "color": "#FFFFFF", "bold": True}}},
     },
@@ -65,11 +65,13 @@ def rect(eid, bounds, color, shape="rect"):
 
 
 def head(title, subtitle=None):
-    els = [txt("title", TITLE_BOX, title, "pageTitle"),
-           rect("bar-thick", [40, 66, 46, 5], "$mid"),
-           rect("bar-thin", [92, 68, 828, 1.5], "$xlight")]
+    """旧版主题：整条浅蓝页眉 + 深蓝粗标题 + 主色下划线（视觉沿用
+    创新实践_改动前备份_20261202_1932.pptx，只是坐标换算到 960×540）。"""
+    els = [rect("head-band", [0, 0, 960, 74], "$xlight"),
+           txt("title", [42, 12, 860, 40], title, None, fontSize=29, bold=True, color="$primary"),
+           rect("bar-thick", [42, 62, 140, 5], "$mid")]
     if subtitle:
-        els.append(txt("subtitle", [40, 74, 880, 22], subtitle, None, fontSize=12, color="$gray"))
+        els.append(txt("subtitle", [44, 78, 872, 22], subtitle, None, fontSize=13.5, color="$gray"))
     return els
 
 
@@ -101,28 +103,29 @@ def image(eid, bounds, src):
 
 
 def foot(page_no):
-    return [txt("footer-l", [40, 512, 460, 16],
-                "创新实践答辩｜EXPlace 自适应奖励权重", None, fontSize=9, color="$gray"),
-            txt("footer-r", [880, 512, 40, 16], str(page_no), None, fontSize=9,
-                color="$gray", align=["right", "top"])]
+    return [txt("footer-l", [40, 500, 460, 18],
+                "创新实践答辩｜EXPlace 自适应奖励权重", None, fontSize=12, color="$light"),
+            txt("footer-r", [876, 500, 44, 18], str(page_no), None, fontSize=12,
+                color="$light", align=["right", "top"])]
 
 
 _PAGE_NO = [0]
 
 
-def page(els, page_no=None, bg="#FFFFFF"):
+def page(els, page_no=None, bg="$bg"):
     """页码自动递增：插入/删除页面时不需要手工重编号。"""
     _PAGE_NO[0] += 1
     return {"pageType": "content", "background": {"type": "solid", "color": bg},
             "elements": els + foot(_PAGE_NO[0])}
 
 
-def chapter(code, title, sub, page_no):
-    return page([rect("band", [0, 190, W, 170], "$xlight"),
-                 rect("bar", [0, 190, 12, 170], "$mid"),
-                 txt("num", [70, 218, 120, 90], code, None, fontSize=52, bold=True, color="$light"),
-                 txt("t", [200, 226, 700, 50], title, None, fontSize=30, bold=True, color="$primary"),
-                 txt("s", [202, 282, 700, 40], sub, None, fontSize=14, color="$gray")], page_no)
+def chapter(code, title, sub, page_no=None):
+    """旧版主题的章节页：整条色带 + 左侧主色竖条 + 超大浅蓝序号。"""
+    return page([rect("band", [0, 226, W, 240], "$xlight"),
+                 rect("bar", [0, 226, 31, 240], "$mid"),
+                 txt("num", [92, 250, 200, 100], code, None, fontSize=60, bold=True, color="$light"),
+                 txt("t", [254, 262, 640, 70], title, None, fontSize=38, bold=True, color="$primary"),
+                 txt("s", [257, 330, 660, 40], sub, None, fontSize=18, color="$gray")])
 
 
 # ---------------------------------------------------------------- 内容
@@ -486,6 +489,17 @@ def build_pages():
     return pages
 
 
+def scale_body(pages, factor=1.18):
+    """旧主题的正文比白底版更饱满：把 <20px 的正文字号统一放大一档。"""
+    for spec in pages:
+        for el in spec["elements"]:
+            content = el.get("content") or {}
+            size = content.get("fontSize")
+            if isinstance(size, (int, float)) and size < 20:
+                content["fontSize"] = round(float(size) * factor, 1)
+    return pages
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=OUT_DIR)
@@ -505,7 +519,7 @@ def main():
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(media_dir, name))
 
-    pages = build_pages()
+    pages = scale_body(build_pages())
     rel = []
     for i, page_spec in enumerate(pages, start=1):
         slug = {1: "cover", 2: "toc", 3: "chapter1", 4: "macro_problem", 5: "ppa_proxy",
