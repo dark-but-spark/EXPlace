@@ -5,6 +5,22 @@
 
 ---
 
+## 0. 仓库拓扑变更（2026-12-02，先读这条）
+
+三端已经对齐一次：GitHub `dark-but-spark/EXPlace` 的 `cjy-test` = **`47ace97`**，云端
+`/data0/cjy_cxsj/EXPlace-test/EXPlace` 已 fast-forward 到同一提交且工作区干净，本地 `.server`
+（266M，detached 在 `1e175b4`）**只剩旧镜像作用，不再有独有内容**。
+
+- 合并细节、冲突判定（哪些本地文件其实是旧的）、备份路径、以及**下一轮把仓库搬到项目根目录的步骤**：
+  见 `REPO_CONSOLIDATION_2026-12-02.md`。
+- 已停止跟踪 `hcg.lp` / `vcg.lp`（50MB 生成文件），`queue_*/*.pid|*.gpu` 也已 ignore。
+- 新规约（避免再次分叉）：**云端只 pull、不写代码**；云端只允许窄路径提交实验档案
+  （`experiment_records/<批次>/`、`reports/`），跑实验前的 `git status --porcelain` 必须为空。
+- 云端 `queue_20261202` 有 **8 个 runner 在等 GPU 预算**（`sleep 60` 轮询，日志停在 START）；
+  它们后续会重新写脏 `experiment_records/`，属预期。
+
+---
+
 ## 1. 现在的状态（2026-11-27 晚）
 
 | 批次 | 状态 |

@@ -75,8 +75,17 @@ cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
 │   ├── archive_queue_20261126.py  # ★ 批量归档：summarize + README + grid 表，全部由数据生成
 │   └── finish_after_sb1_unif.sh   # 等待器：跑完自动归档 + 刷数字/图
 ├── experiment_records/            # 冷归档（每批一个目录：README + 5 个 CSV）
+├── reports/                       # 组会/汇总图（SVG 入库，PNG ignore）
+├── research/                      # LEDGER / QUEUE / DESIGNS / 各次总结
+├── patches/                       # DREAMPlace 补丁 + OpenROAD-flow overlay（见下）
+├── OpenROAD-flow/                 # ★ 不入库（264MB 第三方树），用 setup 脚本恢复
 └── tests/                         # 61 个单测
 ```
+
+**OpenROAD-flow 是 vendored 的第三方插件树**（Tier-2 post-GRT 用）：639 个文件里只有 13 个是我们的
+（6 个设计的 `config_EXPlace.mk`/`own_pdn.tcl` + `scripts/write_ref_sdc.tcl`，见 `patches/openroad-flow/`）。
+所以 2026-12-02 起**整树不跟踪**，固定版本放在 `vendor/openroad-flow` 分支，用
+`script/setup_openroad_flow.sh restore|check|status` 管理。别 `git add -f`。
 
 ---
 
@@ -184,6 +193,7 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 | **E10 网格是 11 格不是 12** | df=.50+hier=.30 会让 `reg = 0` | 构造权重时 reg 是残差项，先算一遍再建 config |
 | **`pkill -f <脚本名>` 会打死整个 tmux** | tmux server 的 argv 带会话命令 → 匹配到自己 → 全会话 SIGHUP | **只用 `tmux kill-session -t <名字>`**；要杀子进程就按 `--config` 精确匹配 |
 | **partial run 的 final 不能当真** | 被中断的 run 最后一行只是「中断时的值」 | 归档脚本已按 `SUCCESS` 标记 `complete`，final 只统计完整 run |
+| **OpenROAD-flow 不在 git 里了**（12-02 起） | 新 clone 后 Tier-2 直接失败（`designs/nangate45/.../config_EXPlace.mk` 找不到） | `script/setup_openroad_flow.sh restore`（拉 `vendor/openroad-flow` 分支）；改过那 13 个文件就跑 `... check` |
 
 ---
 
@@ -192,13 +202,13 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 | 想做什么 | 看这里 |
 |---|---|
 | 现在有什么待跑实验 | `research/QUEUE.md`（含组会结论、P0/P1/P2、E1~E10）|
-| 已跑完的结论与数字 | `research/LEDGER.md`（R1~R20，含修正警示）|
+| 已跑完的结论与数字 | `research/LEDGER.md`（R1~R29，含修正警示）|
 | 单个实验族的完整设计 | `research/DESIGNS/*.md` |
 | 论文启发 + 机制缺陷 + 待验证假设 | `.local/papers/notes/IDEA_LIBRARY.md`（§0~§10）|
 | **某一天做了什么、哪些说法被修正** | `research/SESSION_2026-11-27.md` |
-| 组会材料与图 | `group_meeting_2026-11-26/`（README + PROGRESS + figures）|
-| 冷归档原始数据 | `.server/experiment_records/<日期_批名>/` |
-| 代码里待办 | `.server/TODO.md` |
+| 组会材料与图 | `reports/group_meeting_2026-12-03/`（最新）+ `.local/archive/group_meetings/`（历史）|
+| 冷归档原始数据 | `experiment_records/<日期_批名>/` |
+| 代码里待办 | `TODO.md` |
 | 本地/云端/GitHub 路径 | `LOCAL_REMOTE_MAP.md` |
 | 当前在跑什么 + 交接给下一个 agent | `NEXT_AGENT.md` |
 

@@ -5,19 +5,21 @@
 
 ## 当前在跑（RUNNING）
 
-| ID | 实验 | 配置 | 任务 | tmux | RUN_ROOT |
+| ID | 实验 | 配置 | 任务 | 运行器 | RUN_ROOT |
 |---|---|---|---|---|---|
-| `20261128_opA/B/C` | 开局策略：uniform@10 / uniform@25 / E10方向@17 | `op_u10`、`op_u25`、`op_df50h20_17` | 9 run（3 臂 × 3 seed） | `q1128` | `long_runs/20261128_op*` |
-| `20261128_D1/D2` | 先验衰减 / 温度退火（各 3 seed） | `op_u25_priorAnneal`、`op_u25_tempAnneal` | 6 run | `q1128d`（等 q1128） | `long_runs/20261128_D*` |
-| `20261128_C25` | 方向 init + 25 次评估（检验两个杠杆可加性）| `op_df50h20_25` | 3 run | `q1128c25`（等 q1128d）| `long_runs/20261128_C25_*` |
-| `20261129_A1` | **sb1 版 E1-B**（密集 25 次、不迁移）| `e1b_dense_early_25ev` | sb1 × 3 seed（~7–9h/run）| `q1129` | `long_runs/20261129_e1b_sb1_*` |
-| `20261129_A2` | C 臂补 seed 17/23 | `op_df50h20_17` | 2 run | `q1129` lane7 | `long_runs/20261129_opC_df50h20_s{17,23}` |
-| `20261129_A3` | **C + 温度退火**（A3−C = 退火净效应）| `op_df50h20_17_ta` | 3 run | `q1129` lane7 | `long_runs/20261129_opC_ta_*` |
-| `20261129_B1` | **静态温度扫描** T ∈ {0.10, 0.50, 1.00}（基线 0.25 = C 臂）| `opC_t010/t050/t100` | 9 run（3 臂 × 3 seed）| `q1129b`（等 q1129）| `long_runs/20261129_opT*` |
-| `night1130` | 夜跑（到 12-01 04:00 UTC 停）：**触发式评估** ×3、T=0.50 补 seed 29/31/37、sb1 方向补 seed 17 | `trig_eval` / `opC_t050` / `op_df50h20_17` | 8 run | `night1130` | `long_runs/20261130_*` |
-| `20261129_s29` | T=0.10 补 seed 29（seed 7 触发 OpenTimer 段错误，换 seed）| `opC_t010` | 1 run | `seed29` | `long_runs/20261129_opT010_s29` |
-| `asyncchk` | 等 Ray 空闲后验收「异步 evaluator 崩溃恢复」| `test_async`（脚本生成）| 1 run | `asyncchk` | `long_runs/_async_crash_check` |
-| `20261129_N1` | **方向的跨电路检验**（sb18 的 E10 方向 → sb1）+ R23 的 sb1 uniform s7 + T=0.5 补 seed | `op_df50h20_17` / `adaptive_global_base3500_uniform` / `opC_t050` | 6 run（sb1 三个 6–8h）| `q1129n`（等 q1129b）| `long_runs/20261129_sb1_dir_*` 等 |
+| `20261202_queue` | 一/二梯队：e10 补 seed（已完成→R29）、openA05u、trig 补 seed、**surtrig（B5 surrogate 触发器）**、trig sb1 版 | `e10_fixed_df50_hier20` / `opening_alpha05u` / `trig_eval` / `trig_surrogate_eval` | 16 run | `script/queue_runner_20261202.sh`（无状态版，自动挑空闲卡，job `20261202-141042-ab2591`） | `long_runs/20261202_*` |
+
+> 2026-11-28~30 的旧批次全部完成并已入账（R26/R27/R28/R29），原 RUNNING 表见 git 历史。
+
+## READY（2026-12-02 新增，依据 R29）
+
+| 优先级 | 实验 | 动机 | 规模 |
+|---|---|---|---|
+| P0 | **H2 warm 补 seed**（255.56M 目前最强单点但只有 n=1） | R29 后它是唯一没被证伪的冠军候选 | 2 run（sb18） |
+| P0 | **组合配方**：openA05（df 路径 α=0.5）+ T=0.50 + 触发式评估 | 三个独立验证过的最好成分合一，看是否可加 | 3 run（sb18） |
+| P1 | **surrogate top-k checkpoint 复评**：训练末用 surrogate 预测挑 top-3 再物评 | 离线分析：预测 top-3 必含真实 best（recall 100%），成本 2–3 次评估 | 改码 + 附在任意臂 |
+| P1 | **openA05 的 sb1 版** | 开场策略只在 sb18 验过；R23 显示 sb1 行为不同 | 3 run（sb1，~7–9h/run）|
+| P2 | frozen 其余格点补 seed | 只有想画「可信地形图」时才需要；frozen 方差 ±11.6M，优先级低 | 每格 +2 seed |
 
 ### 已完成（2026-11-27 状态）
 
@@ -39,10 +41,6 @@
 - **sb1 探针方向不可靠**（三 seed 互斥）。已决定**不做 cherry-pick，sb1 照跑**（方案 A），
   结果作为「探针在 sb1 上不稳定」的负结果记录。见 `DESIGNS/probe_warmstart.md`。
 - ~~8 次评估臂的非法布局是「评估太稀」的副作用~~ → **已更正**：全库基础率 1.9%（80/4134），是背景噪声，见 R22 更正段。
-
-## READY
-
-（暂无）
 
 ## 组会结论（2026-11-26）→ 方向调整
 
