@@ -1,0 +1,14 @@
+# One canonical line ending everywhere: LF in the repository AND in the working tree.
+# The tree had 167 CRLF blobs and 331 LF blobs, so editing a CRLF file from Windows
+# produced a whole-file diff (2026-12-02 consolidation). This keeps diffs meaningful.
+* text=auto eol=lf
+
+# Binary formats that must never be line-ending converted
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.pdf  binary
+*.pptx binary
+*.pt   binary
+*.lp   text
