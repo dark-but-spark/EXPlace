@@ -85,7 +85,7 @@ def fig_count():
                     ha="center", fontsize=10, color=col, weight="bold")
     ax.annotate("", xy=(29, 264.9), xytext=(29, 269.0),
                 arrowprops=dict(arrowstyle="->", color=C["green"], lw=1.4))
-    ax.text(30.4, 267.1, "−4.1M", fontsize=9.5, color=C["green"], weight="bold")
+    ax.text(30.4, 267.1, "−4.1M", fontsize=11.5, color=C["green"], weight="bold")
     ax.set_xlabel("物理评估次数（3000 episode 内）", fontsize=10, color=C["gray"])
     ax.set_ylabel("mean best GP-HPWL (M)", fontsize=10, color=C["gray"])
     ax.set_ylim(262.5, 274.5)
@@ -154,6 +154,74 @@ def fig_trigger():
     ax.set_ylabel("Δ best vs B0 (%)", fontsize=9.5, color=C["gray"])
     fig.tight_layout()
     save(fig, "fig_eval_trigger")
+
+
+
+# ---------------------------------------------------------------- 图 3b（触发器设计）
+def fig_trigger_design():
+    """左：判定顺序（每 rollout_batch 走一遍）；右：两种代理信号。"""
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+
+    def bx(ax, x, y, w, h, text, fc, ec, tc="#262626", fs=11.5, bold=False):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    fc=fc, ec=ec, lw=1.4, zorder=2))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs,
+                color=tc, weight="bold" if bold else "normal", zorder=3, linespacing=1.45)
+
+    def arr(ax, p0, p1, color, lw=1.4):
+        ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>", mutation_scale=12,
+                                     color=color, lw=lw, zorder=1,
+                                     shrinkA=1, shrinkB=1))
+
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(11.2, 4.4), dpi=200,
+                                   gridspec_kw={"width_ratios": [1.15, 1]})
+    fig.patch.set_facecolor(C["page"])
+    for ax in (axL, axR):
+        ax.set_facecolor(C["page"])
+        ax.set_xlim(0, 10)
+        ax.set_ylim(0, 10)
+        ax.set_axis_off()
+
+    # ---------- 左：判定顺序 ----------
+    axL.text(0.1, 9.6, "每 rollout_batch 结束走一遍", fontsize=12, color=C["deep"],
+             weight="bold")
+    bx(axL, 1.2, 8.0, 7.6, 1.0, "① 还没评估过？", "#FFFFFF", C["light"], fs=12, bold=True)
+    bx(axL, 1.2, 6.6, 7.6, 1.0, "② gap ≥ max_gap（600）→ 评（保底）", "#FFFFFF", C["light"], fs=11.5)
+    bx(axL, 1.2, 5.2, 7.6, 1.0, "③ gap < min_gap（200）→ 不评（防抖）", "#FFFFFF", C["light"], fs=11.5)
+    bx(axL, 1.2, 3.4, 7.6, 1.4,
+       "④ 看代理信号：变化 ≥ rel_change（3%）才评\nproxy 有两种：scaled_reward / surrogate 预测",
+       "#EAF4EC", C["green"], fs=11.5)
+    bx(axL, 1.2, 2.0, 3.5, 0.95, "评 → 记 proxy", "#FFFFFF", C["mid"], fs=11)
+    bx(axL, 5.3, 2.0, 3.5, 0.95, "不评 → 等下一轮", "#FFFFFF", C["gray"], fs=11)
+    for y in (9.0, 7.6, 6.2):
+        arr(axL, (5.0, y), (5.0, y - 0.35), C["light"])
+    arr(axL, (3.4, 3.4), (3.0, 3.0), C["green"])
+    arr(axL, (7.0, 3.4), (7.0, 3.0), C["gray"])
+    axL.text(0.15, 1.0, "首次必评；保底 600 一次 → 3000 episode 内 5–15 次",
+             fontsize=10.5, color=C["gray"])
+
+    # ---------- 右：两种代理 ----------
+    axR.text(0.1, 9.6, "两种「代理信号」", fontsize=12, color=C["deep"], weight="bold")
+    bx(axR, 0.2, 7.4, 9.6, 1.7,
+       "普通 trigger\nproxy = scaled_reward（本局加权奖励）\n涨跌都算：|Δproxy|/|proxy| ≥ 3%",
+       "#FFFFFF", C["mid"], fs=11)
+    bx(axR, 0.2, 5.2, 9.6, 1.9,
+       "surrogate trigger\nproxy = 截距 + Σ 系数·[reg, hier, df, wire, port, 进度]\n"
+       "只有变好才评：(prev − cur) / |prev| ≥ 3%",
+       "#EAF4EC", C["green"], fs=11)
+    bx(axR, 0.2, 3.2, 9.6, 1.6,
+       "系数怎么来：163 run / 2947 条 surrogate_observations.csv\n"
+       "（每次真评估时记 episode + 5 个掩码累计代价 + gp_hpwl）→ 最小二乘",
+       "#F7FBFE", C["light"], fs=10.5)
+    axR.text(0.2, 2.5, "为什么更稳：reward 的权重每 200 episode 变一次，同一个值含义在漂；",
+             fontsize=10.2, color=C["text"])
+    axR.text(0.2, 1.95, "surrogate 直接预测 gp_hpwl，量纲与语义都稳定 → 触发的就是「真的进步」。",
+             fontsize=10.2, color=C["text"])
+    axR.text(0.2, 1.2, "结果：评估 17.2 → 7.7 次（−55%），mean 反而 263.2 → 259.0M",
+             fontsize=11.5, color=C["green"], weight="bold")
+
+    fig.tight_layout()
+    save(fig, "fig_eval_trigger_design")
 
 
 # ---------------------------------------------------------------- 页面
@@ -244,9 +312,24 @@ def p2():
                 band="结论：别在设计调度上花功夫；要么加次数，要么换触发方式（下一页）")
 
 
+
+def p3design():
+    return page([rect("figbg", [30, 96, 900, 292], "#FFFFFF"),
+                 img("fig", [34, 100, 892, 284], "fig_eval_trigger_design.png")], 3,
+                "触发式评估是怎么设计的",
+                "共同的骨架是「最小间隔 + 最大间隔 + 变化阈值」，差别只在拿什么当代理信号",
+                ["<strong>骨架</strong>：首次必评；之后 gap < 200 不评、gap ≥ 600 强制评，"
+                 "中间看代理信号是否变化 ≥ 3% ⇒ 3000 episode 内落在 5–15 次之间。",
+                 "<strong>普通 trigger</strong> 用 <code>scaled_reward</code> 当信号：涨跌都触发；"
+                 "<strong>surrogate trigger</strong> 用线性模型预测的 gp_hpwl：<strong>只有变好才触发</strong>，"
+                 "恶化留给保底间隔。",
+                 "<strong>系数是离线拟合的</strong>（每电路一套）：每次真评估都落盘 episode + 5 个掩码累计代价 + "
+                 "gp_hpwl，最小二乘拟合 gp_hpwl ≈ 截距 + Σ 系数·特征。"])
+
+
 def p3():
     return page([rect("figbg", [30, 96, 900, 292], "#FFFFFF"),
-                 img("fig", [34, 100, 892, 284], "fig_eval_trigger.png")], 3,
+                 img("fig", [34, 100, 892, 284], "fig_eval_trigger.png")], 4,
                 "换触发方式：评估砍半，结果反而更好",
                 "trigger = 代理信号变化超过阈值才评；surrogate = 用离线线性模型预测 gp_hpwl 当信号",
                 ["<strong>surrogate 触发双赢</strong>：评估 17.2 → <strong>7.7 次（−55%）</strong>，"
@@ -284,7 +367,7 @@ def p4():
            txt("c3x", [508, 272, 396, 76],
                "physical_evaluations.csv（每次 PPA）+ reward_weights.csv（每次权重与相关）"
                "+ 运行摘要，事后能复算任何一张图。", 11, "$text")]
-    return page(els, 4, "工程侧：让「评估」不拖训练、不骗自己",
+    return page(els, 5, "工程侧：让「评估」不拖训练、不骗自己",
                 "上面三页是策略；这一页是把策略变成能长期跑的基础设施",
                 ["<strong>为什么值得单列</strong>：本项目的评估是 DREAMPlace + OpenTimer 子进程，"
                  "它既慢又会随机崩溃；不隔离它，任何「评估优化」都无从验证。",
@@ -298,10 +381,12 @@ def main():
     fig_count()
     fig_schedule()
     fig_trigger()
+    fig_trigger_design()
     spec = dict(THEME)
     names = []
-    for i, fn in enumerate((p1, p2, p3, p4), start=1):
-        name = f"eval/{i:02d}_" + {1: "count", 2: "schedule", 3: "trigger", 4: "engineering"}[i] + ".page"
+    for i, fn in enumerate((p1, p2, p3design, p3, p4), start=1):
+        name = f"eval/{i:02d}_" + {1: "count", 2: "schedule", 3: "trigger_design",
+                                   4: "trigger", 5: "engineering"}[i] + ".page"
         with open(os.path.join(DECK, name), "w", encoding="utf-8") as fh:
             yaml.safe_dump(fn(), fh, allow_unicode=True, sort_keys=False, width=200)
         names.append(name)
