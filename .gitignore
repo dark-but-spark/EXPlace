@@ -46,3 +46,7 @@ script/*.fixed
 
 # Local-only workspace (papers, snapshots, incoming dumps)
 .local/
+
+# Queue-runner bookkeeping (assigned GPU id / pid per task)
+queue_*/*.pid
+queue_*/*.gpu
