@@ -24,7 +24,8 @@ C = {
     "bg": "#FFFFFF", "ink": "#1F4E79", "mid": "#2E75B6", "band": "#DEEBF7",
     "light": "#9DC3E6", "gray": "#595959", "text": "#262626",
     "card": "#F4F9FD", "red": "#C0504D", "redbg": "#FDF3F2",
-    "pwr": "#C0504D", "perf": "#2E75B6", "area": "#4F8A5B",
+    "pwr": "#C00000", "perf": "#2E75B6", "area": "#2E7D32",
+    "page": "#F4F9FD",
     "graybg": "#F1F1F1",
 }
 W, H = 1040, 870
@@ -155,7 +156,7 @@ def build():
 def to_svg(path):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
            f'viewBox="0 0 {W} {H}">',
-           f'<rect width="{W}" height="{H}" fill="{C["bg"]}"/>',
+           f'<rect width="{W}" height="{H}" fill="{C["page"]}"/>',
            '<defs>',
            '<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
            'markerHeight="7" orient="auto-start-reverse">'
