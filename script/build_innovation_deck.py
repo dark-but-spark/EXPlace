@@ -107,9 +107,14 @@ def foot(page_no):
                 color="$gray", align=["right", "top"])]
 
 
-def page(els, page_no, bg="#FFFFFF"):
+_PAGE_NO = [0]
+
+
+def page(els, page_no=None, bg="#FFFFFF"):
+    """页码自动递增：插入/删除页面时不需要手工重编号。"""
+    _PAGE_NO[0] += 1
     return {"pageType": "content", "background": {"type": "solid", "color": bg},
-            "elements": els + foot(page_no)}
+            "elements": els + foot(_PAGE_NO[0])}
 
 
 def chapter(code, title, sub, page_no):
@@ -175,22 +180,73 @@ def build_pages():
         "<strong>「这些代理指标该怎么加权」</strong>。"], size=12.5)]
     pages.append(page(els, 4))
 
-    # 5 PPA 与代理
-    els = head("PPA 评估：为什么需要「代理」",
-               "OpenROAD 全流程精确但慢；训练里每 200 轮就要评一次")
-    els += [image("fig", [40, 100, 470, 330], "figB3_ppa_proxy.png")]
-    els += [table("tbl", [530, 108, 390, 210],
-                  ["环节", "耗时", "本工作用法"],
-                  [["DREAMPlace 布局", "秒级", "每次评估都用"],
-                   ["OpenTimer 时序", "秒级", "每次评估都用"],
-                   ["OpenROAD 全流程", "分钟~小时", "不用于训练内评估"]],
-                  [0.42, 0.26, 0.32], size=11.5)]
-    els += [bullets("b", [530, 330, 390, 170], [
-        "<strong>PPA = </strong>HPWL（线长）+ TNS/WNS（时序）。",
-        "我们用 <span style='color:$mid'>DREAMPlace + OpenTimer</span> 作为<strong>代理 PPA</strong>："
-        "秒级可得，用于每轮评估与外层权重学习。",
-        "代价是噪声与偏差：所以后面所有结论都配 <strong>seed 重复与相对基线</strong>。"], size=12)]
-    pages.append(page(els, 5))
+    # 5 PPA 是什么（三分量 + 强耦合）
+    els = head("PPA：芯片设计里最核心的一组多维指标",
+               "Power / Performance / Area 三者相互制约，不是一个能单独最优的标量")
+    cards = [
+        ("Power 功耗", "$red", [
+            "动态：翻转开关功耗 + 短路功耗",
+            "静态：亚阈值/栅/结漏电",
+            "峰值 vs 平均：影响电源网络与散热",
+            "能效：每操作/每任务能量",
+            "电源完整性：IR drop、动态压降"]),
+        ("Performance 性能", "$mid", [
+            "时序：setup/hold 裕量、关键路径延迟",
+            "最高频率 Fmax",
+            "吞吐/带宽/延迟（CPI）",
+            "不同 PVT 角下的裕量",
+            "（处理器/加速器：IPC、QoS、实时性）"]),
+        ("Area 面积", "$green", [
+            "逻辑面积：标准单元/组合时序逻辑",
+            "存储面积：SRAM、寄存器堆、cache",
+            "模拟/IO/电源管理面积",
+            "布线资源与拥塞",
+            "die 面积、利用率、封装成本"]),
+    ]
+    for i, (title, color, items) in enumerate(cards):
+        left = 40 + i * 300
+        els += [rect(f"c{i}", [left, 104, 280, 34], "$xlight"),
+                rect(f"c{i}b", [left, 104, 6, 34], color),
+                txt(f"c{i}t", [left + 16, 112, 250, 22], title, None, fontSize=14,
+                    bold=True, color="$primary"),
+                bullets(f"c{i}l", [left + 10, 146, 262, 220],
+                        [" " + it for it in items], size=11, line_height=1.45)]
+    els += band("couple", [40, 386, 880, 76],
+                "三者强耦合：提频 ↔ 面积与功耗上升；降功耗 ↔ 性能下降；缩面积 ↔ 布线与时序变差。<br/>"
+                "所以工程上只能<strong>按目标加权权衡</strong>——这正是本工作关心的"
+                "「奖励该怎么加权」的上游问题。")
+    pages.append(page(els))
+
+    # 6 OpenROAD 产出什么 + 为什么训练里只能用代理
+    els = head("OpenROAD 产出什么，为什么训练里只能用「代理」",
+               "全流程精确但慢；训练每 200 轮就要评一次")
+    els += [table("tbl", [40, 104, 470, 268],
+                  ["OpenROAD 产物", "内容"],
+                  [["GDSII / DEF", "可流片版图；单元/宏坐标、布线、IO"],
+                   ["时序报告", "report_wns / report_tns（性能是否达标）"],
+                   ["功耗报告", "report_power：内部/开关/漏电分解"],
+                   ["面积报告", "report_design_area（层次化面积）"],
+                   ["SPEF", "布线后寄生 RC，签核级时序/功耗的前提"],
+                   ["ODB", "OpenDB 数据库，可续跑与调试"]],
+                  [0.30, 0.70], size=11)]
+    els += [txt("why", [530, 104, 390, 24], "为什么训练里不能用它", None, fontSize=13,
+                bold=True, color="$primary")]
+    els += [bullets("b", [530, 134, 390, 150], [
+        "全流程（综合→布局→CTS→布线→签核）是<strong>分钟~小时级</strong>；"
+        "而训练每 200 轮就要一次反馈。",
+        "因此本工作用 <span style='color:$mid'>DREAMPlace + OpenTimer</span>："
+        "秒级给出 GP-HPWL 与 TNS/WNS。"], size=11.5)]
+    els += [table("tbl2", [530, 292, 390, 168],
+                  ["PPA 分量", "我们的代理是否覆盖"],
+                  [["Performance 时序", "✅ TNS / WNS（OpenTimer）"],
+                   ["Area — 布线侧", "🔶 GP-HPWL（线长代理，非面积）"],
+                   ["Power 功耗", "❌ 未建模"]],
+                  [0.42, 0.58], size=11)]
+    els += band("caveat", [40, 392, 880, 68],
+                "<strong>诚实声明</strong>：本文说的「PPA」只覆盖 <strong>性能（TNS/WNS）"
+                "＋线长（HPWL）</strong>，功耗与真实面积未建模；所有结论都应理解为"
+                "「时序/线长意义上的布局质量」。")
+    pages.append(page(els))
 
     # 6 EXPlace 方法
     els = head("基线方法：EXPlace（ICLR 2026）四个专家掩码",
