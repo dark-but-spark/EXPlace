@@ -84,6 +84,27 @@ def style_ax(ax, title=None):
 REPORT_JSON = os.path.join(ROOT, ".local", "archive", "reports_2026-11-27", "fig_numbers.json")
 
 
+EP15000 = os.path.join(ROOT, ".local", "archive", "ep15000")
+
+
+def load_ep15000():
+    """若已从服务器拷回 reward_weights.csv（.local/archive/ep15000/*.csv），读完整序列。"""
+    files = sorted(glob.glob(os.path.join(EP15000, "*.csv")))
+    if not files:
+        return None, None
+    ep, w, c = [], {m: [] for m in MASKS}, {m: [] for m in MASKS}
+    with open(files[0], encoding="utf-8", errors="replace") as fh:
+        for r in csv.DictReader(fh):
+            if not r.get("episode"):
+                continue
+            ep.append(float(r["episode"]))
+            for m in MASKS:
+                w[m].append(float(r[f"weight_{m}"]) if r.get(f"weight_{m}") else float("nan"))
+                c[m].append(float(r[f"corr_{m}"]) if r.get(f"corr_{m}") else float("nan"))
+    return (np.array(ep), {m: np.array(v) for m, v in w.items()},
+            {m: np.array(v) for m, v in c.items()}), os.path.basename(files[0])
+
+
 def fig_run_anchors(outbase):
     """左：15000 轮长跑的 df 权重锚点（0 / 2000 / 6000 / 15000）；
     右：各臂**终点**的 df 权重（f5.weights）。两组数都来自 11-27 报告的 fig_numbers.json。"""
@@ -95,7 +116,23 @@ def fig_run_anchors(outbase):
     fig.patch.set_facecolor(C["page"])
 
     ax = axes[0]
-    style_ax(ax, "长跑（15000 轮 / 76 次评估）：df 权重一路加码")
+    series, src = load_ep15000()
+    if series is not None:
+        ep, w, c = series
+        style_ax(ax, f"长跑完整轨迹（{len(ep)} 次评估，{src}）")
+        for m in MASKS:
+            ax.plot(ep, w[m], lw=1.9, marker="o", ms=3, color=C[m], label=m)
+        ax.legend(fontsize=9, frameon=False, ncol=2, loc="upper left")
+        ax.set_xlabel("episode", fontsize=10, color=C["gray"])
+        ax.set_ylabel("权重", fontsize=10, color=C["gray"])
+        ax.axhline(0.15, color=C["gray"], ls=":", lw=1.1)
+        fig.tight_layout()
+        out = os.path.join(FIG, outbase)
+        fig.savefig(out + ".svg", facecolor=C["page"])
+        fig.savefig(out + ".png", facecolor=C["page"], dpi=200)
+        plt.close(fig)
+        return f2, f5
+    style_ax(ax, "长跑（15000 轮 / 76 次评估）：df 权重一路加码（仅 4 个锚点）")
     ep = [0, 2000, 6000, 15000]
     val = [f2["df_start"], f2["df_at_2000"], f2["df_at_6000"], f2["df_end"]]
     ax.plot(ep, val, marker="o", ms=7, lw=2.4, color=C["df"])
