@@ -87,68 +87,64 @@ REPORT_JSON = os.path.join(ROOT, ".local", "archive", "reports_2026-11-27", "fig
 EP15000 = os.path.join(ROOT, ".local", "archive", "ep15000")
 
 
-def load_ep15000():
-    """若已从服务器拷回 reward_weights.csv（.local/archive/ep15000/*.csv），读完整序列。"""
-    files = sorted(glob.glob(os.path.join(EP15000, "*.csv")))
-    if not files:
-        return None, None
-    ep, w, c = [], {m: [] for m in MASKS}, {m: [] for m in MASKS}
-    with open(files[0], encoding="utf-8", errors="replace") as fh:
-        for r in csv.DictReader(fh):
-            if not r.get("episode"):
-                continue
-            ep.append(float(r["episode"]))
-            for m in MASKS:
-                w[m].append(float(r[f"weight_{m}"]) if r.get(f"weight_{m}") else float("nan"))
-                c[m].append(float(r[f"corr_{m}"]) if r.get(f"corr_{m}") else float("nan"))
-    return (np.array(ep), {m: np.array(v) for m, v in w.items()},
-            {m: np.array(v) for m, v in c.items()}), os.path.basename(files[0])
+def load_ep15000_all():
+    """从服务器取回的 reward_weights.csv（.local/archive/ep15000/*.csv），按 seed 组织。"""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(EP15000, "*.csv"))):
+        seed = os.path.basename(f).replace(".csv", "").split("__")[-1]
+        ep, w, c = [], {m: [] for m in MASKS}, {m: [] for m in MASKS}
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            for r in csv.DictReader(fh):
+                if not r.get("episode"):
+                    continue
+                ep.append(float(r["episode"]))
+                for m in MASKS:
+                    w[m].append(float(r[f"weight_{m}"]) if r.get(f"weight_{m}") else np.nan)
+                    c[m].append(float(r[f"corr_{m}"]) if r.get(f"corr_{m}") else np.nan)
+        out[seed] = (np.array(ep), {m: np.array(v) for m, v in w.items()},
+                     {m: np.array(v) for m, v in c.items()})
+    return out
 
 
 def fig_run_anchors(outbase):
-    """左：15000 轮长跑的 df 权重锚点（0 / 2000 / 6000 / 15000）；
-    右：各臂**终点**的 df 权重（f5.weights）。两组数都来自 11-27 报告的 fig_numbers.json。"""
+    """左：15000 轮长跑里 df / reg 的完整轨迹（3 个 seed）；
+    右：各臂终点 df 权重（来自 11-27 报告的 fig_numbers.json）。"""
     j = json.load(open(REPORT_JSON, encoding="utf-8"))
     f2, f5 = j["f2"], j["f5.weights"]
+    runs = load_ep15000_all()
 
     fig, axes = plt.subplots(1, 2, figsize=(12.4, 4.0), dpi=200,
-                             gridspec_kw={"width_ratios": [1.15, 1]})
+                             gridspec_kw={"width_ratios": [1.25, 1]})
     fig.patch.set_facecolor(C["page"])
 
     ax = axes[0]
-    series, src = load_ep15000()
-    if series is not None:
-        ep, w, c = series
-        style_ax(ax, f"长跑完整轨迹（{len(ep)} 次评估，{src}）")
-        for m in MASKS:
-            ax.plot(ep, w[m], lw=1.9, marker="o", ms=3, color=C[m], label=m)
-        ax.legend(fontsize=9, frameon=False, ncol=2, loc="upper left")
+    if runs:
+        n = max(len(v[0]) for v in runs.values())
+        style_ax(ax, f"长跑完整轨迹（{len(runs)} 个 seed，{n} 次评估）")
+        shades = {"s3": C["deep"], "s7": C["mid"], "s11": C["light"]}
+        for seed, (ep, w, c) in runs.items():
+            col = shades.get(seed, C["gray"])
+            ax.plot(ep, w["df"], lw=1.9, color=col, marker="o", ms=2.4,
+                    label=f"df · {seed}")
+            ax.plot(ep, w["reg"], lw=1.5, ls="--", color=col, alpha=0.75,
+                    label=f"reg · {seed}")
+        ax.axhline(0.15, color=C["gray"], ls=":", lw=1.1)
+        ax.text(0, 0.163, "EXPlace 原始 df=0.15 / reg=0.45", fontsize=8.5, color=C["gray"])
         ax.set_xlabel("episode", fontsize=10, color=C["gray"])
         ax.set_ylabel("权重", fontsize=10, color=C["gray"])
-        ax.axhline(0.15, color=C["gray"], ls=":", lw=1.1)
-        fig.tight_layout()
-        out = os.path.join(FIG, outbase)
-        fig.savefig(out + ".svg", facecolor=C["page"])
-        fig.savefig(out + ".png", facecolor=C["page"], dpi=200)
-        plt.close(fig)
-        return f2, f5
-    style_ax(ax, "长跑（15000 轮 / 76 次评估）：df 权重一路加码（仅 4 个锚点）")
-    ep = [0, 2000, 6000, 15000]
-    val = [f2["df_start"], f2["df_at_2000"], f2["df_at_6000"], f2["df_end"]]
-    ax.plot(ep, val, marker="o", ms=7, lw=2.4, color=C["df"])
-    for x, y in zip(ep, val):
-        ax.annotate(f"{y:.3f}", (x, y), textcoords="offset points", xytext=(0, 9),
-                    ha="center", fontsize=9.5, color=C["text"], weight="bold")
-    ax.axhline(0.15, color=C["gray"], ls=":", lw=1.2)
-    ax.text(15000, 0.163, "EXPlace 原始 df = 0.15", ha="right", fontsize=8.5, color=C["gray"])
-    ax.set_ylim(0.10, 0.70)
-    ax.set_xlabel("episode", fontsize=10, color=C["gray"])
-    ax.set_ylabel("df 权重", fontsize=10, color=C["gray"])
-    ax.text(0.02, 0.06,
-            f"末次相关：df {f2['corr_df_last']:+.2f} / reg {f2['corr_reg_last']:+.2f}"
-            f"　（n_obs = {f2['n_obs']}）",
-            transform=ax.transAxes, fontsize=9.5, color=C["text"],
-            bbox=dict(fc="#F4F9FD", ec=C["light"], lw=0.8, pad=4))
+        ax.legend(fontsize=8, frameon=False, ncol=2, loc="upper left")
+    else:
+        style_ax(ax, "长跑（15000 轮 / 76 次评估）：df 权重一路加码（仅 4 个锚点）")
+        ep = [0, 2000, 6000, 15000]
+        val = [f2["df_start"], f2["df_at_2000"], f2["df_at_6000"], f2["df_end"]]
+        ax.plot(ep, val, marker="o", ms=7, lw=2.4, color=C["df"])
+        for x, y in zip(ep, val):
+            ax.annotate(f"{y:.3f}", (x, y), textcoords="offset points", xytext=(0, 9),
+                        ha="center", fontsize=9.5, color=C["text"], weight="bold")
+        ax.axhline(0.15, color=C["gray"], ls=":", lw=1.2)
+        ax.set_ylim(0.10, 0.70)
+        ax.set_xlabel("episode", fontsize=10, color=C["gray"])
+        ax.set_ylabel("df 权重", fontsize=10, color=C["gray"])
 
     ax = axes[1]
     style_ax(ax, "各臂的终点 df 权重（同一份报告）")
@@ -160,7 +156,7 @@ def fig_run_anchors(outbase):
     cols = [C["gray"] if a == "baseline" else (C["df"] if a.startswith("df") or a == "uniform"
                                                else C["mid"]) for a in order]
     ax.barh(ys, vals, 0.6, color=cols, alpha=0.9)
-    for y, v, a in zip(ys, vals, order):
+    for y, v in zip(ys, vals):
         ax.text(v + 0.008, y, f"{v:.2f}", va="center", fontsize=9, color=C["text"], weight="bold")
     ax.set_yticks(ys)
     ax.set_yticklabels(order, fontsize=9.5)
@@ -172,7 +168,7 @@ def fig_run_anchors(outbase):
     fig.savefig(out + ".svg", facecolor=C["page"])
     fig.savefig(out + ".png", facecolor=C["page"], dpi=200)
     plt.close(fig)
-    return f2, f5
+    return f2, f5, runs
 
 
 # ---------------------------------------------------------------- 图 2（按电路，雷达，0 在一半）
@@ -332,26 +328,39 @@ def img(eid, b, src):
 
 def build_deck(arms):
     pages = []
-    f2, f5 = fig_run_anchors("fig_corr_run")
+    f2, f5, runs = fig_run_anchors("fig_corr_run")
     ao, un = f5["adaptive_orig"], f5["uniform"]
+    if runs:
+        df_end = " / ".join(f"{v[1]['df'][-1]:.2f}" for _, v in sorted(runs.items()))
+        reg_end = " / ".join(f"{v[1]['reg'][-1]:.2f}" for _, v in sorted(runs.items()))
+        cdf = " / ".join(f"{v[2]['df'][-1]:+.2f}" for _, v in sorted(runs.items()))
+        creg = " / ".join(f"{v[2]['reg'][-1]:+.2f}" for _, v in sorted(runs.items()))
+        n_ev = max(len(v[0]) for v in runs.values())
+        notes = [
+            f"<strong>三个 seed 同向</strong>：df {runs[sorted(runs)[0]][1]['df'][0]:.2f} → "
+            f"{df_end}；reg 0.19 → {reg_end}（全部 seed 都往上推 df、往下压 reg）。",
+            f"<strong>权重与相关同向</strong>：末次 corr_df = {cdf}（全正），"
+            f"corr_reg = {creg}（全负）⇒ 不是某次排序巧合。",
+            f"<strong>偏向哪一侧</strong>：终点 df —— adaptive_orig {ao['df']:.2f}、"
+            f"uniform 自发漂到 {un['df']:.2f}；对照 EXPlace 原始 reg=0.45 / df=0.15。",
+        ]
+        band = [rect("srcbg", [40, 396, 890, 30], "$xlight"),
+                rect("srcbar", [40, 396, 5, 30], "$mid"),
+                txt("src", [56, 402, 870, 22],
+                    f"数据：20261123_ep15000 的 reward_weights.csv（3 个 seed，各 {n_ev} 次评估）；"
+                    "右图终点权重取自 11-27 报告的 fig_numbers.json", 10, "$primary")]
+    else:
+        notes = ["（未取回完整序列，仅 4 个锚点）"]
+        band = [rect("srcbg", [40, 396, 890, 30], "#FDF3F2"),
+                rect("srcbar", [40, 396, 5, 30], "$red"),
+                txt("src", [56, 402, 870, 22],
+                    "数据局限：本地只有 4 个锚点；逐次序列在服务器的 reward_weights.csv", 10, "$red")]
     pages.append(page([
         rect("figbg", [30, 96, 900, 300], "#FFFFFF"),
-        img("fig", [34, 100, 892, 292], "fig_corr_run.png"),
-        rect("limbg", [40, 396, 890, 30], "#FDF3F2"),
-        rect("limbar", [40, 396, 5, 30], "$red"),
-        txt("lim", [56, 402, 870, 22],
-            "数据局限：源序列 = 20261123_ep15000（df-heavy 0.33 起点 / 15000 轮 / 76 次评估）；"
-            "本地只有 4 个锚点，完整逐次轨迹仍在服务器的 reward_weights.csv 里", 10, "$red")],
-        1, "一次长跑：权重确实往 df 上加码，而且和相关性同向",
-        "数据源与 11-27 报告一致（fig2 / fig5）；左图 4 个锚点，右图各臂终点",
-        [f"<strong>轨迹</strong>：df 从 0.33（df-heavy 起点）→ 0.498（ep2000）→ 0.614（ep6000）"
-         f"→ {f2['df_end']:.2f}（末次），末次相关 df {f2['corr_df_last']:+.2f} / "
-         f"corr reg {f2['corr_reg_last']:+.2f} —— 权重和相关性同向。",
-         f"<strong>偏向哪一侧</strong>：终点 df —— adaptive_orig {ao['df']:.2f}、"
-         f"uniform 自发漂到 {un['df']:.2f}、df 系 warm 到 {f5['df50_warm']['df']:.2f}；"
-         f"reg 被压到 {ao['reg']:.2f}。",
-         "<strong>注意</strong>：短跑（15 次评估）里偏向的是 wire，长跑才是 df ⇒ "
-         "「偏向」本身依运行长度而变，不能拿短跑下结论。"]))
+        img("fig", [34, 100, 892, 292], "fig_corr_run.png")] + band,
+        1, "一次长跑：权重确实往 df 上加码，三个 seed 同向",
+        "df-heavy 0.33 起点 / 15000 轮；实线 = df，虚线 = reg，颜色 = seed",
+        notes))
     per = fig_circuit_seed_radars()
     sb18 = per.get("superblue18", {})
     sb4 = per.get("superblue4", {})
