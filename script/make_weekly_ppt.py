@@ -3,8 +3,8 @@
 
 用法（本地，需 python-pptx：miniconda 的 python 有）：
     /c/Users/cjy/miniconda3/python script/make_weekly_ppt.py
-输入：group_meeting_2026-12-02/figures/{week_numbers.json, figW*.png}
-输出：group_meeting_2026-12-02/组会_一周结果_20261202.pptx
+输入：.local/group_meeting_2026-12-02/figures/{week_numbers.json, figW*.png}
+输出：.local/group_meeting_2026-12-02/组会_一周结果_20261202.pptx
 """
 
 import json
@@ -15,7 +15,7 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DECK_DIR = os.path.join(ROOT, "group_meeting_2026-12-02")
+DECK_DIR = os.path.join(ROOT, ".local", "group_meeting_2026-12-02")
 FIG = os.path.join(DECK_DIR, "figures")
 OUT = os.path.join(DECK_DIR, "组会_一周结果_20261202.pptx")
 

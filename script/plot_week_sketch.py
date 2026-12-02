@@ -42,6 +42,8 @@ plt.rcParams.update({
     "axes.labelsize": 10.5, "axes.grid": True, "grid.alpha": 0.28,
     "grid.linestyle": "--", "font.family": _font(), "axes.unicode_minus": False,
 })
+ALSO_PNG = False
+
 COLOR = {"方向": "#2e7d32", "评估": "#c62828", "系数": "#6a1b9a",
          "探针": "#5c6bc0", "基线": "#9e9e9e", "组合": "#00838f"}
 
@@ -87,6 +89,12 @@ ARMS = [
     ("ev50（60 次）", "评估", "superblue18", "adaptive_global", ["long_runs/20261122_eval50"]),
     ("触发式（>3%）", "评估", "superblue18", "adaptive_global",
      ["long_runs/20261130_trig_s3", "long_runs/20261130_trig_s7", "long_runs/20261130_trig_s11"]),
+    ("触发式（s17/23/29 扩）", "评估", "superblue18", "adaptive_global",
+     ["long_runs/20261202_trig_s17", "long_runs/20261202_trig_s23",
+      "long_runs/20261202_trig_s29"]),
+    ("surrogate 触发式", "评估", "superblue18", "adaptive_global",
+     ["long_runs/20261202_surtrig_s3", "long_runs/20261202_surtrig_s7",
+      "long_runs/20261202_surtrig_s11"]),
     # ---- 系数组 ----
     ("uniform@25（对照）", "基线", "superblue18", "adaptive_global",
      ["long_runs/20261128_opB_u25_s3", "long_runs/20261128_opB_u25_s7",
@@ -105,10 +113,30 @@ ARMS = [
     ("T=0.50 静态", "系数", "superblue18", "adaptive_global",
      ["long_runs/20261129_opT050_s3", "long_runs/20261129_opT050_s7",
       "long_runs/20261129_opT050_s11"]),
+    # ---- 跨电路（sb1）----
+    ("原始先验 sb1", "基线", "superblue1", "adaptive_global", ["long_runs/20261124_B0_sb1"]),
+    ("P 探针 sb1", "探针", "superblue1", "adaptive_global",
+     ["long_runs/20261124_P_superblue1_s3", "long_runs/20261124_P_superblue1_s7",
+      "long_runs/20261124_P_superblue1_s11"]),
+    ("密集 25 次 sb1", "评估", "superblue1", "adaptive_global",
+     ["long_runs/20261129_e1b_sb1_s3", "long_runs/20261129_e1b_sb1_s7",
+      "long_runs/20261129_e1b_sb1_s11"]),
+    ("方向 init sb1", "方向", "superblue1", "adaptive_global",
+     ["long_runs/20261129_sb1_dir_s3", "long_runs/20261129_sb1_dir_s7",
+      "long_runs/20261129_sb1_dir_s11", "long_runs/20261130_sb1_dir_s17"]),
+    ("触发式 sb1", "评估", "superblue1", "adaptive_global",
+     ["long_runs/20261202_trig_sb1_s3", "long_runs/20261202_trig_sb1_s7",
+      "long_runs/20261202_trig_sb1_s11"]),
     # ---- 开局库 ----
-    ("起步 alpha=0.5", "基线", "superblue18", "adaptive_global",
+    ("alpha=0.5（df 路径）", "基线", "superblue18", "adaptive_global",
      ["long_runs/20261201_openA05_s3", "long_runs/20261201_openA05_s7",
       "long_runs/20261201_openA05_s11"]),
+    ("alpha=0（df 路径）", "基线", "superblue18", "adaptive_global",
+     ["long_runs/20261201_openA00_s3", "long_runs/20261201_openA00_s7",
+      "long_runs/20261202_openA00_s7"]),
+    ("alpha=0.5（uniform 路径）", "基线", "superblue18", "adaptive_global",
+     ["long_runs/20261202_openA05u_s3", "long_runs/20261202_openA05u_s7",
+      "long_runs/20261202_openA05u_s11"]),
 ]
 
 
@@ -330,7 +358,10 @@ def fig_ranking(data, outdir):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outdir", default="reports/group_meeting_2026-12-03/figures")
+    ap.add_argument("--also-png", action="store_true", help="同时导出 PNG（PPT 用）")
     args = ap.parse_args()
+    global ALSO_PNG
+    ALSO_PNG = bool(args.also_png)
     os.makedirs(args.outdir, exist_ok=True)
     data = collect(None)
     print(f"{len(data)} arms with data")
@@ -339,6 +370,14 @@ def main():
     for fn in (fig_direction, fig_eval_density, fig_eval_budget,
                fig_coefficients, fig_opening_curve, fig_ranking):
         print("wrote", fn(data, args.outdir))
+    import json
+    with open(os.path.join(args.outdir, "week_numbers.json"), "w", encoding="utf-8") as fh:
+        json.dump({"baseline_explace": BASE["superblue18"],
+                   "baseline_uniform_sb18": uniform_baseline(data) * 1e6,
+                   "arms": {k: {kk: v.get(kk) for kk in
+                                ("family", "bench", "n", "n_complete", "best", "sd", "pct")}
+                            for k, v in data.items()}}, fh, ensure_ascii=False, indent=2)
+    print("wrote", os.path.join(args.outdir, "week_numbers.json"))
 
 
 if __name__ == "__main__":
