@@ -22,20 +22,19 @@ EXPlace 的瓶颈不在策略网络，而在**奖励信号**与**评估标签**�
 ## 目录结构
 
 ```
-EXPlace/
+EXPlace/                              # 仓库根 = GitHub cjy-test = 云端工作区
 ├─ README.md / DIRECTORY_INDEX.md     # 入口与索引
-├─ HANDOVER_2026-11-04.md             # 当前交接（取代旧 NEXT_RUN_PLAN）
-├─ LOCAL_REMOTE_MAP.md                # 本地/服务器/GitHub 路径映射
-├─ group_meeting_2026-11-19/          # 下次组会 outline + 图表数据
-├─ .local/archive/group_meetings/2026-11-04/  # 上次组会全套材料
-├─ .local/papers/
-│  ├─ pdf/                            # 14 篇原始 PDF
-│  ├─ translations_zh/                # 中文导读 + 全文翻译（权威）
-│  └─ notes/                          # 早期阅读笔记
-├─ .server/                          # 本地代码快照（只读参考，HEAD 1e175b4）
-├─ EXPlace/                           # 上游 EXPlace（main@d5d534a）
-├─ .local/ppt_assets/                        # 组会配图
-└─ .local/archive/                           # 旧版/过时/一次性文档与 PPT
+├─ AGENTS.md / NEXT_AGENT.md          # 给 agent 的状态书与交接
+├─ LOCAL_REMOTE_MAP.md                # 本地/云端/GitHub 路径映射
+├─ src/ config/ script/ tests/        # 代码与配置
+├─ experiment_records/ reports/       # 实验档案（每批 README + CSV）与图
+├─ research/                          # QUEUE / LEDGER / DESIGNS / 会话纪要
+├─ patches/                           # DREAMPlace 补丁 + OpenROAD-flow overlay
+├─ .local/                           # 本地专属（gitignore）
+│  ├─ papers/                         # PDF + 中文导读/全文翻译
+│  ├─ ppt_assets/                     # 组会配图
+│  └─ archive/                        # 历史材料（组会 deck、旧文档、一次性数据）
+└─ OpenROAD-flow/                     # 不入库，需要时 script/setup_openroad_flow.sh restore
 ```
 
 ## 当前关键结果

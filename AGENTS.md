@@ -2,19 +2,20 @@
 
 > 给接手的 AI agent / 合作者看的**当前状态说明书**。取代 `.local/archive/docs_2026-09/AGENT.md`
 > （那份写于设计阶段、大量「NOT YET IMPLEMENTED」已过期，仅作历史）。
-> 最后更新：2026-11-26
+> 最后更新：2026-12-02（仓库已搬到项目根目录，`.server` / `.local/EXPlace` 已退役）
 
 ---
 
 ## 0. 三十秒上手
 
 ```bash
-# 本地（Windows）：只读代码 / 写文档，不跑实验
-D:\project\PSS-MLOHI\EXPlace
-  .server/          # 代码镜像 = 云端/GitHub 的内容（它是 .local/EXPlace 的 git worktree）
-  research/         # 队列 / 账本 / 实验设计 / 会话纪要
-  group_meeting_*/  # 组会材料（figures/ 里是 SVG）
-  .local/           # 本地专属、已 gitignore：papers/ ppt_assets/ archive/ repo/ EXPlace(旧上游快照)
+# 本地（Windows）：仓库根就是工作分支 cjy-test 本身，只读代码 / 写文档，不跑实验
+D:\project\PSS-MLOHI\EXPlace        # = git clone 自 fork:cjy-test（origin）
+  src/ config/ script/ tests/        # 代码
+  experiment_records/ reports/       # 实验档案（每批一个目录）与图
+  research/                          # 队列 / 账本 / 实验设计 / 会话纪要
+  patches/openroad-flow/             # OpenROAD-flow 的 13 个 overlay 文件（整树不跟踪）
+  .local/                            # 本地专属、已 gitignore：papers/ ppt_assets/ archive/
 
 # 云端（Linux，8×GPU）：唯一能跑实验的地方
 cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
@@ -55,7 +56,7 @@ cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
 ## 2. 代码结构（只列你会碰到的）
 
 ```
-.server/
+EXPlace/            # 仓库根（本地 / 云端 / GitHub 同一棵树）
 ├── src/
 │   ├── main.py                    # 入口：训练循环、评估调度、权重同步
 │   ├── agent.py                   # PPO agent；resnet18 在此创建（:26）

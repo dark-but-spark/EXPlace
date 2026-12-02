@@ -3,7 +3,7 @@
 > 图都在 `figures/`（**SVG**，可直接拖进 PPT / Illustrator 改字）：
 > `fig1_direction.svg` / `fig2_eval_budget.svg` / `fig3_coefficients.svg` /
 > `fig4_ranking.svg` / `fig5_cross_circuit.svg`
-> 生成脚本：`.server/script/plot_group_meeting_1203.py`（在服务器上跑），
+> 生成脚本：`script/plot_group_meeting_1203.py`（在服务器上跑），
 > 数字全部来自各 run 的 `physical_evaluations.csv`，**没有一个手写**。
 > 详细账本：`research/LEDGER.md`（R21–R28）、`research/SUMMARY_BY_DIRECTION.md`。
 

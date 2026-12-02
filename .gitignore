@@ -49,3 +49,7 @@ script/*.fixed
 # Queue-runner bookkeeping (assigned GPU id / pid per task)
 queue_*/*.pid
 queue_*/*.gpu
+
+# Local-only scratch (Windows)
+nul
+*.bak

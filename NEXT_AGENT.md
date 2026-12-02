@@ -5,15 +5,17 @@
 
 ---
 
-## 0. 仓库拓扑变更（2026-12-02，先读这条）
+## 0. 仓库拓扑（2026-12-02 已定型，先读这条）
 
-三端已经对齐一次：GitHub `dark-but-spark/EXPlace` 的 `cjy-test` = **`47ace97`**，云端
-`/data0/cjy_cxsj/EXPlace-test/EXPlace` 已 fast-forward 到同一提交且工作区干净，本地 `.server`
-（266M，detached 在 `1e175b4`）**只剩旧镜像作用，不再有独有内容**。
+三端现在是**同一棵树**：GitHub `dark-but-spark/EXPlace` 的 `cjy-test` = 云端
+`/data0/cjy_cxsj/EXPlace-test/EXPlace` = 本地 `D:\project\PSS-MLOHI\EXPlace`（仓库根）。
 
-- 合并细节、冲突判定（哪些本地文件其实是旧的）、备份路径、以及**下一轮把仓库搬到项目根目录的步骤**：
-  见 `REPO_CONSOLIDATION_2026-12-02.md`。
-- 已停止跟踪 `hcg.lp` / `vcg.lp`（50MB 生成文件），`queue_*/*.pid|*.gpu` 也已 ignore。
+- **本地 `.server` 与 `.local/EXPlace` 已退役**（前者是 detached 在 `1e175b4` 的旧 worktree，
+  后者是上游 `main@d5d534a` 只读快照）；本地现在直接 `git status` 就能看到真实状态。
+- 仓库瘦身：`hcg.lp`/`vcg.lp` 不再跟踪；**`OpenROAD-flow/` 整棵 264MB 也不进了**，
+  13 个 overlay 文件在 `patches/openroad-flow/`，固定版本在 `vendor/openroad-flow` 分支，
+  用 `script/setup_openroad_flow.sh restore|check|status` 管理。仓库从 267MB → **3.2MB / 501 文件**。
+- 冲突判定、备份路径、为什么本地有些文件反而是旧的：`research/CONSOLIDATION_2026-12-02.md`。
 - 新规约（避免再次分叉）：**云端只 pull、不写代码**；云端只允许窄路径提交实验档案
   （`experiment_records/<批次>/`、`reports/`），跑实验前的 `git status --porcelain` 必须为空。
 - 云端 `queue_20261202` 有 **8 个 runner 在等 GPU 预算**（`sleep 60` 轮询，日志停在 START）；
@@ -130,7 +132,7 @@ bash 按字节偏移继续读文件，运行中改写会读到错位。
 | 已跑完的结论 + 证据编号 | `research/LEDGER.md`（R1~R20 + 修正警示）|
 | 机制缺陷 D1–D6、待验证假设 | `.local/papers/notes/IDEA_LIBRARY.md` §10 |
 | 组会材料 / 图 | `group_meeting_2026-11-26/` |
-| 原始数据 | `.server/experiment_records/`（27 个目录）|
+| 原始数据 | `experiment_records/`（27 个目录）|
 
 ---
 

@@ -108,7 +108,7 @@
 - **状态**：12/12 SUCCESS。
 - **结果**：sb18 264.21M / 268.27M（-3.06%）；sb1 491.37M / 522.61M（-9.38%）。
 - **结论**：**目前最优**。warm-start 优于冻结（C）和原始初始（A）。归档见
-  `.server/experiment_records/20261122_warmstart/`。
+  `experiment_records/20261122_warmstart/`。
 
 ### R12 — `20261122_warmstart_p50`　D 臂：prior_strength=0.5
 - **结果**：sb18 265.22M（-2.69%）；sb1 501.07M（-7.59%）；最终 df 权重只到 0.42（B 的 0.55）。
