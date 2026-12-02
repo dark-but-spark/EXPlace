@@ -358,8 +358,8 @@ def build_deck(arms):
     pages.append(page([
         rect("figbg", [30, 96, 900, 300], "#FFFFFF"),
         img("fig", [34, 100, 892, 292], "fig_corr_run.png")] + band,
-        1, "一次长跑：权重确实往 df 上加码，三个 seed 同向",
-        "df-heavy 0.33 起点 / 15000 轮；实线 = df，虚线 = reg，颜色 = seed",
+        1, "权重自己漂向 df —— 3 个 seed 同向",
+        "df-heavy 0.33 起点，15000 轮；实线 df、虚线 reg，颜色 = seed",
         notes))
     per = fig_circuit_seed_radars()
     sb18 = per.get("superblue18", {})
@@ -376,8 +376,8 @@ def build_deck(arms):
         txt("lim", [56, 402, 870, 22],
             "数据局限：只有 reg-heavy 起点的 3 个 seed；df-heavy / uniform 的原始相关序列尚未归档"
             "（本地 110 份原始 CSV 里 dfheavy 命中 0）；n=4 时 Spearman 只有 ±0.2 档", 10, "$red")],
-        2, "换电路：每个电路一张雷达，同一张里是不同 seed",
-        "第一次更新的相关系数；0 环 = 半径一半（向外正、向内负）",
+        2, "但短跑的相关性不可信：换个电路就翻号",
+        "首次更新的相关系数；0 环在半径一半（向外正、向内负）",
         [f"<strong>电路属性</strong>：sb18 的 df 三个 seed 全为负（{df18}），"
          f"sb4 全为正（{df4}）⇒ 方向随电路翻，不是 seed 噪声。",
          f"<strong>seed 也不稳</strong>：同一电路内 sb1 的 reg 从 {reg1} 都有正有负，"
@@ -388,7 +388,7 @@ def build_deck(arms):
     pages.append(page([
         rect("figbg", [30, 100, 900, 300], "#FFFFFF"),
         img("fig", [34, 104, 892, 292], "fig_corr_heavy.png")],
-        3, "验证：把被挑中的方向做成 heavy 开局，确实更好",
+        3, "所以把方向直接写成开局：−2.8% ~ −4.9%",
         "superblue18，对照 = EXPlace 原始权重 272.55M（reg-heavy）",
         [f"<strong>结果</strong>：{arms_desc}；最好的 df+hier heavy 259.1M（−4.93%）。",
          "<strong>方向可信、强度有限</strong>：heavy 稳定赢过 reg-heavy，"
