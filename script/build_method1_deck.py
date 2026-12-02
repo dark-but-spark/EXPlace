@@ -5,9 +5,9 @@
   deck_mine/方法1_奖励口径与自适应.pptd
   deck_mine/method1/01_dataflow.page / 02_pseudocode.page / 03_results.page
 
-页 1  在 EXPlace 流程图基础上画我们改动后的数据路径（图 = figures/fig_method1_dataflow.png）
-页 2  两段伪代码：奖励口径（step→global）+ 外层自适应（Spearman 秩相关）
-页 3  结果与结论（含"需要扩到更多电路/seed"的标注）
+页 1  EXPlace 流程图 + 我们改动后的数据路径（figures/fig_method1_dataflow.png）
+页 2  两段**可读版**伪代码（中文标识符，不是源码抄录）
+页 3  结果与结论：基线用 fixed_step（EXPlace 原口径），并讨论噪声
 
 用法：
     python script/build_method1_deck.py
@@ -24,7 +24,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(ROOT, ".local", "创新实践", "deck_mine")
 FIG_SRC = os.path.join(ROOT, ".local", "创新实践", "figures")
 FIG_DST = os.path.join(DECK, "figures")
-PAGES = os.path.join(DECK, "method1")
 SPEC = "方法1_奖励口径与自适应.pptd"
 
 W, H = 960, 540
@@ -44,7 +43,7 @@ THEME = {
             "small": {"fontSize": 10, "color": "$gray", "fontFamily": "微软雅黑"},
         },
         "tableStyles": {"default": {
-            "cellStyle": {"fontSize": 14, "color": "$text", "align": ["center", "middle"]},
+            "cellStyle": {"fontSize": 13.5, "color": "$text", "align": ["center", "middle"]},
             "firstRowStyle": {"fill": {"type": "solid", "color": "$primary"},
                               "color": "#FFFFFF", "bold": True}}},
     },
@@ -79,138 +78,131 @@ def head(title, subtitle):
             txt("subtitle", [44, 78, 872, 22], subtitle, 14, "$gray")]
 
 
-def foot(no, els):
-    els += [txt("footer-l", [40, 500, 460, 18],
-                "方法 1｜奖励口径 + 外层自适应", 12, "$light"),
+def page(els, no, bg="$bg"):
+    els += [txt("footer-l", [40, 500, 460, 18], "方法 1｜奖励口径 + 外层自适应", 12, "$light"),
             txt("footer-r", [876, 500, 44, 18], str(no), 12, "$light",
                 align=["right", "top"])]
-    return els
-
-
-def page(els, no, bg="$bg"):
     return {"pageType": "content", "background": {"type": "solid", "color": bg},
-            "elements": foot(no, els)}
+            "elements": els}
 
 
 # ------------------------------------------------------------------ 页 1
 def page1():
-    els = head("方法 1 的数据路径：两处改动", "绿色虚线是新增的回路；其余步骤与 EXPlace 一模一样")
-    els += [rect("figbg", [30, 100, 900, 352], "#FFFFFF"),
-            {"elementId": "fig", "elementType": "image", "bounds": [34, 104, 892, 344],
+    els = head("方法 1 的数据路径：两处改动",
+               "绿色虚线 = 新增回路；左下是奖励口径的对比（step 每步一次 vs global 整局一次）")
+    els += [rect("figbg", [30, 100, 900, 348], "#FFFFFF"),
+            {"elementId": "fig", "elementType": "image", "bounds": [34, 104, 892, 340],
              "src": "figures/fig_method1_dataflow.png", "fit": {"mode": "contain"}}]
     notes = [
-        "<strong>① 口径先对</strong>：step 粒度下，奖励本身就是「掩码加权和」，"
-        "外层再拿掩码去和 PPA 求相关就是循环论证 → 必须先 global。",
+        "<strong>① 口径先对</strong>：step 粒度下奖励本身就是「掩码加权和」，外层再拿掩码去和 PPA "
+        "求相关就是循环论证 → 必须先 global。",
         "<strong>② 新增一条回路</strong>：评估 → Spearman 秩相关 → 4 个权重 → 回填融合，"
         "PPA 第一次真正参与训练。",
         "<strong>③ 只学 4 个</strong>：port 固定 0.05；外层用<strong>未加权</strong>的原始掩码代价，"
         "避免和权重互相污染。",
     ]
     for i, s in enumerate(notes):
-        els.append(txt(f"n{i}", [40, 456 + i * 20, 890, 22], s, 11.5, "$text"))
+        els.append(txt(f"n{i}", [40, 456 + i * 19, 890, 21], s, 11, "$text"))
     return page(els, 1)
 
 
 # ------------------------------------------------------------------ 页 2
-CODE1 = """for ep in 1..N:
-  for macro in macro_order:              # 一次 episode = 放完全部宏
-    masks  = {m: get_mask(m) for m in MASK5}
-    c_norm = (masks[m][x,y] - rmin[m]) / (rmax[m]-rmin[m])   # EXPlace 原有归一化
-    r_t = 0.0                            # << 改动 1：step 不再给奖励
-    buf.append((s, a, logp, r_t, done))
-  # episode 结束时补一次奖励（global 粒度）
-  buf[-1].reward = -sum(w[m] * c_total[m] for m in MASK5)
-  reset_env(); next_episode()
+CODE1 = """对每个 episode：                      # 一个 episode = 放完全部宏
+  对每个待放宏：
+    五张掩码 ← 计算掩码(该宏)
+    归一化代价 ← 各掩码 min-max 归一化(位置)     # EXPlace 原有
+    本步奖励 = 0                              # ← 改动：step 不再给奖励
+    存入经验池(状态, 动作, 本步奖励)
+  本局总代价 ← Σ 每张掩码的累计代价
+  经验池.最后一步奖励 ← −Σ(权重 × 本局总代价)      # ← 整局只给一次
+  重置环境，进入下一个 episode
 """
 
-CODE2 = """def outer_update(evals, w, prior):       # 每 K=200 episode 调一次
-    for m in MASK4:                      # reg / hier / df / wire
-        hist[m] = cumulative_mask_cost(evals, m)     # 未加权的原始单位
-    pen = rank(hpwl) + rank(-tns) + rank(-wns)       # 秩归一化 PPA penalty
-    for m in MASK4:
-        rho[m] = spearman(hist[m], pen)              # 秩相关 = 代理梯度
-        u[m]   = max(rho[m], 0.0)                    # 负相关直接置 0
-    learned = softmax(u / T)                         # T = 0.25
-    dist    = (1 - ps) * learned + ps * prior        # ps = 0.25，锚定起点
-    target  = min_w + (budget - 4*min_w) * dist      # budget = 0.95, min_w = 0.02
-    w = 0.75 * w + 0.25 * target                     # EMA（update_rate = 0.25）
-    w['port'] = 0.05                                 # port 固定
-    return w
+CODE2 = """每 200 个 episode 调用一次：
+  对 m ∈ [reg, hier, df, wire]：            # port 固定，不参与
+    历史代价[m] ← 每次评估时的掩码累计代价      # 原始单位，不加权
+  PPA惩罚 ← 秩(hpwl) + 秩(−tns) + 秩(−wns)     # 秩归一化，防 HPWL 碾压
+  对 m：
+    相关[m] ← Spearman(历史代价[m], PPA惩罚)    # 用秩相关代替梯度
+    有效[m] ← max(相关[m], 0)                 # 负相关当作 0
+  分布 ← softmax(有效 / 温度)                  # 温度 = 0.25
+  目标 ← (1 − 先验强度) × 分布 + 先验强度 × 起点先验   # 先验强度 = 0.25
+  目标权重 ← 最小权重 + (0.95 − 4×最小权重) × 目标
+  新权重 ← 0.75 × 旧权重 + 0.25 × 目标权重          # 指数滑动平均
+  新权重[port] ← 0.05
 """
 
 
 def page2():
     els = head("两段伪代码：改在哪、外层怎么算",
-               "只有这两处是新代码；后面才引入的退火 / 触发式评估都不在这两段里")
-    # 左：奖励口径
-    els += [rect("c1bg", [30, 104, 448, 300], "#FFFFFF"),
-            rect("c1bar", [30, 104, 5, 300], "$mid"),
-            txt("c1t", [46, 110, 420, 22], "改动 1｜奖励口径：step → global", 14, "$primary", True)]
-    els.append(txt("c1", [44, 138, 430, 258], CODE1, 9.5, "#1F2430",
-                   family="Consolas", line_height=1.45))
-    # 右：外层自适应
-    els += [rect("c2bg", [488, 104, 442, 300], "#FFFFFF"),
-            rect("c2bar", [488, 104, 5, 300], "$green"),
-            txt("c2t", [504, 110, 420, 22], "改动 2｜外层自适应（Spearman 秩相关）", 14,
+               "可读版（中文标识符），不是源码抄录；退火 / 触发式评估都不在这两段里")
+    els += [rect("c1bg", [26, 100, 448, 296], "#FFFFFF"),
+            rect("c1bar", [26, 100, 5, 296], "$mid"),
+            txt("c1t", [42, 106, 420, 22], "改动 1｜奖励口径：step → global", 13.5,
+                "$primary", True)]
+    els.append(txt("c1", [38, 132, 428, 258], CODE1, 10.5,
+                   family="微软雅黑", line_height=1.42))
+    els += [rect("c2bg", [484, 100, 450, 296], "#FFFFFF"),
+            rect("c2bar", [484, 100, 5, 296], "$green"),
+            txt("c2t", [500, 106, 430, 22], "改动 2｜外层自适应（Spearman 秩相关）", 13.5,
                 "$green", True)]
-    els.append(txt("c2", [502, 138, 424, 258], CODE2, 9.5, "#1F2430",
-                   family="Consolas", line_height=1.45))
-    # 底部三条注
+    els.append(txt("c2", [496, 132, 434, 258], CODE2, 10.5,
+                   family="微软雅黑", line_height=1.42))
     notes = [
-        "<strong>为什么用 Spearman</strong>：PPA 不可微、每 200 episode 只有一个样本、方差大 ⇒ "
-        "不做梯度，用秩相关当代理梯度，再经温度 softmax 变成分布。",
-        "<strong>为什么先秩归一化 PPA</strong>：HPWL(~1e8) 会碾压 WNS(~1e1)，"
-        "rank 后再相加才可比。",
-        "<strong>为什么要混先验 + EMA</strong>：n=4 时 Spearman 只有 ±0.2 的几档取值，"
+        "<strong>为什么用秩相关</strong>：PPA 不可微、每 200 episode 只有一个样本、方差大 ⇒ "
+        "不做梯度，用 Spearman 当代理梯度。",
+        "<strong>为什么先秩归一化 PPA</strong>：HPWL(~1e8) 会碾压 WNS(~1e1)，rank 后相加才可比。",
+        "<strong>为什么要混先验 + 滑动平均</strong>：观测只有 4 个时 Spearman 只有 ±0.2 的几档，"
         "不锚定起点就会漂。",
     ]
     for i, s in enumerate(notes):
-        els.append(txt(f"f{i}", [40, 414 + i * 26, 890, 24], s, 11, "$text"))
+        els.append(txt(f"f{i}", [40, 408 + i * 26, 890, 24], s, 10.5, "$text"))
     return page(els, 2)
 
 
 # ------------------------------------------------------------------ 页 3
 def page3():
     els = head("结果：口径改对之后，自适应才开始起作用",
-               "superblue18 × seed 3/7/11，3000 episode，mean best GP-HPWL（越低越好）")
-    rows = [[{"text": "臂"}, {"text": "mean best (M)"}, {"text": "Δ vs fixed_global"},
-             {"text": "结论"}],
-            [{"text": "fixed_step"}, {"text": "277.44"}, {"text": "+4.89 (+1.8%)"},
-             {"text": "原口径"}],
-            [{"text": "fixed_global"}, {"text": "272.55"}, {"text": "—"},
-             {"text": "对照"}],
-            [{"text": "adaptive_step"}, {"text": "278.24"}, {"text": "+5.69 (+2.1%)"},
-             {"text": "自适应失效"}],
-            [{"text": "adaptive_global"}, {"text": "268.86"}, {"text": "−3.69 (−1.4%)"},
-             {"text": "有效"}]]
-    els.append({"elementId": "tbl", "elementType": "table", "bounds": [40, 104, 880, 168],
-                "columnWidths": [0.26, 0.22, 0.26, 0.26],
+               "superblue18 × seed 3/7/11，3000 episode，mean best GP-HPWL；"
+               "基线 = fixed_step（EXPlace 原口径）")
+    rows = [[{"text": "臂"}, {"text": "mean best (M)"}, {"text": "Δ vs fixed_step"},
+             {"text": "判定"}],
+            [{"text": "fixed_step"}, {"text": "277.44"}, {"text": "—"}, {"text": "基线"}],
+            [{"text": "fixed_global"}, {"text": "272.55"}, {"text": "−4.89 (−1.8%)"},
+             {"text": "口径有效"}],
+            [{"text": "adaptive_step"}, {"text": "278.24"}, {"text": "+0.80 (+0.3%)"},
+             {"text": "与基线无法区分"}],
+            [{"text": "adaptive_global"}, {"text": "268.86"}, {"text": "−8.58 (−3.1%)"},
+             {"text": "唯一超噪声"}]] 
+    els.append({"elementId": "tbl", "elementType": "table", "bounds": [40, 102, 880, 168],
+                "columnWidths": [0.26, 0.22, 0.28, 0.24],
                 "rowHeights": [0.2] * 5, "style": "$default", "rows": rows})
     concl = [
-        ("口径是前提", "step 下自适应反而 +5.69M；只有 global 下才 −3.69M。"
-                       "两个改动必须一起才成立。"),
-        ("幅度有限", "−1.4% 明显小于「起点方向」的 −4~−5%（第 14 页），"
-                    "说明外层负责微调、方向负责量级。"),
-        ("需要扩充验证", "目前只有 superblue18 / 3 seed。要在 sb1、更多 seed、"
-                        "不同 evaluation_interval 上重复，"
-                        "<strong>才能把 −1.4% 从描述性结果升级为一致结论</strong>。"),
+        ("+0.80M 不是「更差」，是噪声",
+         "sb18 同配置 seed 摆幅 2.6–7.5M（3 seed 的标准误 ≥1.5M）。"
+         "adaptive_step − fixed_step = +0.80M ⇒ <strong>只能说「step 下自适应没带来可测收益」</strong>。"),
+        ("−4.89M 在噪声边缘，−8.58M 才算稳",
+         "global 单独就 −4.89M；叠上自适应到 −8.58M，超出一个 sd。"
+         "所以结论要等更多 seed 才能收紧。"),
+        ("下一步：扩充",
+         "sb1 + 更多 seed + 不同 evaluation_interval 上重复；"
+         "<strong>把 −3.1% 从「描述性」升级成「换电路也成立」的结论</strong>。"),
     ]
     for i, (k, v) in enumerate(concl):
-        top = 292 + i * 62
-        els += [rect(f"d{i}", [40, top + 6, 6, 44], "$mid"),
-                txt(f"k{i}", [58, top, 200, 26], k, 14, "$primary", True),
-                txt(f"v{i}", [58, top + 24, 860, 40], v, 11.5, "$text")]
-    els += [rect("band", [40, 470, 880, 26], "$xlight"),
-            txt("bandt", [54, 474, 860, 20],
-                "下一步：sb1 补 seed + 多电路重复 + 与 warm 起点组合 —— 目标是把这条回路做成"
-                "「换电路也成立」的结论", 10.5, "$primary", True)]
+        top = 286 + i * 66
+        els += [rect(f"d{i}", [40, top + 4, 6, 48], "$mid"),
+                txt(f"k{i}", [58, top, 320, 26], k, 13.5, "$primary", True),
+                txt(f"v{i}", [58, top + 24, 860, 42], v, 11, "$text")]
+    els += [rect("band", [40, 486, 880, 26], "$xlight"),
+            txt("bandt", [54, 490, 860, 20],
+                "噪声标尺（写进报告时必须一起给）：sb18 同配置 sd 2.6–7.5M；"
+                "sb1 sd 15–42M ⇒ sb18 上 <5M 的差异不能当结论", 10, "$primary", True)]
     return page(els, 3)
 
 
 def main():
-    os.makedirs(PAGES, exist_ok=True)
+    os.makedirs(os.path.join(DECK, "method1"), exist_ok=True)
     os.makedirs(FIG_DST, exist_ok=True)
-    # 把 EXPlace 流程图与数据路径图都放进 deck_mine/figures
     for name in ("fig_explace_flow.svg", "fig_explace_flow.png",
                  "fig_method1_dataflow.svg", "fig_method1_dataflow.png"):
         src = os.path.join(FIG_SRC, name)
@@ -219,10 +211,10 @@ def main():
 
     files = []
     for i, fn in enumerate((page1, page2, page3), start=1):
-        spec = fn()
-        name = f"method1/{i:02d}_" + {1: "dataflow", 2: "pseudocode", 3: "results"}[i] + ".page"
+        slug = {1: "dataflow", 2: "pseudocode", 3: "results"}[i]
+        name = f"method1/{i:02d}_{slug}.page"
         with open(os.path.join(DECK, name), "w", encoding="utf-8") as fh:
-            yaml.safe_dump(spec, fh, allow_unicode=True, sort_keys=False, width=200)
+            yaml.safe_dump(fn(), fh, allow_unicode=True, sort_keys=False, width=200)
         files.append(name)
 
     d = dict(THEME)

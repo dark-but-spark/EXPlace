@@ -20,7 +20,7 @@ FONT = "Microsoft YaHei"
 PAL = {"page": "#F4F9FD", "deep": "#1F4E79", "mid": "#2E75B6", "band": "#DEEBF7",
        "light": "#9DC3E6", "text": "#262626", "gray": "#595959", "white": "#FFFFFF",
        "red": "#C00000", "green": "#2E7D32"}
-W, H = 1420, 545
+W, H = 1420, 500
 S = []
 
 
@@ -102,37 +102,46 @@ def build():
           PAL["green"], 2.2, "6 3")
     text(ox - 22, y_last - 12, "4 个 w 回填", 10, PAL["green"], True, "end")
 
-    # ---------- 改动 ①：奖励口径 ----------
-    text(40, 216, "① 奖励口径：step → global", 14, PAL["green"], True)
-    rect(40, 226, 390, 52, "#F2F2F2", PAL["gray"], 1.2, 8)
-    text(56, 250, "EXPlace：每一步 r_t = −Σ wᵢ·cᵢ", 11.5, PAL["gray"])
-    text(56, 268, "（每放一个宏就给一次）", 9.5, PAL["gray"])
-    rect(456, 226, 432, 52, "#EAF4EC", PAL["green"], 1.8, 8, "6 4")
-    text(472, 250, "我们：只有 episode 结束给一次 r = −Σ wᵢ·c_total", 11.5, PAL["green"], True)
-    text(472, 268, "→ 奖励不再等于「当前掩码的加权和」；这是能和 PPA 求相关的前提", 9.5, PAL["text"])
-    arrow([(788, y0 + ph + 2), (788, 224)], PAL["green"], 1.8, "6 3")
+    # ---------- 改动 ①：step vs global 的时间轴对比 ----------
+    text(40, 200, "① 奖励口径：step vs global", 14, PAL["green"], True)
+
+    def lane(y, label, color, marks, note):
+        text(40, y + 6, label, 10.5, color, True)
+        S.append(f'<line x1="200" y1="{y}" x2="700" y2="{y}" stroke="{PAL["light"]}" '
+                 f'stroke-width="1.6"/>')
+        for i, (x, filled, lab) in enumerate(marks):
+            S.append(f'<line x1="{x}" y1="{y - 5}" x2="{x}" y2="{y + 5}" '
+                     f'stroke="{PAL["gray"]}" stroke-width="1"/>')
+            S.append(f'<circle cx="{x}" cy="{y}" r="5.5" fill="{color if filled else "#D9D9D9"}" '
+                     f'stroke="{color if filled else "#BFBFBF"}" stroke-width="1.2"/>')
+            text(x, y + 20, f"宏{i + 1}" if i < 4 else "宏N", 8.5, PAL["gray"], anchor="middle")
+            if lab:
+                text(x, y - 12, lab, 9, color, True, "middle")
+        text(716, y + 4, note, 10.5, color)
+
+    lane(232, "step（EXPlace）", PAL["mid"],
+         [(220, True, "r₁"), (320, True, "r₂"), (420, True, "r₃"), (520, True, "…"),
+          (620, True, "r_N")], "每步一个奖励 = 当前掩码加权和")
+    lane(300, "global（我们）", PAL["green"],
+         [(220, False, ""), (320, False, ""), (420, False, ""), (520, False, ""),
+          (620, True, "r = −Σc_total")], "整局只给一次，才能与 PPA 对齐")
 
     # ---------- 内层：episode / 多 episode ----------
-    rect(40, 300, 848, 66, PAL["white"], PAL["mid"], 1.6, 8)
-    text(56, 326, "episode 结束 → 重置环境 → 下一个 episode；多个 episode 攒满 buffer → PPO 更新",
+    rect(40, 340, 848, 62, PAL["white"], PAL["mid"], 1.6, 8)
+    text(56, 364, "episode 结束 → 重置环境 → 下一个 episode；多个 episode 攒满 buffer → PPO 更新",
          11.5, PAL["deep"], True)
-    text(56, 348, "（clip 0.2 · 蒙特卡洛折扣回报 · 无 GAE · 不进 entropy）", 10, PAL["gray"])
-    arrow([(120, 298), (120, y0 + ph + 2)], PAL["mid"], 1.6)
-    arrow([(700, y0 + ph + 2), (700, 298)], PAL["mid"], 1.6)
-    text(700, 356, "", 9)
+    text(56, 386, "（clip 0.2 · 蒙特卡洛折扣回报 · 无 GAE · 不进 entropy）", 10, PAL["gray"])
 
-    # ---------- 图例 ----------
-    yl = 400
+    # ---------- 图例 / 注脚 ----------
+    yl = 452
     S.append(f'<line x1="40" y1="{yl}" x2="96" y2="{yl}" stroke="{PAL["mid"]}" '
              f'stroke-width="2.4"/>')
     text(104, yl + 4, "EXPlace 原有", 10.5, PAL["gray"])
-    S.append(f'<line x1="220" y1="{yl}" x2="276" y2="{yl}" stroke="{PAL["green"]}" '
+    S.append(f'<line x1="230" y1="{yl}" x2="286" y2="{yl}" stroke="{PAL["green"]}" '
              f'stroke-width="2.4" stroke-dasharray="6 4"/>')
-    text(284, yl + 4, "我们新增 / 改动（只有两处）", 10.5, PAL["green"], True)
-
-    # ---------- 注脚 ----------
-    text(40, H - 18, "掩码仍按 EXPlace 做 per-mask 归一化；外层用的是未加权的原始掩码代价，"
-                     "避免与权重的循环论证。", 10, PAL["gray"])
+    text(294, yl + 4, "我们新增 / 改动（只有两处）", 10.5, PAL["green"], True)
+    text(560, yl + 4, "掩码仍按 EXPlace 做 per-mask 归一化；外层用未加权的原始掩码代价。",
+         10, PAL["gray"])
 
 
 def to_svg(path):
