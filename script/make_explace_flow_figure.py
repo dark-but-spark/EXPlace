@@ -30,7 +30,7 @@ PAL = {
     "light": "#9DC3E6", "text": "#262626", "gray": "#595959", "white": "#FFFFFF",
     "red": "#C00000", "green": "#2E7D32",
 }
-W, H = 1420, 800
+W, H = 1420, 640
 CELLS = 14          # 每张掩码示意用 14×14 画
 RAMP = ["#FFFFFF", "#EAF2FA", "#DEEBF7", "#C6DDF1", "#9DC3E6",
         "#6FA8D8", "#2E75B6", "#1F4E79"]   # 由浅到深
@@ -139,138 +139,93 @@ def tile(x, y, size, mat, highlight=None):
 
 # ---------------------------------------------------------------- 版面
 def build():
+    """精简版：流程（含 episode / 多 episode 两层循环）+ 五张掩码融合。"""
     SVG.clear()
     SVG.append('<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" '
                'markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
                f'<path d="M 0 0 L 10 5 L 0 10 z" fill="{PAL["mid"]}"/></marker></defs>')
 
-    # 标题
-    text(40, 52, "EXPlace 的运行流程：五个掩码，四个可学 + 一个固定", 26, PAL["deep"], True)
-    text(40, 76, "每个待放宏在 224×224 网格的每个候选位置上算五张掩码，加权成代价，"
-                 "再由策略网络采样位置。", 13, PAL["gray"])
+    text(40, 52, "EXPlace 的运行流程与掩码融合", 26, PAL["deep"], True)
+    text(40, 76, "一个 episode = 放完全部宏；多个 episode 才更新一次网络，权重再慢一层。",
+         12.5, PAL["gray"])
 
-    # ---------- 流程条 ----------
-    steps = [
-        ("① 输入", "DEF + Verilog", "宏尺寸、网表、dataflow 图、端口位置"),
-        ("② 预处理", "定宏顺序 + 网格化", "画布离散成 224×224，宏按序逐个放置"),
-        ("③ 算掩码", "5 张 grid×grid", "reg / hier / df / wire / port，每宏重算"),
-        ("④ 融合", "cost(x, y) = Σ wᵢ·mᵢ", "五个专家按权重相加成一张代价图"),
-        ("⑤ 采样位置", "CNN 双分支策略", "局部 1×1 conv ＋ 全局 ResNet18 + deconv"),
-        ("⑥ 放置并循环", "固定该宏，下一个", "放完所有宏 = 一个 episode"),
-    ]
-    bw, bh, gap, y0 = 200, 96, 24, 104
-    for i, (t1, t2, t3) in enumerate(steps):
+    # ---------- 流程 ----------
+    steps = [("① 输入", "DEF + Verilog"), ("② 网格化", "224×224 · 定宏序"),
+             ("③ 算掩码", "每宏 5 张"), ("④ 融合", "cost = Σ w·m"),
+             ("⑤ 采样", "CNN 策略（PPO）"), ("⑥ 放置", "固定该宏")]
+    bw, bh, gap, y0 = 200, 88, 24, 104
+    for i, (t1, t2) in enumerate(steps):
         x = 40 + i * (bw + gap)
         box(x, y0, bw, bh, PAL["white"], PAL["mid"], 1.8, 10)
         rect(x, y0, bw, 5, PAL["mid"], None, 0, 3)
-        text(x + 14, y0 + 30, t1, 14, PAL["deep"], True)
-        text(x + 14, y0 + 52, t2, 11.5, PAL["text"])
-        text(x + 14, y0 + 74, t3, 10, PAL["gray"])
+        text(x + 16, y0 + 34, t1, 14.5, PAL["deep"], True)
+        text(x + 16, y0 + 60, t2, 12, PAL["text"])
         if i < len(steps) - 1:
             line([(x + bw + 3, y0 + bh / 2), (x + bw + gap - 4, y0 + bh / 2)],
                  PAL["mid"], 2.0, arrow=True)
-    # 循环箭头：⑥ → ③
-    line([(40 + 5 * (bw + gap) + bw / 2, y0 + bh + 2),
-          (40 + 5 * (bw + gap) + bw / 2, y0 + bh + 16),
-          (40 + 2 * (bw + gap) + bw / 2, y0 + bh + 16),
-          (40 + 2 * (bw + gap) + bw / 2, y0 + bh + 3)],
-         PAL["light"], 1.8, arrow=True)
-    text(40 + 2 * (bw + gap) + bw / 2 + 10, y0 + bh + 14,
-         "对每个待放宏重复", 10, PAL["gray"])
 
-    # 评估虚线
-    y1 = y0 + bh + 34
-    box(40, y1, 1340, 44, PAL["band"], PAL["mid"], 1.2, 8, dash="6 4")
-    text(56, y1 + 28, "每 200 个 episode 触发一次物理评估：", 12, PAL["deep"], True)
-    text(268, y1 + 28, "DREAMPlace（布局，≈2–5 s）＋ OpenTimer（STA，≈2–4 s）"
-                       "→ GP-HPWL / WNS / TNS　—— 只用于外层权重标定，不进策略奖励",
-         12, PAL["text"])
+    # ---------- 两层循环 ----------
+    x6 = 40 + 5 * (bw + gap) + bw / 2      # ⑥ 中心 1260
+    x3 = 40 + 2 * (bw + gap) + bw / 2      # ③ 中心 588
+    x1 = 40 + bw / 2                        # ① 中心 140
+    ybot = y0 + bh
+    # 内层：下一个宏
+    line([(x6, ybot), (x6, ybot + 34)], PAL["light"], 1.8)
+    line([(x6, ybot + 18), (x3, ybot + 18)], PAL["mid"], 1.8, arrow=True)
+    line([(x3, ybot + 18), (x3, ybot + 2)], PAL["mid"], 1.8, arrow=True)
+    text(x6 + 12, ybot + 34, "同一 episode 内：下一个宏", 10.5, PAL["gray"])
+    # 外层：episode
+    line([(x6, ybot + 34), (x6, ybot + 56), (x1, ybot + 56), (x1, ybot + 2)],
+         PAL["mid"], 2.4, arrow=True)
+    text(x1 + 12, ybot + 52, "episode 结束 → 下一个 episode（多个 episode 攒满 buffer 才做一次 PPO 更新）",
+         10.5, PAL["deep"], True)
 
-    # ---------- 掩码行 ----------
-    y2 = y1 + 84
-    text(40, y2, "五张掩码的语义（示意；weight 取自 config 的 trade_off_coeff）",
-         16, PAL["deep"], True)
-    text(700, y2, "亮 = 该位置代价更低（更愿意放）；暗 = 代价更高",
-         11.5, PAL["gray"])
+    # ---------- 掩码 ----------
+    y2 = ybot + 84
+    text(40, y2, "五张掩码 → 一张 cost 图", 16, PAL["deep"], True)
+    text(320, y2, "示意；亮 = 代价更低（更愿意放）", 11, PAL["gray"])
     masks = [
-        ("reg", "规整性", mask_reg(), "0.45", "可学", PAL["mid"], False),
-        ("hier", "层次", mask_hier(), "0.20", "可学", PAL["mid"], False),
-        ("df", "数据流", mask_df(), "0.15", "可学", PAL["mid"], False),
-        ("wire", "线长", mask_wire(), "0.15", "可学", PAL["mid"], False),
-        ("port", "端口走廊", mask_port(), "0.05", "固定", PAL["red"], True),
+        ("reg", "规整性", mask_reg(), "0.45", False),
+        ("hier", "层次", mask_hier(), "0.20", False),
+        ("df", "数据流", mask_df(), "0.15", False),
+        ("wire", "线长", mask_wire(), "0.15", False),
+        ("port", "端口走廊", mask_port(), "0.05", True),
     ]
-    ty = y2 + 20
-    tsize = 132
-    xs = [40, 268, 496, 724, 952]
-    for (name, cn, mat, wgt, tag, col, fixed), x in zip(masks, xs):
+    ty = y2 + 18
+    tsize = 128
+    xs = [40, 266, 492, 718, 944]
+    for (name, cn, mat, wgt, fixed), x in zip(masks, xs):
         tile(x, ty, tsize, mat)
-        box(x, ty, tsize, tsize, "none", col if fixed else PAL["light"],
-            1.6 if fixed else 0, 3, dash="6 4" if fixed else None)
-        text(x, ty + tsize + 24, f"{name} · {cn}", 13.5, PAL["deep"], True)
-        text(x, ty + tsize + 43, f"weight = {wgt}", 12, col, True)
-        text(x, ty + tsize + 61, "固定，不参与学习" if fixed else "由外层学习器更新",
-             10, PAL["gray"])
+        if fixed:
+            box(x, ty, tsize, tsize, "none", PAL["red"], 1.8, 3, dash="6 4")
+        text(x, ty + tsize + 22, f"{name} · {cn}", 13, PAL["deep"], True)
+        text(x, ty + tsize + 40, f"w = {wgt}" + ("（固定）" if fixed else ""), 11.5,
+             PAL["red"] if fixed else PAL["mid"], True)
+        if not fixed:
+            cx = x + tsize + 18
+            text(cx, ty + tsize / 2 - 14, "×", 15, PAL["mid"], True)
+            text(cx + 12, ty + tsize / 2 + 4, wgt, 10.5, PAL["mid"])
 
-        # 掩码 → 融合
-        if name != "port":
-            cx = x + tsize + 22
-            text(cx, ty + tsize / 2 + 6, "×", 17, PAL["mid"], True)
-            text(cx + 14, ty + tsize / 2 + 6, wgt, 11.5, PAL["mid"], True)
-            text(cx + 4, ty + tsize / 2 + 30, "+", 17, PAL["gray"], True)
-
-    # 融合结果
     stacked = (0.45 * mask_reg() + 0.20 * mask_hier() + 0.15 * mask_df()
                + 0.15 * mask_wire() + 0.05 * mask_port())
-    stacked = stacked / stacked.max()
-    fx = 1180
-    text(fx - 46, ty + tsize / 2 - 8, "=", 22, PAL["deep"], True)
+    stacked /= stacked.max()
+    fx = 1172
+    text(fx - 34, ty + tsize / 2 + 6, "=", 20, PAL["deep"], True)
     tile(fx, ty, tsize, stacked)
-    box(fx, ty, tsize, tsize, "none", PAL["deep"], 2.0, 3)
-    text(fx, ty + tsize + 24, "cost 图", 13.5, PAL["deep"], True)
-    text(fx, ty + tsize + 43, "0.45·reg + 0.20·hier + 0.15·df", 10, PAL["gray"])
-    text(fx, ty + tsize + 57, "+ 0.15·wire + 0.05·port", 10, PAL["gray"])
-    text(fx + tsize / 2, ty + tsize + 78, "→ 策略在此图上采样位置", 10.5, PAL["mid"],
-         True, "middle")
+    text(fx, ty + tsize + 22, "cost 图", 13, PAL["deep"], True)
+    text(fx, ty + tsize + 40, "→ 策略在此图上采样", 10.5, PAL["mid"], True)
 
-    # ---------- 公式 + 权重表 ----------
-    y3 = ty + tsize + 108
-    box(40, y3, 600, 168, PAL["white"], PAL["mid"], 1.6, 10)
-    text(58, y3 + 30, "奖励怎么合成", 14.5, PAL["deep"], True)
-    text(58, y3 + 56, "cost(x, y) = Σ_mask  w_mask · m_mask(x, y)", 12.5, PAL["text"])
-    text(58, y3 + 80, "reward_t = − cost(x_t, y_t)", 12.5, PAL["text"])
-    text(58, y3 + 106, "global 粒度：只有 episode 结束时把 −cost 交给 PPO；", 11, PAL["gray"])
-    text(58, y3 + 124, "step 粒度：每个宏放完就给（原 EXPlace 的做法）。", 11, PAL["gray"])
-    text(58, y3 + 148, "代价用掩码原始单位，不被权重反乘（避免循环论证）。", 11, PAL["gray"])
+    # ---------- 两条节奏带 ----------
+    yb = ty + tsize + 66
+    box(40, yb, 1340, 40, PAL["band"], PAL["mid"], 1.2, 8)
+    text(56, yb + 25, "内层（快）：每条 transition 存 buffer；buffer 满 → PPO 更新"
+                      "（clip 0.2 · MC 回报 · 无 GAE）", 11.5, PAL["deep"], True)
+    box(40, yb + 50, 1340, 40, "#FFFFFF", PAL["red"], 1.2, 8, dash="6 4")
+    text(56, yb + 75, "外层（慢）：每 200 个 episode → DREAMPlace + OpenTimer 评估 → "
+                      "更新 4 个权重（port 固定 0.05）", 11.5, PAL["red"], True)
 
-    # 权重表
-    tx, tw = 664, 716
-    box(tx, y3, tw, 168, PAL["white"], PAL["mid"], 1.6, 10)
-    text(tx + 16, y3 + 28, "config 里的权重（trade_off_coeff，最后一项 port 固定）",
-         12.5, PAL["deep"], True)
-    cols = ["开局", "reg", "hier", "df", "wire", "port", "合计"]
-    rows = [["EXPlace 原文（reg-heavy）", ".45", ".20", ".15", ".15", ".05", "1.00"],
-            ["uniform（我们的科学对照）", ".2375", ".2375", ".2375", ".2375", ".05", "1.00"],
-            ["warm 起点 df=.50", ".10", ".20", ".50", ".15", ".05", "1.00"]]
-    cw = [208, 74, 74, 74, 74, 74, 66]
-    x = tx + 16
-    ry = y3 + 48
-    for c, w in zip(cols, cw):
-        text(x + 4, ry, c, 11, PAL["gray"], True)
-        x += w
-    for k, row in enumerate(rows):
-        ry += 30
-        x = tx + 16
-        for i, (cellv, w) in enumerate(zip(row, cw)):
-            hl = (i == 5)   # port 列高亮
-            text(x + 4, ry, cellv, 11.5, PAL["red"] if hl else PAL["text"],
-                 hl or i == 0)
-            x += w
-    text(tx + 16, y3 + 152, "port 恒为 0.05：可学预算 = 0.95，四个专家平分/竞争这 0.95。",
-         10.5, PAL["gray"])
-
-    # 底部注脚
-    text(40, H - 18, "掩码形态按 place_env.py 各 get_*_mask 的语义绘制（非真实实例数值）；"
-                     "grid = 224（config），图中为示意用 14×14。", 10, PAL["gray"])
+    text(40, H - 26, "掩码形态按 place_env.py 各 get_*_mask 的语义绘制（示意，非真实实例数值）。",
+         10, PAL["gray"])
 
 
 def to_svg(path):
