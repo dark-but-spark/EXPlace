@@ -27,7 +27,7 @@ C = {
     "pwr": "#C0504D", "perf": "#2E75B6", "area": "#4F8A5B",
     "graybg": "#F1F1F1",
 }
-W, H = 1440, 870
+W, H = 1040, 870
 
 
 def esc(s):
@@ -54,138 +54,101 @@ EDGES = []
 
 
 def edge(eid, pts, color=C["mid"], dash=None, sw=2.0, arrow=True, label=None,
-         lpos=None, lsize=11.5, lcolor=None, lbg=True):
+         lpos=None, lsize=11.5, lcolor=None, lbg=True, lanchor="start"):
     EDGES.append(dict(id=eid, pts=pts, color=color, dash=dash, sw=sw, arrow=arrow,
-                      label=label, lpos=lpos, lsize=lsize, lcolor=lcolor or color, lbg=lbg))
+                      label=label, lpos=lpos, lsize=lsize, lcolor=lcolor or color,
+                      lbg=lbg, lanchor=lanchor))
 
 
 # --------------------------------------------------------------- 版面
 def build():
-    """结构（按要求）：
-    PPA 一个大方框 → 三段 Power / Performance / Area → 每个维度一个小方块；
-    PPA 标题上注明 OpenROAD 产出要花的时间；
-    底部 DREAMPlace / OpenTimer 两个方框，箭头**竖直**指向它们能产出的那个数据
-    （目标方块放在各列最底部，箭头才可能正对，不会指歪），并标注 proxy 与单次耗时。
+    """结构：PPA 大方框 → 三个大框（Power / Performance / Area），每个大框圈住它自己的
+    若干评价维度小方块；PPA 标题注明 OpenROAD 产出耗时；底部两个 proxy 方框竖直向上
+    指向它们真正能产出的那一维（各自放在该列最下方，箭头才落得准）。
     """
     BOXES.clear()
     EDGES.clear()
 
-    FX, FY, FW, FH = 60, 140, 900, 510          # PPA 大方框
-    COLS = [("Power 功耗", C["pwr"], 85, 272),
-            ("Performance 性能", C["mid"], 373, 272),
-            ("Area 面积", C["area"], 661, 272)]
+    FX, FY, FW, FH = 40, 130, 960, 530
+    SEC = [("Power", "功耗", C["pwr"], 60),
+           ("Performance", "性能", C["mid"], 375),
+           ("Area", "面积", C["area"], 690)]
+    SW, SY, SH = 290, 265, 375
     ITEMS = {
-        "Power 功耗": ["动态功耗（开关 / 短路）", "静态漏电（亚阈值 / 栅 / 结）",
-                       "峰值功耗 · 平均功耗", "能效（每操作能量）", "电源完整性（IR drop）"],
-        "Performance 性能": ["最高工作频率 Fmax", "吞吐 · 带宽 · 延迟（CPI）",
-                             "PVT 工艺角裕量", "关键路径延迟",
-                             "时序余量（WNS / TNS）"],   # ← 目标放最底，箭头才对得准
-        "Area 面积": ["逻辑面积（标准单元）", "存储面积（SRAM / cache）",
-                      "IO · 模拟 · 电源管理面积", "die 面积 · 利用率",
-                      "布线资源 · 拥塞（HPWL）"],        # ← 目标放最底
+        "Power": ["动态功耗（开关 / 短路）", "静态漏电（亚阈值 / 栅 / 结）",
+                  "峰值功耗 · 平均功耗", "能效（每操作能量）", "电源完整性（IR drop）"],
+        "Performance": ["最高工作频率 Fmax", "吞吐 · 带宽 · 延迟（CPI）",
+                        "PVT 工艺角裕量", "关键路径延迟",
+                        "时序余量（WNS / TNS）"],      # 目标放最底 → 箭头正对
+        "Area": ["逻辑面积（标准单元）", "存储面积（SRAM / cache）",
+                 "IO · 模拟 · 电源管理面积", "die 面积 · 利用率",
+                 "布线资源 · 拥塞（HPWL）"],       # 目标放最底
     }
-    PROXY = {  # 列名 -> (proxy 标签, 高亮色)
-        "Performance 性能": ("proxy", C["mid"]),
-        "Area 面积": ("proxy", C["area"]),
-    }
+    PROXY = {"Performance": ("proxy", C["mid"]), "Area": ("proxy", C["area"])}
 
     frame = box("ppa", FX, FY, FW, FH, fill=C["bg"], stroke=C["ink"], sw=2.6, r=14)
     text(frame, 25, 44, "PPA", 27, C["ink"], "bold")
     text(frame, 90, 40, "芯片设计质量的三维目标", 13.5, C["text"])
-    text(frame, 25, 72, "OpenROAD 全流程产出（综合 · 布局 · CTS · 布线 · 签核）"
-                        "　≈ 20 min – 2 h / 次", 13, C["red"], "bold")
-    text(frame, 25, 94, "产出物：GDSII / DEF + 时序 / 功耗 / 面积报告"
-                        "（report_wns · report_power · report_design_area）", 11, C["gray"])
+    text(frame, 25, 72,
+         "OpenROAD 全流程产出（综合 · 布局 · CTS · 布线 · 签核）　≈ 20 min – 2 h / 次",
+         13, C["red"], "bold")
+    text(frame, 25, 94,
+         "产出物：GDSII / DEF + 时序 / 功耗 / 面积报告"
+         "（report_wns · report_power · report_design_area）", 11, C["gray"])
 
-    chip_y = [304, 370, 436, 502, 568]
-    centers = {}
-    for name, color, cx, cw in COLS:
-        centers[name] = cx + cw / 2
-        h = box(f"h_{name.split()[0]}", cx, 262, cw, 34, fill=color, stroke=color, r=8)
-        text(h, cw / 2, 23, name, 14, "#FFFFFF", "bold", "middle")
+    for name, cn, color, x in SEC:
+        # 大框：圈住这一段的全部维度
+        box(f"sec_{name}", x, SY, SW, SH, fill="#FFFFFF", stroke=color, sw=2.0, r=12)
+        head = box(f"h_{name}", x, SY, SW, 40, fill=color, stroke=color, r=12)
+        text(head, SW / 2, 26, f"{name}　{cn}", 14.5, "#FFFFFF", "bold", "middle")
+
         for i, it in enumerate(ITEMS[name]):
             last = (i == len(ITEMS[name]) - 1)
             tag = PROXY.get(name) if last else None
-            st = tag[1] if tag else C["light"]
-            sw = 2.2 if tag else 1.1
-            fill = "#FFFFFF" if not tag else C["band"]
-            b = box(f"c_{name.split()[0]}{i}", cx, chip_y[i], cw, 54,
-                    fill=fill, stroke=st, sw=sw, r=7)
-            text(b, 12, 33, it, 11.5, C["text"], "bold" if tag else "normal")
+            b = box(f"c_{name}{i}", x + 10, SY + 53 + i * 63, SW - 20, 52,
+                    fill=C["band"] if tag else "#FFFFFF",
+                    stroke=tag[1] if tag else C["light"], sw=2.2 if tag else 1.1, r=7)
+            text(b, 12, 32, it, 11.5, C["text"], "bold" if tag else "normal")
             if tag:
-                text(b, cw - 12, 33, tag[0], 10, tag[1], "bold", "end")
+                text(b, b["w"] - 12, 32, tag[0], 10, tag[1], "bold", "end")
 
-    # ===== 底部三个方框（两个 proxy + 一个"没有代理"的灰框）=====
+    # ---- 底部两个 proxy 方框（正对各自目标列的中线）----
     BY, BH = 700, 100
-    d = box("dreamp", 657, BY, 280, BH, fill=C["ink"], stroke=C["ink"], r=12)
-    text(d, 16, 30, "DREAMPlace", 17, "#FFFFFF", "bold")
-    text(d, 16, 52, "GPU 全局布局（可微目标）", 10.5, "#DCE9F5")
-    text(d, 16, 76, "一次 ≈ 2–5 s", 12, "#FFFFFF", "bold")
-    text(d, d["w"] - 16, 76, "秒级", 10, "#9DC3E6", "bold", "end")
-
-    o = box("opentimer", 369, BY, 280, BH, fill=C["mid"], stroke=C["mid"], r=12)
+    o = box("opentimer", 370, BY, 300, BH, fill=C["mid"], stroke=C["mid"], r=12)
     text(o, 16, 30, "OpenTimer  ·  STA", 17, "#FFFFFF", "bold")
-    text(o, 16, 52, "在布局 DEF 上直接算时序", 10.5, "#DCE9F5")
-    text(o, 16, 76, "一次 ≈ 2–4 s", 12, "#FFFFFF", "bold")
-    text(o, o["w"] - 16, 76, "秒级", 10, "#9DC3E6", "bold", "end")
+    text(o, 16, 54, "在布局 DEF 上直接算时序", 10.5, "#DCE9F5")
+    text(o, 16, 78, "一次 ≈ 2–4 s", 12.5, "#FFFFFF", "bold")
+    text(o, 300 - 16, 78, "秒级", 10, C["light"], "bold", "end")
 
-    n = box("nopower", 101, BY, 240, BH, fill=C["graybg"], stroke=C["gray"], sw=1.5,
-            dash="7 5", r=12)
-    text(n, 16, 32, "× 无快速代理", 14, C["gray"], "bold")
-    text(n, 16, 56, "Power 未建模", 11, C["text"])
-    text(n, 16, 78, "只能等 OpenROAD 全流程", 10, C["gray"])
+    d = box("dreamp", 685, BY, 300, BH, fill=C["ink"], stroke=C["ink"], r=12)
+    text(d, 16, 30, "DREAMPlace", 17, "#FFFFFF", "bold")
+    text(d, 16, 54, "GPU 全局布局（可微目标）", 10.5, "#DCE9F5")
+    text(d, 16, 78, "一次 ≈ 2–5 s", 12.5, "#FFFFFF", "bold")
+    text(d, 300 - 16, 78, "秒级", 10, C["light"], "bold", "end")
 
-    # ===== 竖直箭头：正对目标方块的下沿（y=622）=====
-    ybot = 622
-    edge("e_ot", [(509, BY), (509, ybot)], color=C["mid"], sw=2.6)
-    edge("e_dp", [(797, BY), (797, ybot)], color=C["green"] if "green" in C else C["area"],
-         sw=2.6)
-    edge("e_np", [(221, BY), (221, ybot)], color=C["gray"], dash="7 5", sw=1.6, arrow=False)
+    PB, PA = 520, 835            # Performance / Area 两条列的中线
+    ybot = SY + 53 + 4 * 63 + 52  # 最下方小方块的下沿
+    edge("e_ot", [(PB, BY), (PB, ybot)], color=C["mid"], sw=2.6)
+    edge("e_dp", [(PA, BY), (PA, ybot)], color=C["area"], sw=2.6)
+    edge("e_ot_l", [(PB, 661), (PB, 661)], color=C["mid"], sw=0, arrow=False,
+         label="proxy：WNS / TNS　≈ 2–4 s", lpos=(PB + 10, 684), lsize=11)
+    edge("e_dp_l", [(PA, 661), (PA, 661)], color=C["area"], sw=0, arrow=False,
+         label="proxy：GP-HPWL　≈ 2–5 s", lpos=(PA - 10, 684), lsize=11, lanchor="end")
 
-    # 箭头旁的时间 / proxy 标注（放在方框与 PPA 框之间那条 78px 的空带里）
-    edge("e_ot_l", [(509, 661), (509, 661)], color=C["mid"], sw=0, arrow=False,
-         label="proxy：WNS / TNS　（≈ 2–4 s）", lpos=(519, 666), lsize=11)
-    edge("e_dp_l", [(797, 661), (797, 661)], color=C["area"], sw=0, arrow=False,
-         label="proxy：GP-HPWL（线长）　（≈ 2–5 s）", lpos=(807, 666), lsize=11)
-    edge("e_np_l", [(221, 661), (221, 661)], color=C["gray"], sw=0, arrow=False,
-         label="× 无代理", lpos=(231, 666), lsize=11, lcolor=C["gray"])
+    # Power 列下方只留一行灰字（不再画方框）
+    note = box("pow_note", 60, BY, 290, BH, fill="none", stroke="none")
+    text(note, 145, 42, "× Power：无快速代理", 13, C["gray"], "bold", "middle")
+    text(note, 145, 68, "只能等 OpenROAD 全流程", 10.5, C["gray"], "normal", "middle")
 
-    # ===== 右侧说明 =====
-    RX, RY, RW, RH = 990, 140, 410, 510
-    r = box("why", RX, RY, RW, RH, fill="#FFFFFF", stroke=C["mid"], sw=1.6, r=12)
-    band = box("why_h", RX, RY, RW, 52, fill=C["band"], stroke=C["band"], r=12)
-    text(band, 20, 33, "为什么训练里只能用 proxy", 15, C["ink"], "bold")
-    lines = [
-        ("OpenROAD 全流程 ≈ 20 min – 2 h / 次", C["red"], True),
-        ("而训练每 200 轮就要一次反馈", C["text"], False),
-        ("", C["text"], False),
-        ("我们的快链（每 200 轮评估一次）：", C["ink"], True),
-        ("DREAMPlace ≈ 2–5 s ＋ OpenTimer ≈ 2–4 s", C["text"], False),
-        ("⇒ 一次评估 ≈ 5–10 s（约 1/100 的代价）", C["ink"], True),
-        ("", C["text"], False),
-        ("覆盖范围：", C["ink"], True),
-        ("●  Performance：WNS / TNS（已覆盖）", C["mid"], True),
-        ("●  Area：仅布线侧 HPWL（部分）", C["area"], True),
-        ("●  Power：未建模（无）", C["pwr"], True),
-        ("", C["text"], False),
-        ("所以本文的「PPA」= 时序 ＋ 线长；", C["gray"], False),
-        ("功耗、真实面积不在结论范围内。", C["gray"], False),
-    ]
-    y = 80
-    for s, color, bold in lines:
-        if s:
-            text(r, 22, y, s, 11.5, color, "bold" if bold else "normal")
-        y += 30
+    # ---- 标题 / 注脚 ----
+    tt = box("title", 40, 40, 960, 64, fill="none", stroke="none")
+    text(tt, 0, 30, "PPA：三个维度，以及训练里真正拿得到的那两个数", 25, C["ink"], "bold")
+    text(tt, 0, 56, "大方框 = PPA；三个大框各自圈住该维度的评价指标；"
+                    "底部两个代理方框竖直指向它们能产出的具体数据。", 12.5, C["gray"])
 
-    # ===== 标题 / 注脚 =====
-    tt = box("title", 60, 40, 1340, 64, fill="none", stroke="none")
-    text(tt, 0, 30, "PPA：三个维度，以及训练里真正拿得到的那两三个数", 26, C["ink"], "bold")
-    text(tt, 0, 56, "大方框 = PPA 的三段评价维度；底部两个方框 = 我们真正能跑的代理，"
-                    "箭头指向它们能产出的具体数据。", 12.5, C["gray"])
-
-    ft = box("foot", 60, 826, 1340, 30, fill="none", stroke="none")
-    text(ft, 0, 20, "耗时为 nangate45（superblue18 / superblue1）实测量级，随设计规模与工艺变化；"
-                    "Power 需 OpenROAD 全流程才能测。", 10.5, C["gray"])
+    ft = box("foot", 40, 826, 960, 30, fill="none", stroke="none")
+    text(ft, 0, 20, "耗时为 nangate45（superblue18 / superblue1）实测量级，"
+                    "随设计规模与工艺变化。", 10.5, C["gray"])
 
 
 # --------------------------------------------------------------- SVG
@@ -222,12 +185,14 @@ def to_svg(path):
             lx, ly = e["lpos"]
             wdt = sum(e["lsize"] * (1.0 if "\u4e00" <= ch <= "\u9fff" else 0.55)
                       for ch in e["label"])
-            out.append(f'<rect x="{lx - 5:.1f}" y="{ly - e["lsize"] - 1:.1f}" '
+            anchor = e.get("lanchor", "start")
+            rx = lx - wdt - 5 if anchor == "end" else lx - 5
+            out.append(f'<rect x="{rx:.1f}" y="{ly - e["lsize"] - 1:.1f}" '
                        f'width="{wdt + 10:.1f}" height="{e["lsize"] + 7:.1f}" '
                        f'rx="4" fill="{C["bg"]}" opacity="0.9"/>')
             out.append(f'<text x="{lx:.1f}" y="{ly + 4:.1f}" font-family="{FONT}" '
                        f'font-size="{e["lsize"]}" fill="{e["lcolor"]}" '
-                       f'font-weight="bold">{esc(e["label"])}</text>')
+                       f'text-anchor="{anchor}" font-weight="bold">{esc(e["label"])}</text>')
     out.append("</svg>")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(out))
