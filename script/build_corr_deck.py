@@ -374,8 +374,8 @@ def build_deck(arms):
         rect("limbg", [40, 396, 890, 30], "#FDF3F2"),
         rect("limbar", [40, 396, 5, 30], "$red"),
         txt("lim", [56, 402, 870, 22],
-            "数据局限：只有 reg-heavy 起点的 3 个 seed；df-heavy / uniform 的原始相关序列尚未归档"
-            "（本地 110 份原始 CSV 里 dfheavy 命中 0）；n=4 时 Spearman 只有 ±0.2 档", 10, "$red")],
+            "数据局限：本页是 reg-heavy 起点的 3 个 seed；df-heavy 只有 sb18 的长跑序列（ep15000），"
+            "其余电路与 uniform 的原始序列还没取回；n=4 时 Spearman 只有 ±0.2 档", 10, "$red")],
         2, "但短跑的相关性不可信：换个电路就翻号",
         "首次更新的相关系数；0 环在半径一半（向外正、向内负）",
         [f"<strong>电路属性</strong>：sb18 的 df 三个 seed 全为负（{df18}），"
