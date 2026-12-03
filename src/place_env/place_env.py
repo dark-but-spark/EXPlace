@@ -63,7 +63,7 @@ class PlaceEnv():
         self.id2index = env_params.get('id2index', {})
         self.macro_to_place_order = env_params.get('macro_to_place_order', None)
         # 宏放置顺序的实验开关（默认 maskplace = 历史行为，逐字节不变）
-        self._pr_cache = None          # 超图 PageRank 缓存（每电路算一次）
+        self._pr_cache = {}            # 超图 PageRank 缓存：key=(damping, teleport, pow)
         self._order_logged = False     # macro_order.csv 只写一次
         self.node_id_to_name = env_params.get('node_id_to_name', {})
         self.node_to_net_dict = env_params.get('node_to_net_dict', {})
@@ -468,22 +468,40 @@ class PlaceEnv():
                 inc[net] = members
         return inc
 
-    def _pagerank_hg(self):
+    def _pagerank_hg(self, damping=None, teleport=None, teleport_pow=None):
         """超图两步游走 PageRank：P = D_v^-1 H W D_e^-1 H^T，W = 1/(|e|-1)。
 
-        既不用 clique 展开也不用 star 展开：宏 -> net -> 宏 的两步随机游走，
-        net 不当节点；W 让大 net 的连接变弱（本仓库的宏间 net 都是 2-4 元，
-        实测 W 几乎无影响，但保留以免换到 net 更大的电路时失真）。
+        π = d·Pᵀπ + (1−d)·v
+          * `teleport="uniform"`（默认）⇒ 普通 PageRank，纯拓扑；
+          * `teleport="area"` ⇒ v ∝ area^p，重启优先跳到大宏。
+
+        实测（script/order_teleport_sweep.py）：默认 d=0.85 时无论 p 多大面积都进不去
+        （ρ(area)≈0）；把 d 降到 0.60、p=1.0 时三个电路都落在
+        ρ(area)=0.37/0.53/0.65、ρ(pr_hg)=0.40/0.10/0.38 的融合带里 ——
+        一条链同时携带"规模"和"拓扑"，于是 score 只需 1 个可学权重。
         """
-        if self._pr_cache is not None:
-            return self._pr_cache
+        if damping is None:
+            damping = getattr(self.args, 'macro_order_damping', 0.85)
+        damping = float(damping if damping is not None else 0.85) or 0.85
+        if teleport is None:
+            teleport = getattr(self.args, 'macro_order_teleport', 'uniform') or 'uniform'
+        if teleport_pow is None:
+            teleport_pow = getattr(self.args, 'macro_order_teleport_pow', 1.0)
+        teleport_pow = float(teleport_pow if teleport_pow is not None else 1.0) or 1.0
+        key = (round(damping, 4), str(teleport), round(teleport_pow, 4))
+        if self._pr_cache is None:
+            self._pr_cache = {}
+        if key in self._pr_cache:
+            return self._pr_cache[key]
+
         inc = self._incidence()
         macros = list(self.macro_pos.keys())
         idx = {m: i for i, m in enumerate(macros)}
         n = len(macros)
         if n == 0 or not inc:
-            self._pr_cache = {m: 0.0 for m in macros}
-            return self._pr_cache
+            out = {m: 0.0 for m in macros}
+            self._pr_cache[key] = out
+            return out
         # 稀疏累加：P[i, j] += w_e / (deg_i * |e|)，i->net->j
         rows, cols, vals = [], [], []
         for net, members in inc.items():
@@ -498,16 +516,31 @@ class PlaceEnv():
         rs = P.sum(axis=1)
         rs[rs == 0] = 1.0
         P = P / rs[:, None]
-        damping = float(getattr(self.args, 'macro_order_damping', 0.85) or 0.85)
-        v = np.full(n, 1.0 / n)
-        for _ in range(200):
-            nv = (1.0 - damping) / n + damping * (P.T @ v)
-            if np.abs(nv - v).sum() < 1e-12:
-                v = nv
+
+        # teleport 分布
+        if str(teleport).lower() == 'area':
+            w_t = np.array([
+                (float(self.macro_pos[m][2]) * float(self.macro_pos[m][3])) ** teleport_pow
+                for m in macros], dtype=np.float64)
+            w_t[~np.isfinite(w_t)] = 0.0
+            if w_t.sum() <= 0:
+                w_t = np.ones(n)
+            v = w_t / w_t.sum()
+        else:
+            v = np.full(n, 1.0 / n)
+
+        pr = np.full(n, 1.0 / n)
+        for _ in range(300):
+            nv = (1.0 - damping) * v + damping * (P.T @ pr)
+            s_nv = nv.sum()
+            nv = nv / s_nv if s_nv > 0 else np.full(n, 1.0 / n)
+            if np.abs(nv - pr).sum() < 1e-12:
+                pr = nv
                 break
-            v = nv
-        self._pr_cache = {m: float(v[idx[m]]) for m in macros}
-        return self._pr_cache
+            pr = nv
+        out = {m: float(pr[idx[m]]) for m in macros}
+        self._pr_cache[key] = out
+        return out
 
     @staticmethod
     def _pct_rank(values):
@@ -581,6 +614,13 @@ class PlaceEnv():
             order = sorted(base, key=lambda m: -len(self.node_to_net_dict.get(m, ())))
         elif mode == 'pagerank':
             pr = self._pagerank_hg()
+            order = sorted(base, key=lambda m: -pr.get(m, 0.0))
+        elif mode == 'ppr':
+            pr = self._pagerank_hg()
+            order = sorted(base, key=lambda m: -pr.get(m, 0.0))
+        elif mode == 'ppr6':
+            # 融合轴：d=0.60 + teleport ∝ area（见 _pagerank_hg 的 docstring）
+            pr = self._pagerank_hg(damping=0.60, teleport='area', teleport_pow=1.0)
             order = sorted(base, key=lambda m: -pr.get(m, 0.0))
         elif mode == 'score':
             sc = self._score_features()

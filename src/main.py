@@ -219,6 +219,8 @@ def process_args():
     config_dict.setdefault('macro_order_score', [0.5, 0.5])
     config_dict.setdefault('macro_order_net_cap', 50)
     config_dict.setdefault('macro_order_damping', 0.85)
+    config_dict.setdefault('macro_order_teleport', 'uniform')   # uniform | area
+    config_dict.setdefault('macro_order_teleport_pow', 1.0)
     config_dict.setdefault('macro_order_file', None)
 
     config_dict.setdefault('opentimer_isolated', False)
