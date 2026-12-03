@@ -619,8 +619,13 @@ class PlaceEnv():
             pr = self._pagerank_hg()
             order = sorted(base, key=lambda m: -pr.get(m, 0.0))
         elif mode == 'ppr6':
-            # 融合轴：d=0.60 + teleport ∝ area（见 _pagerank_hg 的 docstring）
-            pr = self._pagerank_hg(damping=0.60, teleport='area', teleport_pow=1.0)
+            # 融合轴：默认 d=0.60 + teleport ∝ area（见 _pagerank_hg 的 docstring）；
+            # 具体取值仍由 config 的 macro_order_damping / _teleport / _teleport_pow 决定，
+            # 缺省时回落到 0.60 / area。
+            _d = getattr(self.args, 'macro_order_damping', None)
+            _d = 0.60 if _d in (None, 0) else float(_d)
+            _tp = getattr(self.args, 'macro_order_teleport', None) or 'area'
+            pr = self._pagerank_hg(damping=_d, teleport=_tp)
             order = sorted(base, key=lambda m: -pr.get(m, 0.0))
         elif mode == 'score':
             sc = self._score_features()
