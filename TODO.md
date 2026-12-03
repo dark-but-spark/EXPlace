@@ -142,11 +142,13 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 
 ## P2: 新优化维度（权重空间已饱和，往这几处找增量）
 
-- [ ] **宏放置顺序 v2：重要性算法排序**（IDEA_LIBRARY §12.3，2026-12-03 升级）：
-      把 `macro_to_place_order` 半拉子注入钩子补活，`macro_order` config 开关：
-      `maskplace | size_desc | degree | pagerank`（PageRank = macro–net 超图投影，
-      net 度倒数加权）。A/B 必须 `reward_weight_mode=fixed` + 固定评估表，3 seed；
-      另设「重要性 + 簇跟随」第三臂拆解与 MaskPlace 聚类策略的交互。
+- [ ] **宏放置顺序 v2：重要性排序 + 合成 score（双轨验证）**（IDEA_LIBRARY §12.3/§12.4）：
+      定稿方案 `score = w_area·rank(area) + w_pr·rank(pagerank_hg) + 0.2·rank(feature3)`，
+      超图 PageRank（P = D_v⁻¹HWD_e⁻¹Hᵀ，W=1/(|e|−1)，|e|>50 丢弃），rank 归一化保跨电路可比。
+      执行按阶段：0. 共线性诊断（0 GPU，sb18+sb1 特征 Spearman 矩阵，ρ>0.9 砍）；
+      1. 单因子 5 臂 × 3 seed（`reward_weight_mode=fixed`）；2. 二维网格双电路同跑
+      （网格数据两用：内点最优→自适应轨道；w\* 跨电路聚类→通用公式 or 预测规则）；
+      3. 仅内点最优才开 `macro_order_adaptive`（双自适应永不同时开）。
 - [ ] **WNS 专家 mask（门禁先行）**（IDEA_LIBRARY §12.2）：
       ① 0 GPU 门禁：`script/wns_criticality_analysis.py`——统计现有 best run 的
       OpenTimer 关键路径 macro 对跨 seed/run 重合度，低则放弃；② 通过后实现
