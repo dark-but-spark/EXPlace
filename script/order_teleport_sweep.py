@@ -80,7 +80,7 @@ def sweep(bench, cap=50):
                 rp, _ = spearmanr(ppr, pr_hg)
                 top10 = float(np.sort(ppr)[-10:].sum())
                 rows[(d, p, k)] = (ra, rp, top10)
-                line += f"{ra:8.2f}"
+                line += (f"{ra:5.2f}/{rp:5.2f}  " if args.compact else f"{ra:8.2f}")
             print(line)
 
     print("rho_pr（必须 < 0.9）")
@@ -115,7 +115,14 @@ def main():
     ap.add_argument("--benchmarks", nargs="+",
                     default=["superblue18", "superblue1", "superblue4"])
     ap.add_argument("--net-size-cap", type=int, default=50)
+    ap.add_argument("--dampings", nargs="+", type=float, default=DAMPINGS)
+    ap.add_argument("--ps", nargs="+", type=float, default=PS)
+    ap.add_argument("--ks", nargs="+", type=float, default=KS)
+    ap.add_argument("--compact", action="store_true",
+                    help="只打印 (rho_area, rho_pr) 成对结果，便于跨电路对齐")
     args = ap.parse_args()
+    global DAMPINGS, PS, KS
+    DAMPINGS, PS, KS = args.dampings, args.ps, args.ks
     for bench in args.benchmarks:
         try:
             sweep(bench, args.net_size_cap)
