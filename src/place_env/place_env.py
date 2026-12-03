@@ -62,6 +62,9 @@ class PlaceEnv():
         self.dataflow_mat = env_params.get('dataflow_mat', None)
         self.id2index = env_params.get('id2index', {})
         self.macro_to_place_order = env_params.get('macro_to_place_order', None)
+        # 宏放置顺序的实验开关（默认 maskplace = 历史行为，逐字节不变）
+        self._pr_cache = None          # 超图 PageRank 缓存（每电路算一次）
+        self._order_logged = False     # macro_order.csv 只写一次
         self.node_id_to_name = env_params.get('node_id_to_name', {})
         self.node_to_net_dict = env_params.get('node_to_net_dict', {})
         self.net_info = env_params.get('net_info', {})
@@ -428,18 +431,18 @@ class PlaceEnv():
 
         return self.state.copy(), learning_reward, done, info
 
-    def set_place_order_maskplace(self):
-        # original order of maskplace (Lai et al., NeurIPS2021)
-        original_order = sorted(self.macro_to_place, key=lambda x: self.node_id_to_name.index(x))
-        # reshape order by macro clustering: when a macro from a cluster first appears,
-        # append the rest of that cluster (in original order) right after it
+    # ------------------------------------------------------------------ 排序
+    def _maskplace_base_order(self):
+        """MaskPlace (Lai et al., NeurIPS2021) 的 netlist 索引序。"""
+        return sorted(self.macro_to_place, key=lambda x: self.node_id_to_name.index(x))
+
+    def _follow_clusters(self, order):
+        """聚类跟随：某个 cluster 的首个宏出现后，把该簇其余宏按 in-order 紧随其后。"""
         if not self.macro_clusters:
-            self.macro_to_place = original_order
-            return
-        orig_index = {m: i for i, m in enumerate(original_order)}
-        new_order = []
-        added = set()
-        for m in original_order:
+            return list(order)
+        orig_index = {m: i for i, m in enumerate(order)}
+        new_order, added = [], set()
+        for m in order:
             if m in added:
                 continue
             new_order.append(m)
@@ -447,12 +450,170 @@ class PlaceEnv():
             for cluster in self.macro_clusters:
                 if m in cluster:
                     others = [x for x in cluster if x != m and x not in added]
-                    others.sort(key=lambda x: orig_index[x])
+                    others.sort(key=lambda x: orig_index.get(x, 10 ** 9))
                     for x in others:
                         new_order.append(x)
                         added.add(x)
                     break
-        self.macro_to_place = new_order
+        return new_order
+
+    def _incidence(self):
+        """宏–net 关联：net -> 该 net 上被放置的宏列表（丢弃过大的 net）。"""
+        macros = set(self.macro_pos.keys())
+        cap = int(getattr(self.args, 'macro_order_net_cap', 50) or 50)
+        inc = {}
+        for net, info in self.net_info.items():
+            members = [m for m in info.get('nodes', {}) if m in macros]
+            if 2 <= len(members) <= cap:
+                inc[net] = members
+        return inc
+
+    def _pagerank_hg(self):
+        """超图两步游走 PageRank：P = D_v^-1 H W D_e^-1 H^T，W = 1/(|e|-1)。
+
+        既不用 clique 展开也不用 star 展开：宏 -> net -> 宏 的两步随机游走，
+        net 不当节点；W 让大 net 的连接变弱（本仓库的宏间 net 都是 2-4 元，
+        实测 W 几乎无影响，但保留以免换到 net 更大的电路时失真）。
+        """
+        if self._pr_cache is not None:
+            return self._pr_cache
+        inc = self._incidence()
+        macros = list(self.macro_pos.keys())
+        idx = {m: i for i, m in enumerate(macros)}
+        n = len(macros)
+        if n == 0 or not inc:
+            self._pr_cache = {m: 0.0 for m in macros}
+            return self._pr_cache
+        # 稀疏累加：P[i, j] += w_e / (deg_i * |e|)，i->net->j
+        rows, cols, vals = [], [], []
+        for net, members in inc.items():
+            w = 1.0 / (len(members) - 1.0)
+            for a in members:
+                for b in members:
+                    if a != b:
+                        rows.append(idx[a]); cols.append(idx[b]); vals.append(w)
+        P = np.zeros((n, n), dtype=np.float64)
+        np.add.at(P, (np.array(rows), np.array(cols)), np.array(vals))
+        # 行归一化（宏 -> net 的均匀跳 + net -> 宏的均匀跳已含在 w 里）
+        rs = P.sum(axis=1)
+        rs[rs == 0] = 1.0
+        P = P / rs[:, None]
+        damping = float(getattr(self.args, 'macro_order_damping', 0.85) or 0.85)
+        v = np.full(n, 1.0 / n)
+        for _ in range(200):
+            nv = (1.0 - damping) / n + damping * (P.T @ v)
+            if np.abs(nv - v).sum() < 1e-12:
+                v = nv
+                break
+            v = nv
+        self._pr_cache = {m: float(v[idx[m]]) for m in macros}
+        return self._pr_cache
+
+    @staticmethod
+    def _pct_rank(values):
+        """电路内百分位秩（0..1），并列取平均秩。"""
+        items = sorted(values.items(), key=lambda kv: kv[1])
+        n = len(items)
+        out, i = {}, 0
+        while i < n:
+            j = i
+            while j + 1 < n and items[j + 1][1] == items[i][1]:
+                j += 1
+            r = (i + j) / 2.0 / max(n - 1, 1)
+            for k in range(i, j + 1):
+                out[items[k][0]] = r
+            i = j + 1
+        return out
+
+    def _score_features(self):
+        """score = w_area*rank(area) + (1-w_area)*rank(pagerank_hg)。"""
+        w = getattr(self.args, 'macro_order_score', None)
+        if isinstance(w, (list, tuple)):
+            w_area = float(w[0])
+        elif w is not None:
+            w_area = float(w)
+        else:
+            w_area = float(getattr(self.args, 'macro_order_w_area', 0.5))
+        area = {m: float(v[2]) * float(v[3]) for m, v in self.macro_pos.items()}
+        ra = self._pct_rank(area)
+        rp = self._pct_rank(self._pagerank_hg())
+        return {m: w_area * ra.get(m, 0.0) + (1.0 - w_area) * rp.get(m, 0.0) for m in area}
+
+    def _log_order(self):
+        """把本局顺序（及 score 用到的特征）落盘一次，便于事后核对。"""
+        if self._order_logged:
+            return
+        log_dir = getattr(self.args, 'log_dir', None)
+        if not log_dir:
+            return
+        try:
+            import csv, os
+            os.makedirs(log_dir, exist_ok=True)
+            path = os.path.join(log_dir, 'macro_order.csv')
+            area = {m: float(v[2]) * float(v[3]) for m, v in self.macro_pos.items()}
+            ra = self._pct_rank(area)
+            rp = self._pct_rank(self._pagerank_hg())
+            with open(path, 'w', newline='') as fh:
+                wr = csv.writer(fh)
+                wr.writerow(['rank', 'macro', 'area', 'pct_area', 'pagerank', 'pct_pagerank', 'mode'])
+                mode = getattr(self.args, 'macro_order', 'maskplace')
+                for i, m in enumerate(self.macro_to_place):
+                    wr.writerow([i, m, int(area.get(m, 0)), round(ra.get(m, 0.0), 4),
+                                 '%.6e' % self._pagerank_hg().get(m, 0.0),
+                                 round(rp.get(m, 0.0), 4), mode])
+            self._order_logged = True
+        except Exception as error:      # 记录失败不能影响训练
+            print(f'[macro_order] log skipped: {error}', file=sys.stderr)
+
+    def set_place_order_maskplace(self):
+        """按 args.macro_order 生成放置顺序（默认 maskplace = 历史行为）。
+
+        maskplace | size_desc | degree | pagerank | score | random | file
+        args.macro_order_cluster: 是否套聚类跟随（默认 True；maskplace 本来就含）
+        """
+        mode = str(getattr(self.args, 'macro_order', 'maskplace') or 'maskplace').lower()
+        base = self._maskplace_base_order()
+        if mode == 'maskplace':
+            order = self._follow_clusters(base)
+        elif mode == 'size_desc':
+            order = sorted(base, key=lambda m: -(float(self.macro_pos[m][2]) * float(self.macro_pos[m][3])))
+        elif mode == 'degree':
+            order = sorted(base, key=lambda m: -len(self.node_to_net_dict.get(m, ())))
+        elif mode == 'pagerank':
+            pr = self._pagerank_hg()
+            order = sorted(base, key=lambda m: -pr.get(m, 0.0))
+        elif mode == 'score':
+            sc = self._score_features()
+            order = sorted(base, key=lambda m: -sc.get(m, 0.0))
+        elif mode == 'random':
+            rng = np.random.RandomState(int(getattr(self.args, 'macro_order_seed', 0) or 0))
+            order = [base[i] for i in rng.permutation(len(base))]
+        elif mode == 'file':
+            order = self._order_from_file(base)
+        else:
+            raise ValueError(f'unknown macro_order: {mode!r}')
+        if mode != 'maskplace' and bool(getattr(self.args, 'macro_order_cluster', True)):
+            order = self._follow_clusters(order)
+        self.macro_to_place = list(order)
+        self._log_order()
+
+    def _order_from_file(self, base):
+        """从 args.macro_order_file（CSV: rank,macro）读顺序；缺失的宏按 base 顺序补在后面。"""
+        import csv
+        path = getattr(self.args, 'macro_order_file', None)
+        if not path or not os.path.exists(path):
+            return list(base)
+        want = []
+        with open(path, newline='') as fh:
+            for row in csv.DictReader(fh):
+                name = row.get('macro') or row.get('name')
+                if name:
+                    want.append(name)
+        keep = set(self.macro_pos.keys())
+        order = [m for m in want if m in keep]
+        seen = set(order)
+        order += [m for m in base if m not in seen]
+        return order
 
     def find_nearest_corner(self, corners, x, y):
         distances = np.linalg.norm(corners - np.array([x, y]), axis=1)

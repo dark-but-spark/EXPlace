@@ -212,6 +212,15 @@ def process_args():
             _trig['surrogate'] = {'coef': coef, 'intercept': intercept}
         config_dict['evaluation_trigger'] = _trig
 
+    # 宏放置顺序（默认 maskplace = 历史行为；见 research/DESIGNS/macro_order.md）
+    config_dict.setdefault('macro_order', 'maskplace')
+    config_dict.setdefault('macro_order_cluster', True)
+    config_dict.setdefault('macro_order_seed', 0)
+    config_dict.setdefault('macro_order_score', [0.5, 0.5])
+    config_dict.setdefault('macro_order_net_cap', 50)
+    config_dict.setdefault('macro_order_damping', 0.85)
+    config_dict.setdefault('macro_order_file', None)
+
     config_dict.setdefault('opentimer_isolated', False)
     config_dict.setdefault('opentimer_timeout_s', 300.0)
     if config_dict['opentimer_isolated']:
