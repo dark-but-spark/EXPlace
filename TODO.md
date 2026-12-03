@@ -140,11 +140,21 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] **blend_direction() 离线回放**（0 GPU，`SESSION_2026-11-27` §7）：`n/(n+k)` 收缩混合
       早期 corr 与先验；探针被否的根因是方向估计精度不足，这是唯一没被否掉的探针变体。
 
-## P2: 新优化维度（权重空间已饱和，往这两处找增量）
+## P2: 新优化维度（权重空间已饱和，往这几处找增量）
 
-- [ ] **宏放置顺序**（OrderPlace 启发）：四个 mask 的空间探完了，但「按什么顺序放宏」从未碰过
-      （现为固定聚类/面积序）。与方向/评估正交。轻量起步：按 dataflow 度中心排序做 A/B，
-      必须 `reward_weight_mode=fixed` 冻结外层防统计串扰。
+- [ ] **宏放置顺序 v2：重要性算法排序**（IDEA_LIBRARY §12.3，2026-12-03 升级）：
+      把 `macro_to_place_order` 半拉子注入钩子补活，`macro_order` config 开关：
+      `maskplace | size_desc | degree | pagerank`（PageRank = macro–net 超图投影，
+      net 度倒数加权）。A/B 必须 `reward_weight_mode=fixed` + 固定评估表，3 seed；
+      另设「重要性 + 簇跟随」第三臂拆解与 MaskPlace 聚类策略的交互。
+- [ ] **WNS 专家 mask（门禁先行）**（IDEA_LIBRARY §12.2）：
+      ① 0 GPU 门禁：`script/wns_criticality_analysis.py`——统计现有 best run 的
+      OpenTimer 关键路径 macro 对跨 seed/run 重合度，低则放弃；② 通过后实现
+      `get_wns_mask`（wire mask 的 criticality 加权版），进 `learnable_masks` 第 5 维，
+      同时外层 `ppa_wns_weight: 0` 防双重计入；surrogate 系数需按 7 维重拟合。
+- [ ] **开局预测 = 锚点库**（IDEA_LIBRARY §12.1）：不做在线预测（探针 2.0 已证伪），
+      做「电路特征 → 验证过的锚点」的选择规则；0 GPU 部分（电路特征表）可先行，
+      规则本身等 sb3/4/10 数据到位再定。
 - [ ] **扩 benchmark 到 sb3/sb4/sb10**：方向库和「电路特征 → alpha」需要 ≥5 个电路；
       也是 related work 同口径对比的刚需。每电路 frozen 2–3 格 × 3 seed 即可起步。
 
