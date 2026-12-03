@@ -59,6 +59,92 @@ def pagerank_from_transition(P, damping=0.85, iters=200, tol=1e-10):
     return pr
 
 
+def transition_matrix(H):
+    """宏 -> net -> 宏 两步游走的行随机矩阵 P = Dv^-1 H W De^-1 H^T。"""
+    nv, ne = H.shape
+    dv = np.asarray(H.sum(axis=1)).ravel()
+    de = np.asarray(H.sum(axis=0)).ravel()
+    W = sparse.diags(1.0 / np.maximum(de - 1.0, 1.0))
+    Dv_inv = sparse.diags(np.where(dv > 0, 1.0 / np.maximum(dv, 1e-12), 0.0))
+    De_inv = sparse.diags(1.0 / np.maximum(de, 1e-12))
+    P = (Dv_inv @ H @ W @ De_inv @ H.T).tocsr()
+    # 行归一化（悬空行留给调用方按均匀处理）
+    rs = np.asarray(P.sum(axis=1)).ravel()
+    rs[rs <= 0] = 1.0
+    P = sparse.diags(1.0 / rs) @ P
+    return P.tocsr()
+
+
+def personalized_pagerank(H, weights, damping=0.85, iters=300, tol=1e-12):
+    """Personalized PageRank：teleport 按给定权重（这里用面积百分位秩）。
+
+    π = d·Pᵀπ + (1−d)·v，v ∝ weights。含义：随机游走者重启时优先跳到大宏，
+    于是「面积」与「拓扑」在**同一条链内部**融合，不再需要一个可学的 w_area。
+    """
+    n = H.shape[0]
+    v = np.asarray(weights, dtype=float).ravel()
+    v = np.clip(v, 0, None)
+    if v.sum() <= 0:
+        v = np.full(n, 1.0)
+    v = v / v.sum()
+    P = transition_matrix(H)
+    pr = np.full(n, 1.0 / n)
+    for _ in range(iters):
+        new = damping * (P.T @ pr) + (1 - damping) * v
+        new = new / new.sum()
+        if np.abs(new - pr).sum() < tol:
+            pr = new
+            break
+        pr = new
+    return pr
+
+
+def port_absorption_time(H, absorbing, alpha=0.15):
+    """吸收链「到端口的期望步数」。
+
+    把与端口同 net 的宏设为吸收态，其余为瞬态。带折扣（每步以 alpha 概率
+    直接吸收，等价于几何分布的终止），保证 (I − (1−alpha)Q) 可逆：
+        t = (I − (1−α)·Q)^{-1} · 1
+    返回 rank 用的「越大越好」分数：1/(1+t)；吸收态自己 = 1。
+    """
+    n = H.shape[0]
+    absorbing = np.asarray(absorbing, dtype=bool)
+    score = np.zeros(n)
+    score[absorbing] = 1.0
+    trans = ~absorbing
+    if trans.sum() == 0 or absorbing.sum() == 0:
+        return score
+    P = transition_matrix(H).toarray()
+    Q = P[np.ix_(trans, trans)]
+    Qd = (1.0 - alpha) * Q
+    try:
+        t = np.linalg.solve(np.eye(Qd.shape[0]) - Qd, np.ones(Qd.shape[0]))
+    except np.linalg.LinAlgError:
+        t = np.linalg.lstsq(np.eye(Qd.shape[0]) - Qd, np.ones(Qd.shape[0]), rcond=None)[0]
+    score[trans] = 1.0 / (1.0 + np.clip(t, 0, None))
+    return score
+
+
+def dual_centrality(H, iters=300, tol=1e-12):
+    """node–edge 双中心性（超图原生）：宏分 u 与 net 分 v 交替迭代。
+
+    返回 (u, v)：u 是宏侧分数（拓扑轴），v 是每条 net 的重要性（可给 wire mask 加权）。
+    """
+    nv, ne = H.shape
+    u = np.full(nv, 1.0 / max(nv, 1))
+    v = np.full(ne, 1.0 / max(ne, 1))
+    for _ in range(iters):
+        vn = H.T @ u
+        vn = vn / max(np.linalg.norm(vn), 1e-12)
+        un = H @ v
+        un = un / max(np.linalg.norm(un), 1e-12)
+        if np.abs(un - u).sum() < tol and np.abs(vn - v).sum() < tol:
+            u, v = un, vn
+            break
+        u, v = un, vn
+    return u, v
+
+
 def hypergraph_pagerank(H, damping=0.85):
     """Two-step random walk macro -> net -> macro: P = Dv^-1 H W De^-1 H^T."""
     nv, ne = H.shape
@@ -194,6 +280,18 @@ def main():
 
         pr_hg = hypergraph_pagerank(H)
         pr_clique = clique_pagerank(H)
+
+        # ---- 三个新变体（IDEA_LIBRARY §12.5）----
+        area_rank = rankdata(area) / max(n - 1, 1)          # 0..1 百分位秩
+        ppr_area = personalized_pagerank(H, area_rank)        # teleport ∝ area
+        dual_u, dual_v = dual_centrality(H)                   # node–edge 双向打分
+        # 每条 net 的 net 侧分数 -> 宏侧取“所连 net 的最大重要性”
+        dual_net_max = np.zeros(n)
+        for j, (_, members) in enumerate(nets):
+            for m in members:
+                i = midx[m]
+                if dual_v[j] > dual_net_max[i]:
+                    dual_net_max[i] = dual_v[j]
         eig = eigenvector_centrality(A)
         core = kcore_numbers(A)
 
@@ -237,6 +335,10 @@ def main():
                 for m in members:
                     port_adj[midx[m]] += 1
 
+        # 端口吸收链：与端口同 net 的宏 = 吸收态
+        absorbing = port_adj > 0
+        port_time = port_absorption_time(H, absorbing)
+
         # cluster size
         csize = np.ones(n)
         for cluster in env["macro_clusters"]:
@@ -259,6 +361,11 @@ def main():
             "df_out": dfout,
             "port_adj": port_adj,
             "cluster_size": csize,
+            # ---- 新变体 ----
+            "ppr_area": ppr_area,
+            "port_time": port_time,
+            "dual_macro": dual_u,
+            "dual_netmax": dual_net_max,
         }
 
         names = list(feats)
@@ -284,6 +391,15 @@ def main():
                     any_red = True
         if not any_red:
             print("  (none)")
+
+        # ---- 新轴判定：与现有两维（area / pagerank_hg）比 ----
+        print("\nnew-variant check (|rho| vs area / pagerank_hg; 新轴要求 <0.8):")
+        for nm in ("ppr_area", "port_time", "dual_macro", "dual_netmax"):
+            r_area, _ = spearmanr(feats[nm], feats["area"])
+            r_pr, _ = spearmanr(feats[nm], feats["pagerank_hg"])
+            verdict = "新轴" if (abs(r_area) < 0.8 and abs(r_pr) < 0.8) else (
+                "拓扑替代" if abs(r_pr) >= 0.9 else "混合/冗余")
+            print(f"  {nm:>11s}: rho(area)={r_area:+.3f}  rho(pr_hg)={r_pr:+.3f}  -> {verdict}")
 
         # persisted per-macro table for later inspection / stage-1 arm design
         out = os.path.join(args.outdir, f"{bench}_features.csv")
