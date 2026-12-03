@@ -5,18 +5,18 @@
 
 ## 当前在跑（RUNNING）
 
-（空——`20261202_queue` 16/16 于 12-02 15:05 UTC 全部 SUCCESS，入账 R29/R30）
+（空——`20261203_queue` 11/11 于 12-03 00:51 UTC 全部 SUCCESS，入账 R31）
 
-## READY（2026-12-03 重排，依据 R30）
+## READY（2026-12-03 重排，依据 R31）
 
 | 优先级 | 实验 | 动机 | 规模 |
 |---|---|---|---|
-| P0 | **surtrig 补 seed**（s17/23/29） | 258.99M 是好结果但 sd 8.1M 靠 249.7M 单点撑起；补到 n=6 才能坐实「surrogate 触发器双赢」 | 3 run（sb18，~5.5h/run） |
-| P0 | **surtrig 的 sb1 版**（sb1 系数已拟合：R²=0.671） | sb1 上 trig 已 −8.75%；surrogate 若同样省评估则 sb1 收益更大（单次评估更贵） | 3 run（sb1，~9h/run） |
-| P1 | **组合配方**：openA05（df 路径 α=0.5）开场 + T=0.50 + surrogate 触发 | 三个独立验证过的最优成分合一 | 3 run（sb18） |
-| P1 | **surrogate top-k checkpoint 复评**：训练末用 surrogate 预测挑 top-3 再物评 | 离线分析：预测 top-3 必含真实 best，成本 2–3 次评估 | 改码 + 附在任意臂 |
-| P2 | H2 warm 补 seed（255.56M，n=1） | 优先级被 surtrig 249.72M 超过；有空卡再跑 | 2 run（sb18） |
+| P0 | **H2 + surrogate 触发**（冠军臂 × 数据效率工具）| combo 的失败教训：锚点必须保留 E10 方向。H2 起点=df+hier 方向、15 次评估 → surrogate 触发若把评估降到 ~8 次且不掉点，就是「最强 × 最省」 | 3 run（sb18）|
+| P0 | **openA05 补 seed 到 n=6**（260.77 ± 1.82，sd 最小）| 与 H2 只差 0.4M 但 sd 小一半，是最稳的臂；补 seed 定胜负 | 3 run（sb18）|
+| P1 | **surrogate top-k checkpoint 复评**：训练末用 surrogate 预测挑 top-3 再物评 | 离线分析：预测 top-3 必含真实 best，成本 2–3 次评估；与任何臂正交 | 改码 + 附在任意臂 |
+| P1 | **H2/trig/surtrig 的 sb3/sb4/sb10 版**（跨电路泛化）| 所有结论只建立在 sb18/sb1 上；组会图已支持多电路 | 每电路 3 run |
 | P2 | frozen 其余格点补 seed | 只有想画「可信地形图」时才需要；frozen 方差 ±11.6M | 每格 +2 seed |
+| ❌ | ~~组合配方（opening × surrogate 触发）~~ | **已证伪（R31）**：稀疏评估下锚点主导，opening 优势需要密集评估兑现，两目标冲突 | — |
 | **P0** | **T 反向退火（0.25 → 0.5）** | 检验"步长衰减"假说：若后期缩步长更好，这臂的 final 应优于 D2；若像 D2 一样差，则说明"承诺方向"比"缩小步长"更重要（见 MECHANISM_QA Q5） | 3 run（sb18，3500ep） |
 | **P0** | **ps 后期钉住（0.25 → 0.75）** | 检验"冻结目标"假说：后期把 w 钉在已定方向，应改善 final 而不动 best | 3 run（sb18，3500ep） |
 | **P1** | **uniform + eval=50 密集短测**（sb18/sb1/sb3 × 1 seed，`prior_strength=0`，800–1000ep） | 去掉先验偏向测"方向"本身；16–20 个观测才够算 Spearman（现有 reg-heavy 数据 n=4 只有 ±0.2 台阶）| 3 run（各 ≈40–60min），**占满 3 卡上限** |
