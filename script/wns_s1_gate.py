@@ -95,7 +95,10 @@ def main():
     # ---- 1) 关键路径涉及的 net ----
     crit_nets = []
     try:
-        crit_nets = list(timer.report_timing(args.topk))
+        _rt = timer.report_timing(args.topk)   # 每条路径一个 net-id 列表
+        crit_nets = []
+        for _p in _rt:
+            crit_nets.extend(list(_p) if isinstance(_p, (list, tuple)) else [_p])
         print(f"[s1] report_timing({args.topk}) -> {len(crit_nets)} nets, type={type(crit_nets[0]) if crit_nets else 'empty'}")
     except Exception as e:
         print(f"[s1] report_timing failed: {type(e).__name__}: {e}")
