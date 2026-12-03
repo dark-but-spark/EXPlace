@@ -58,7 +58,7 @@ def teleport(area, p, k):
     return w / s if s > 0 else np.full(len(w), 1.0 / len(w))
 
 
-def sweep(bench, cap=50, ps=None, ks=None, dampings=None):
+def sweep(bench, cap=50, ps=None, ks=None, dampings=None, compact=False):
     ps = PS if ps is None else ps
     ks = KS if ks is None else ks
     dampings = DAMPINGS if dampings is None else dampings
@@ -83,7 +83,7 @@ def sweep(bench, cap=50, ps=None, ks=None, dampings=None):
                 rp, _ = spearmanr(ppr, pr_hg)
                 top10 = float(np.sort(ppr)[-10:].sum())
                 rows[(d, p, k)] = (ra, rp, top10)
-                line += (f"{ra:5.2f}/{rp:5.2f}  " if args.compact else f"{ra:8.2f}")
+                line += (f"{ra:5.2f}/{rp:5.2f}  " if compact else f"{ra:8.2f}")
             print(line)
 
     print("rho_pr（必须 < 0.9）")
@@ -128,7 +128,7 @@ def main():
     for bench in args.benchmarks:
         try:
             sweep(bench, args.net_size_cap, ps=args.ps, ks=args.ks,
-                  dampings=args.dampings)
+                  dampings=args.dampings, compact=args.compact)
         except Exception as error:
             print(f"\n===== {bench}: FAILED {type(error).__name__}: {error}")
 
