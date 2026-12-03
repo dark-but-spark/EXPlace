@@ -344,7 +344,8 @@ def main():
         else:
             port_time = np.zeros(n)
             port_src = "absent"
-            ports = np.asarray(env.get("port_pos") or [], dtype=float)
+            _pp = env.get("port_pos")
+            ports = np.asarray(_pp, dtype=float) if _pp is not None else np.empty((0, 2))
             if ports.size:
                 if ports.ndim == 1:
                     ports = ports.reshape(-1, 2)
