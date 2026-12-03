@@ -75,7 +75,7 @@ def sweep(bench, cap=50, ps=None, ks=None, dampings=None, compact=False):
     rows = {}
     for d in dampings:
         for p in ps:
-            line = f" d={d:.2f} p={p:<3.0f}"
+            line = f" d={d:.2f} p={p:<4.1f}"
             for k in ks:
                 v = teleport(area, p, k)
                 ppr = personalized_pagerank(H, v, damping=d)
@@ -90,7 +90,7 @@ def sweep(bench, cap=50, ps=None, ks=None, dampings=None, compact=False):
     print("   p\\k " + "".join(f"{('all' if k >= 1 else f'{k:.0%}'):>8s}" for k in ks))
     for d in dampings:
         for p in ps:
-            line = f" d={d:.2f} p={p:<3.0f}"
+            line = f" d={d:.2f} p={p:<4.1f}"
             for k in ks:
                 line += f"{rows[(d, p, k)][1]:8.2f}"
             print(line)
