@@ -58,7 +58,10 @@ def teleport(area, p, k):
     return w / s if s > 0 else np.full(len(w), 1.0 / len(w))
 
 
-def sweep(bench, cap=50):
+def sweep(bench, cap=50, ps=None, ks=None, dampings=None):
+    ps = PS if ps is None else ps
+    ks = KS if ks is None else ks
+    dampings = DAMPINGS if dampings is None else dampings
     env = load_env_params(bench)
     macros, midx, nets, H = build_incidence(env, cap)
     mp = env.get("macro_pos") or env.get("macro_pos_prototype") or {}
@@ -68,12 +71,12 @@ def sweep(bench, cap=50):
 
     print(f"\n===== {bench}: {len(macros)} macros / {len(nets)} nets =====")
     print("rho_area（想要 0.4–0.6）")
-    print("   p\\k " + "".join(f"{('all' if k >= 1 else f'{k:.0%}'):>8s}" for k in KS))
+    print("   p\\k " + "".join(f"{('all' if k >= 1 else f'{k:.0%}'):>8s}" for k in ks))
     rows = {}
-    for d in DAMPINGS:
-        for p in PS:
+    for d in dampings:
+        for p in ps:
             line = f" d={d:.2f} p={p:<3.0f}"
-            for k in KS:
+            for k in ks:
                 v = teleport(area, p, k)
                 ppr = personalized_pagerank(H, v, damping=d)
                 ra, _ = spearmanr(ppr, area)
@@ -84,11 +87,11 @@ def sweep(bench, cap=50):
             print(line)
 
     print("rho_pr（必须 < 0.9）")
-    print("   p\\k " + "".join(f"{('all' if k >= 1 else f'{k:.0%}'):>8s}" for k in KS))
-    for d in DAMPINGS:
-        for p in PS:
+    print("   p\\k " + "".join(f"{('all' if k >= 1 else f'{k:.0%}'):>8s}" for k in ks))
+    for d in dampings:
+        for p in ps:
             line = f" d={d:.2f} p={p:<3.0f}"
-            for k in KS:
+            for k in ks:
                 line += f"{rows[(d, p, k)][1]:8.2f}"
             print(line)
 
@@ -101,8 +104,9 @@ def sweep(bench, cap=50):
         print(f"  -> 带内组合：d={key[0]:.2f} p={key[1]:.0f} k={key[2]:.2f} "
               f"(rho_area={ra:.2f}, rho_pr={rp:.2f}, top10={t10:.2f})  ⇒ 可压成一维")
     else:
-        far = rows[(0.85, 1.0, 1.0)]
-        sharp = max((rows[(0.85, p, k)] for p in PS for k in KS),
+        d0 = 0.85 if (0.85, 1.0, 1.0) in rows else sorted(rows)[0][0]
+        far = rows[(d0, ps[0], ks[0])]
+        sharp = max((rows[(d0, p, k)] for p in ps for k in ks),
                     key=lambda v: v[0])
         print(f"  -> 无带内组合：线性 p=1 k=all 时 rho_area={far[0]:.2f}；"
               f"最尖时 rho_area={sharp[0]:.2f} (rho_pr={sharp[1]:.2f})"
@@ -121,11 +125,10 @@ def main():
     ap.add_argument("--compact", action="store_true",
                     help="只打印 (rho_area, rho_pr) 成对结果，便于跨电路对齐")
     args = ap.parse_args()
-    global DAMPINGS, PS, KS
-    DAMPINGS, PS, KS = args.dampings, args.ps, args.ks
     for bench in args.benchmarks:
         try:
-            sweep(bench, args.net_size_cap)
+            sweep(bench, args.net_size_cap, ps=args.ps, ks=args.ks,
+                  dampings=args.dampings)
         except Exception as error:
             print(f"\n===== {bench}: FAILED {type(error).__name__}: {error}")
 
