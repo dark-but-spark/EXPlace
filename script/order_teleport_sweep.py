@@ -95,22 +95,23 @@ def sweep(bench, cap=50, ps=None, ks=None, dampings=None, compact=False):
                 line += f"{rows[(d, p, k)][1]:8.2f}"
             print(line)
 
-    # 结论判定（只在 d=0.85 上判，d=0.5 作为"teleport 主导"的对照）
-    band = [(key, v) for key, v in rows.items()
-            if key[0] == 0.85 and 0.40 <= v[0] <= 0.60 and v[1] < 0.90]
+    # 结论判定：扫**全部** damping（第一版只看 0.85，错过了 d=0.6 的融合区）
+    # 融合带：rho_area 落在 0.30–0.70（既非"没进去"也非"退化成面积"）且 rho_pr < 0.60
+    band = {key: v for key, v in rows.items()
+            if 0.30 <= v[0] <= 0.70 and v[1] < 0.60}
     if band:
-        best = max(band, key=lambda kv: kv[1][1])   # 带宽内取 rho_pr 最大的（拓扑保留最多）
+        best = max(band.items(), key=lambda kv: kv[1][0] + (0.6 - kv[1][1]))
         key, (ra, rp, t10) = best
-        print(f"  -> 带内组合：d={key[0]:.2f} p={key[1]:.0f} k={key[2]:.2f} "
-              f"(rho_area={ra:.2f}, rho_pr={rp:.2f}, top10={t10:.2f})  ⇒ 可压成一维")
+        print(f"  -> 融合区：d={key[0]:.2f} p={key[1]:.1f} k={key[2]:.2f} "
+              f"(rho_area={ra:.2f}, rho_pr={rp:.2f}, top10={t10:.2f})")
+        print(f"     共 {len(band)} 个组合落在带内 ⇒ 面积与拓扑可被一条链同时携带"
+              f"（score 可压成 1 维）")
     else:
-        d0 = 0.85 if (0.85, 1.0, 1.0) in rows else sorted(rows)[0][0]
+        d0 = 0.85 if (0.85, ps[0], ks[0]) in rows else sorted(rows)[0][0]
         far = rows[(d0, ps[0], ks[0])]
-        sharp = max((rows[(d0, p, k)] for p in ps for k in ks),
-                    key=lambda v: v[0])
-        print(f"  -> 无带内组合：线性 p=1 k=all 时 rho_area={far[0]:.2f}；"
-              f"最尖时 rho_area={sharp[0]:.2f} (rho_pr={sharp[1]:.2f})"
-              f" ⇒ 面积融不进链，保持二维")
+        sharp = max((rows[(d0, p, k)] for p in ps for k in ks), key=lambda v: v[0])
+        print(f"  -> 无带内组合：d={d0} p={ps[0]} 时 rho_area={far[0]:.2f}；"
+              f"最尖时 rho_area={sharp[0]:.2f} (rho_pr={sharp[1]:.2f}) ⇒ 保持二维")
     return rows
 
 
