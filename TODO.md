@@ -150,8 +150,11 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
       （maskplace 默认逐字节一致 / size_desc / degree / pagerank / score / random / file），
       `_pagerank_hg` 超图两步游走（P = D_v⁻¹HWD_e⁻¹Hᵀ，W=1/(|e|−1)），cluster 跟随独立开关，
       `macro_order.csv` 审计落盘。
-      **阶段 1 在跑**：`config/order_sb4_*.yaml` 5 臂（w000/w050/w100/maskplace/random）× sb4，
-      `reward_weight_mode=fixed`；中期 ep≤1400 见 LEDGER R32（w000 −13M vs 对照，仅 n=1 不结论）。
+      **阶段 1 在跑**：`config/order_sb4_*.yaml` 5 臂（w000/w050/w100/maskplace/random）× sb4 +
+      ppr6（personalized pagerank，teleport ∝ area，d=0.60，3 seed 并行），
+      `reward_weight_mode=fixed`；中期 ep≤1400 见 LEDGER R32。
+      **⚠️ 标签更正**：`macro_order_score=[w_area, w_pr]`，w000=纯 pagerank、w100=纯 area；
+      更正后中期信号：纯 pagerank −21.8M vs 对照、纯 area 有害（仅 n=1 不结论）。
       跑完后：补 seed 到 n=3；仅网格出现内点最优才开 `macro_order_adaptive`（双自适应永不同时开）。
 - [x] ~~**WNS 专家 mask（动态版，门禁先行）**~~ —— **❌ 已关闭：S1 门禁否决（LEDGER R32）**。
       用归档布局复跑 OpenTimer（0 GPU，5 电路）：最差 20 条时序路径经过的 net 中
