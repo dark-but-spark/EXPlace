@@ -149,11 +149,13 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
       1. 单因子 5 臂 × 3 seed（`reward_weight_mode=fixed`）；2. 二维网格双电路同跑
       （网格数据两用：内点最优→自适应轨道；w\* 跨电路聚类→通用公式 or 预测规则）；
       3. 仅内点最优才开 `macro_order_adaptive`（双自适应永不同时开）。
-- [ ] **WNS 专家 mask（门禁先行）**（IDEA_LIBRARY §12.2）：
-      ① 0 GPU 门禁：`script/wns_criticality_analysis.py`——统计现有 best run 的
-      OpenTimer 关键路径 macro 对跨 seed/run 重合度，低则放弃；② 通过后实现
-      `get_wns_mask`（wire mask 的 criticality 加权版），进 `learnable_masks` 第 5 维，
-      同时外层 `ppa_wns_weight: 0` 防双重计入；surrogate 系数需按 7 维重拟合。
+- [ ] **WNS 专家 mask（动态版，门禁先行）**（IDEA_LIBRARY §12.2/§12.6）：
+      ① 0 GPU 门禁：用归档 run 的 `best_gp_hpwl_macro_pos.pt` 离线跑 OpenTimer
+      `dump_slack`（绑定已确认存在），统计最差 slack net 集合跨 seed 重合度；
+      ② 通过后实现 `get_wns_mask` = wire mask 限定关键 net + slack 加权（逐 step 动态几何），
+      每次物理评估时刷新关键性（EMA + 历史并集）；
+      进 `learnable_masks` 第 5 维，外层 `ppa_wns_weight: 0` 防双重计入；
+      surrogate 系数需按 7 维重拟合。
 - [ ] **开局预测 = 锚点库**（IDEA_LIBRARY §12.1）：不做在线预测（探针 2.0 已证伪），
       做「电路特征 → 验证过的锚点」的选择规则；0 GPU 部分（电路特征表）可先行，
       规则本身等 sb3/4/10 数据到位再定。
