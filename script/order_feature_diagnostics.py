@@ -335,9 +335,25 @@ def main():
                 for m in members:
                     port_adj[midx[m]] += 1
 
-        # 端口吸收链：与端口同 net 的宏 = 吸收态
+        # 端口相关：优先用吸收链（需要 port_to_net_dict 有内容）；
+        # 若该电路没有 port↔net 映射（sb18/sb1/sb4 实测为空），退化到几何端口距离。
         absorbing = port_adj > 0
-        port_time = port_absorption_time(H, absorbing)
+        if absorbing.any():
+            port_time = port_absorption_time(H, absorbing)
+            port_src = "absorption"
+        else:
+            port_time = np.zeros(n)
+            port_src = "absent"
+            ports = np.asarray(env.get("port_pos") or [], dtype=float)
+            if ports.size:
+                if ports.ndim == 1:
+                    ports = ports.reshape(-1, 2)
+                cx = np.array([macro_pos[m][0] + macro_pos[m][2] / 2.0 for m in macros], float)
+                cy = np.array([macro_pos[m][1] + macro_pos[m][3] / 2.0 for m in macros], float)
+                d = np.sqrt((cx[:, None] - ports[None, :, 0]) ** 2 +
+                            (cy[:, None] - ports[None, :, 1]) ** 2).min(axis=1)
+                port_time = 1.0 / (1.0 + d)      # 越大 = 离端口越近
+                port_src = "geometry"
 
         # cluster size
         csize = np.ones(n)
@@ -393,7 +409,9 @@ def main():
             print("  (none)")
 
         # ---- 新轴判定：与现有两维（area / pagerank_hg）比 ----
-        print("\nnew-variant check (|rho| vs area / pagerank_hg; 新轴要求 <0.8):")
+        print(f"\nport_time source: {port_src}"
+              f"  (absorbers={int(absorbing.sum())}/{n})")
+        print("new-variant check (|rho| vs area / pagerank_hg; 新轴要求 <0.8):")
         for nm in ("ppr_area", "port_time", "dual_macro", "dual_netmax"):
             r_area, _ = spearmanr(feats[nm], feats["area"])
             r_pr, _ = spearmanr(feats[nm], feats["pagerank_hg"])
