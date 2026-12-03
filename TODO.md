@@ -143,19 +143,22 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 ## P2: 新优化维度（权重空间已饱和，往这几处找增量）
 
 - [ ] **宏放置顺序 v2：重要性排序 + 合成 score（双轨验证）**（IDEA_LIBRARY §12.3/§12.4）：
-      定稿方案 `score = w_area·rank(area) + w_pr·rank(pagerank_hg) + 0.2·rank(feature3)`，
-      超图 PageRank（P = D_v⁻¹HWD_e⁻¹Hᵀ，W=1/(|e|−1)，|e|>50 丢弃），rank 归一化保跨电路可比。
-      执行按阶段：0. 共线性诊断（0 GPU，sb18+sb1 特征 Spearman 矩阵，ρ>0.9 砍）；
-      1. 单因子 5 臂 × 3 seed（`reward_weight_mode=fixed`）；2. 二维网格双电路同跑
-      （网格数据两用：内点最优→自适应轨道；w\* 跨电路聚类→通用公式 or 预测规则）；
-      3. 仅内点最优才开 `macro_order_adaptive`（双自适应永不同时开）。
-- [ ] **WNS 专家 mask（动态版，门禁先行）**（IDEA_LIBRARY §12.2/§12.6）：
-      ① 0 GPU 门禁：用归档 run 的 `best_gp_hpwl_macro_pos.pt` 离线跑 OpenTimer
-      `dump_slack`（绑定已确认存在），统计最差 slack net 集合跨 seed 重合度；
-      ② 通过后实现 `get_wns_mask` = wire mask 限定关键 net + slack 加权（逐 step 动态几何），
-      每次物理评估时刷新关键性（EMA + 历史并集）；
-      进 `learnable_masks` 第 5 维，外层 `ppa_wns_weight: 0` 防双重计入；
-      surrogate 系数需按 7 维重拟合。
+      **阶段 0 已完成**（`script/order_feature_diagnostics.py`，0 GPU）：sb18 只有 57 宏/61 宏间 net，
+      拓扑全家塌缩一维（degree↔pr_hg ρ=0.984/0.931），area 与拓扑负相关 −0.5~−0.6（两条独立轴）⇒
+      score 定为两维 `w_area·rank(area) + w_pr·rank(pagerank_hg)`。
+      **钩子已实现**（commit 26f3de7）：`place_env.py` macro_order dispatch
+      （maskplace 默认逐字节一致 / size_desc / degree / pagerank / score / random / file），
+      `_pagerank_hg` 超图两步游走（P = D_v⁻¹HWD_e⁻¹Hᵀ，W=1/(|e|−1)），cluster 跟随独立开关，
+      `macro_order.csv` 审计落盘。
+      **阶段 1 在跑**：`config/order_sb4_*.yaml` 5 臂（w000/w050/w100/maskplace/random）× sb4，
+      `reward_weight_mode=fixed`；中期 ep≤1400 见 LEDGER R32（w000 −13M vs 对照，仅 n=1 不结论）。
+      跑完后：补 seed 到 n=3；仅网格出现内点最优才开 `macro_order_adaptive`（双自适应永不同时开）。
+- [x] ~~**WNS 专家 mask（动态版，门禁先行）**~~ —— **❌ 已关闭：S1 门禁否决（LEDGER R32）**。
+      用归档布局复跑 OpenTimer（0 GPU，5 电路）：最差 20 条时序路径经过的 net 中
+      **宏间 net 只占 0–2.1%**（sb18 0.81%、sb4 1.81%、sb1 0%、sb3 1.74%、sb10 2.07%），
+      触及宏覆盖率 ≤9.8%。最差路径几乎全在 std cell 组合逻辑，宏只是端点 ⇒
+      任何宏级几何 mask 都无法实质影响 WNS，§12.2/§12.6/§12.7 整条线关闭。
+      时序杠杆在 DREAMPlace/std cell 阶段，不在 RL 宏放置。
 - [ ] **开局预测 = 锚点库**（IDEA_LIBRARY §12.1）：不做在线预测（探针 2.0 已证伪），
       做「电路特征 → 验证过的锚点」的选择规则；0 GPU 部分（电路特征表）可先行，
       规则本身等 sb3/4/10 数据到位再定。
