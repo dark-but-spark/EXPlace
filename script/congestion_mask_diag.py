@@ -194,7 +194,7 @@ def part_b(args):
         recursive=True)
     rows = []
     for path in sorted(layouts):
-        run_dir = os.path.dirname(path)
+        run_dir = os.path.dirname(os.path.dirname(path))  # placement/ -> run dir
         csv_path = os.path.join(run_dir, 'physical_evaluations.csv')
         if not os.path.exists(csv_path):
             continue
