@@ -300,8 +300,11 @@ class PPOAgent():
                                   - action_log_prob).abs().mean().item()
                             cf = ((ratio - 1.0).abs() > self.args.clip_param).float().mean().item()
                             adv = advantage.squeeze().float()
-                            ev = 1.0 - (adv.var(unbiased=False)
-                                        / (batch_target_v.float().var(unbiased=False) + 1e-12))
+                            # critic 解释方差用「目标 − 预测」的残差算，与策略用的是哪个 advantage 无关。
+                            # GAE 路径下 advantage 已被归一化，拿它算 EV 会得到无意义的大负数。
+                            resid = (critic_loss_target - critic_loss_output).detach().squeeze().float()
+                            ev = 1.0 - (resid.var(unbiased=False)
+                                        / (critic_loss_target.float().var(unbiased=False) + 1e-12))
                             extra_stats["entropy"].append(ent)
                             extra_stats["kl"].append(kl)
                             extra_stats["clip_frac"].append(cf)
