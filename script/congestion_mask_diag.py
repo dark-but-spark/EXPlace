@@ -189,7 +189,8 @@ def best_gp_hpwl(csv_path):
 
 def part_b(args):
     layouts = glob.glob(os.path.join(
-        args.arch_root, '2026*', '**', args.benchmark, '*', 'best_gp_hpwl_macro_pos.pt'),
+        args.arch_root, '2026*', '**', args.benchmark, '*', 'placement',
+        'best_gp_hpwl_macro_pos.pt'),
         recursive=True)
     rows = []
     for path in sorted(layouts):
