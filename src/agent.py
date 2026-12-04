@@ -187,6 +187,39 @@ class PPOAgent():
             target_v_all = th.tensor(np.array([t for t in target_list]), dtype=th.float32).view(-1, 1)
             if stage_batch:
                 target_v_all = target_v_all.to(self.args.device)
+
+            # ---- 可选：GAE（research/DESIGN_credit_assignment.md §3）----
+            # gae_lambda 为 None（默认）时完全走上面的 MC 路径，逐字节不变。
+            # 打开后：gamma 仍取 resolve_return_gamma（global 粒度下 = global_reward_gamma，
+            # 通常 1.0，即"目标不变"），lambda 控制信用视野（衰减因子 gamma*lambda）。
+            gae_advantage = None
+            gae_lambda = getattr(self.args, "gae_lambda", None)
+            if gae_lambda is not None:
+                gae_lambda = float(gae_lambda)
+                if not 0.0 <= gae_lambda <= 1.0:
+                    raise ValueError("gae_lambda must be in [0, 1]")
+                with th.no_grad():
+                    values = self.critic(state[:, :1]).float().view(-1)
+                T = reward.shape[0]
+                adv = th.zeros(T, dtype=th.float32, device=values.device)
+                last = th.zeros((), dtype=th.float32, device=values.device)
+                for t in range(T - 1, -1, -1):
+                    nonterminal = 0.0 if int(done[t, 0]) == 1 else 1.0
+                    next_value = values[t + 1] if (t + 1 < T) else th.zeros((),
+                                                                            dtype=th.float32,
+                                                                            device=values.device)
+                    delta = (reward[t, 0].float() + return_gamma * next_value * nonterminal
+                             - values[t])
+                    last = delta + return_gamma * gae_lambda * nonterminal * last
+                    adv[t] = last
+                gae_advantage = adv.view(-1, 1)
+                # critic 的目标就是 adv + V（GAE 的标准写法）
+                target_v_all = (gae_advantage + values.view(-1, 1)).to(target_v_all.device)
+                if getattr(self.args, "adv_norm", True):
+                    gae_advantage = (gae_advantage - gae_advantage.mean()) / (
+                        gae_advantage.std(unbiased=False) + 1e-8)
+                if stage_batch:
+                    gae_advantage = gae_advantage.to(self.args.device)
             
             actor_loss_lst  = []
             critic_loss_lst = []
@@ -231,7 +264,13 @@ class PPOAgent():
                     else:
                         critic_loss_output = critic_output
                         critic_loss_target = target_v
-                    advantage = (critic_loss_target - critic_loss_output).detach()
+                    if gae_advantage is None:
+                        advantage = (critic_loss_target - critic_loss_output).detach()
+                    else:
+                        # GAE 路径：advantage 用更新前算好的（不含当前 critic 的残差），
+                        # 避免"用刚更新的 critic 去算自己的优势"这种自指。
+                        advantage = (gae_advantage[index].to(critic_loss_target.device)
+                                     .view(-1, 1).float()).detach()
                     L1 = ratio * advantage.squeeze() 
                     L2 = th.clamp(ratio, 1-self.args.clip_param, 1+self.args.clip_param) * advantage.squeeze() 
                     action_loss = -th.min(L1, L2).mean() 

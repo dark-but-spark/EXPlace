@@ -223,6 +223,18 @@ def process_args():
     config_dict.setdefault('macro_order_teleport_pow', 1.0)
     config_dict.setdefault('macro_order_file', None)
 
+    # 步级功劳分配（research/DESIGN_credit_assignment.md）：
+    # gae_lambda=None（默认）⇒ 走原 MC 回报路径，历史 run 逐字节可比；
+    # 打开后 gamma 不变（global 粒度下 = global_reward_gamma），只用 lambda 控制信用视野。
+    config_dict.setdefault('gae_lambda', None)
+    config_dict.setdefault('adv_norm', True)
+    _gae = config_dict['gae_lambda']
+    if _gae is not None:
+        _gae = float(_gae)
+        if not 0.0 <= _gae <= 1.0:
+            raise ValueError("gae_lambda must be in [0, 1] or null")
+        config_dict['gae_lambda'] = _gae
+
     config_dict.setdefault('opentimer_isolated', False)
     config_dict.setdefault('opentimer_timeout_s', 300.0)
     if config_dict['opentimer_isolated']:
