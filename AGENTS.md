@@ -209,6 +209,7 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 | 论文启发 + 机制缺陷 + 待验证假设 | `.local/papers/notes/IDEA_LIBRARY.md`（§0~§10）|
 | **某一天做了什么、哪些说法被修正** | `research/SESSION_2026-11-27.md` |
 | **机制问题（ps/T 语义、触发式评估、port 掩码、为什么只学 4 个）** | `research/MECHANISM_QA.md` |
+| **用内层训练信号（KL/熵/EV）触发外部评估** | `research/DESIGN_ppo_trigger.md` |
 | **答辩 deck 怎么改（.pptd/.page 格式、渲染器、配色、每份 deck 的脚本）** | `research/DECK_PIPELINE.md` |
 | 2026-12-02/03 这轮做了什么、哪些说法被推翻 | `research/SESSION_2026-12-03.md` |
 | 组会材料与图 | `reports/group_meeting_2026-12-03/`（最新）+ `.local/archive/group_meetings/`（历史）|

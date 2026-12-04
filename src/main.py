@@ -566,7 +566,7 @@ def main(args, config_path):
         reward_info, _ = run(ray_envs, agent, args)
         t_rollout = time.time() - t_start
         t_update_start = time.time()
-        _, actor_loss, critic_loss = agent.update()
+        _, actor_loss, critic_loss = agent.update(episode=episode_counter)
         t_train = time.time() - t_update_start
 
         # Record runtime every 10 episodes

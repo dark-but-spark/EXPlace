@@ -5,6 +5,7 @@ import torch.nn as nn
 import torch
 from tqdm import tqdm
 import os
+import sys
 import time
 from contextlib import nullcontext
 from torchvision.models import resnet18
@@ -123,7 +124,35 @@ class PPOAgent():
         action_log_prob = dist.log_prob(action)  # [batch]
         return action.cpu().numpy().tolist(), action_log_prob.cpu().numpy().tolist()
     
-    def update(self):
+    def _write_ppo_stats(self, episode, actor_loss_lst, critic_loss_lst, extra):
+        """把内层训练信号追加到 ppo_stats.csv（每 buffer_capacity 条一次）。
+
+        列：episode, update_idx, action_loss, value_loss, entropy, kl_abs,
+            clip_frac, adv_std, adv_absmean, critic_ev, buffer_n
+        写失败绝不影响训练（抛异常会被吞掉）。
+        """
+        try:
+            log_dir = getattr(self.args, "log_dir", None)
+            if not log_dir:
+                return
+            os.makedirs(log_dir, exist_ok=True)
+            path = os.path.join(log_dir, "ppo_stats.csv")
+            mean = lambda key: float(np.mean(extra[key])) if extra[key] else float("nan")
+            new_file = not os.path.exists(path)
+            with open(path, "a") as fh:
+                if new_file:
+                    fh.write("episode,update_idx,action_loss,value_loss,entropy,kl_abs,"
+                             "clip_frac,adv_std,adv_absmean,critic_ev,buffer_n\n")
+                fh.write("%s,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%d\n" % (
+                    "" if episode is None else int(episode), self.training_step,
+                    float(np.mean(actor_loss_lst)), float(np.mean(critic_loss_lst)),
+                    mean("entropy"), mean("kl"), mean("clip_frac"),
+                    mean("adv_std"), mean("adv_absmean"), mean("critic_ev"),
+                    self.buffer_capacity))
+        except Exception as error:      # 记录失败不能影响训练
+            print(f"[ppo_stats] skipped: {error}", file=sys.stderr)
+
+    def update(self, episode=None):
         if self.counter % self.buffer_capacity == 0:
             t_start = time.time() #########
             stage_batch = getattr(self.args, 'batch_device_copy', True)
@@ -161,8 +190,12 @@ class PPOAgent():
             
             actor_loss_lst  = []
             critic_loss_lst = []
+            extra_stats = ({"entropy": [], "kl": [], "clip_frac": [], "adv_std": [],
+                            "adv_absmean": [], "critic_ev": []}
+                           if getattr(self.args, "ppo_stats", True) else None)
             batch_size = min(self.batch_size, self.buffer_capacity)
-            for _ in range(self.args.epoch):
+            for _epoch in range(self.args.epoch):
+                _is_last_epoch = (_epoch == self.args.epoch - 1)
                 for index in tqdm(BatchSampler(SubsetRandomSampler(range(self.buffer_capacity)), batch_size, False),
                     disable = self.args.disable_tqdm):
                     self.training_step += 1
@@ -219,8 +252,29 @@ class PPOAgent():
                     actor_loss_lst.append(action_loss.cpu().item())
                     critic_loss_lst.append(value_loss.cpu().item())
 
+                    # ---- 内层训练信号（默认开启，只读，不改任何训练行为）----
+                    # 这些量用于「何时触发外部评估」的信号研究（research/DESIGN_ppo_trigger.md）：
+                    # 策略熵、近似 KL(old||new)、clip 触发比例、优势幅度、critic 解释方差。
+                    if extra_stats is not None and _is_last_epoch:
+                        with th.no_grad():
+                            ent = dist.entropy().mean().item()
+                            kl = (batch_old_action_log_prob.squeeze()
+                                  - action_log_prob).abs().mean().item()
+                            cf = ((ratio - 1.0).abs() > self.args.clip_param).float().mean().item()
+                            adv = advantage.squeeze().float()
+                            ev = 1.0 - (adv.var(unbiased=False)
+                                        / (batch_target_v.float().var(unbiased=False) + 1e-12))
+                            extra_stats["entropy"].append(ent)
+                            extra_stats["kl"].append(kl)
+                            extra_stats["clip_frac"].append(cf)
+                            extra_stats["adv_std"].append(adv.std(unbiased=False).item())
+                            extra_stats["adv_absmean"].append(adv.abs().mean().item())
+                            extra_stats["critic_ev"].append(ev.item())
+
             t_end = time.time() #########
             print("Training time: {:.2f}s".format(t_end - t_start)) #########
+            if extra_stats is not None:
+                self._write_ppo_stats(episode, actor_loss_lst, critic_loss_lst, extra_stats)
             return t_end - t_start, np.mean(actor_loss_lst), np.mean(critic_loss_lst)   
         else:
             return 0, -1, -1
