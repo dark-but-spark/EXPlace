@@ -20,6 +20,7 @@
 | **P0** | **T 反向退火（0.25 → 0.5）** | 检验"步长衰减"假说：若后期缩步长更好，这臂的 final 应优于 D2；若像 D2 一样差，则说明"承诺方向"比"缩小步长"更重要（见 MECHANISM_QA Q5） | 3 run（sb18，3500ep） |
 | **P0** | **ps 后期钉住（0.25 → 0.75）** | 检验"冻结目标"假说：后期把 w 钉在已定方向，应改善 final 而不动 best | 3 run（sb18，3500ep） |
 | ~~P1~~ | ~~**宏放置顺序 6 臂（sb4）**~~ | **关闭（R34）**：EXPlace 默认顺序已是"度优先邻域扩张 + PLM 社区簇 + 尺寸分组 + 簇跟随"，且簇跟随主导（area 序与默认序 ρ=0.997）；sb4 的 seed sd 27M 盖过 22M 效应 | — |
+| **P1** | **GAE（λ=0.95，γ 保持 1）** | `global` 粒度下所有 step 的 target 相同（γ=1）⇒ advantage 全靠 critic 残差；GAE 保持目标不变、只缩短信用视野。默认关，`fixed` 外层、3 seed、sb18，判据 >1 sd（9.3M）| ~30 行 + 3 run |
 | **P1** | **PPO 信号触发（`ppo_plateau`）** | 现在触发信号全来自环境侧；内层 KL/熵/EV 已记录到 `ppo_stats.csv`，先用 `script/analyze_ppo_stats.py` 看相关性，|ρ|>0.4 再实现触发并 A/B（`fixed` 外层、3 seed）| 0 GPU 分析 + 3 run |
 | **P1** | **uniform + eval=50 密集短测**（sb18/sb1/sb3 × 1 seed，`prior_strength=0`，800–1000ep） | 去掉先验偏向测"方向"本身；16–20 个观测才够算 Spearman（现有 reg-heavy 数据 n=4 只有 ±0.2 台阶）| 3 run（各 ≈40–60min），**占满 3 卡上限** |
 | **P1** | **sb1 的 α 曲线（α=0 / 0.5 / 1，df 路径）** | 开局库目前只有 sb18；sb1 只有端点（uniform 495.0 / P 471.0）| 9 run（sb1） |
