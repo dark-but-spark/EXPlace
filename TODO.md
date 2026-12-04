@@ -142,6 +142,23 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 
 ## P2: 新优化维度（权重空间已饱和，往这几处找增量）
 
+- [x] **拥挤度 info mask（0 GPU 验证通过，待训练 A/B）**（commit c8edfd0 / ab452c7 / 4400de3）：
+      `info_masks: [congestion]` = 观测专用通道（不进 reward、不进 soft mask），
+      高斯模糊 occupancy（σ=5 格）；`place_env`/`state_parsing`/`cnn`/`main` 管道已打通。
+      验证（`script/congestion_mask_diag.py`）：
+      ① 正确性——归一化动态正常（cong_mean 随画布填充 0.004→0.354），单测通过
+      （test_async_safety / test_evaluation_mode 是 ppo_stats 提交遗留的 mock 不匹配，
+      `update(episode=...)` 与 ModeRecordingAgent 不兼容，与本改动无关，待修）；
+      ② 冗余门通过——像素 |ρ| 对全部 6 个现有 mask <0.8（max 0.63 vs df 瞬态，
+      均值 <0.15），sb18/sb4 一致；
+      ③ 潜力——归档布局 density_under_macros vs best gp_hpwl 的 Spearman =
+      **−0.49（sb18，n=175）/ −0.53（sb1，n=46）**，密度信号可预测终局质量；
+      **⚠️ 符号为负：高密度 = 好**（宏靠拢 → 线长短）⇒ 只能作 info 通道，
+      朴素「拥挤惩罚」方向是反的（这正证明观测专用管道是对的）；
+      ④ 成本——含在 step 内（全 step ~412ms）。
+      下一步：等 ppo_stats 内层诊断确认欠拟合方向 → sb18 × fixed 外层 × 3 seed A/B。
+      sb4 归档布局太少（仅 5 个 order run），Part B 数据不足，A/B 也别选 sb4（R34 教训：sd 27M）。
+
 - [ ] **宏放置顺序 v2：重要性排序 + 合成 score（双轨验证）**（IDEA_LIBRARY §12.3/§12.4）：
       **阶段 0 已完成**（`script/order_feature_diagnostics.py`，0 GPU）：sb18 只有 57 宏/61 宏间 net，
       拓扑全家塌缩一维（degree↔pr_hg ρ=0.984/0.931），area 与拓扑负相关 −0.5~−0.6（两条独立轴）⇒

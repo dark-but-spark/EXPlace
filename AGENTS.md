@@ -49,6 +49,7 @@ cjy_cxsj@172.18.36.140:/data0/cjy_cxsj/EXPlace-test/EXPlace
 | `blend_direction()`（早期 corr 与先验收缩混合） | ❌ 未实现（设计见 SESSION_2026-11-27 §7） | — |
 | df 掩码细分（`df_mask_mode`） | ❌ 未实现（缺 cell cluster 数据） | — |
 | PPA surrogate | ❌ 未实现（数据量不足） | — |
+| 拥挤度 info mask（`info_masks` 观测专用管道） | ✅ 已实现，0 GPU 验证通过（待训练 A/B） | `place_env.py`/`state_parsing.py`/`cnn.py` |
 | SE 通道注意力（A1） | ❌ **已决定不做** | — |
 
 ---
