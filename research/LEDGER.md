@@ -644,3 +644,27 @@
 - ~~E10 补 seed 7/11~~ → **已被 R29 取代并反转**：冠军格点 6 seed 后均值 270.41M，不再值得精调
 - **R23 的 seed 7** 正在重跑（`script/finish_after_sb1_unif.sh` 会自动归档并刷新数字）
 - 早期优化实验（`20260924_optimization_combo`、`20261119_rank_penalty_e200`）尚未逐条入账
+
+## R34 — `order_sb4_*`（6 臂 × seed 3）　**宏放置顺序方向关闭：EXPlace 默认排序已较强，且 sb4 的噪声底盖过效应**
+
+- **假设**：把放宏顺序从 EXPlace 默认换成"面积 / 拓扑 / 融合"排序，可在同一框架内改善 best PPA。
+- **已做**：6 臂 × sb4 × `fixed_global`（外层冻结）、3000 ep、eval=200、seed 3 全部完成（15 次评估）：
+  `maskplace`（默认）/ `random`（一个固定排列）/ `w000`（纯 pagerank）/ `w050` / `w100`（纯 area）/ `ppr6`（融合轴 d=0.60）。
+- **seed 3 单点结果（best gp_hpwl）**：w000 **395.80M** < w100 406.13M < maskplace **417.59M**
+  ≈ random 417.86M < w050 431.97M；ppr6 未完成。
+- **⚠️ 但 sb4 的 seed 噪声是 27M**（归档 `20261027_legalization_finish` 的 `fixed_global`，n=3：415.35 / 434.68 / 480.12）
+  ⇒ −21.8M **低于 1 sd**，n=1 下不构成结论。作为对照：sb18 的 sd 9.3M（n=32）、sb1 59.9M（n=12）。
+- **关闭依据（代码事实）**：EXPlace 的默认顺序本身是三层启发式，不是"网表索引序"——
+  1. `get_node_id_to_name_topology()`（`problem_instance.py:690`）：从"V"或最高度宏出发，
+     沿网表邻域**度优先扩张**（`candidates×1 + degree×1000 + area + hash` 选点），locality 保持；
+  2. `community_partition()`：全 cell 图跑 **PLM（并行 Louvain）**，只留宏，再按"宽或高差 <10%"二次分组；
+  3. `set_place_order_maskplace()`：**簇跟随**——某簇首个宏出现后，该簇其余宏紧随其后。
+  结果是**簇跟随主导顺序**：纯 area 序与默认序的 rank Spearman = **+0.997**（几乎同一排列）
+  ⇒ 六个臂主要在变"簇的先后"，而不是"宏的先后"；pagerank 序虽与默认序 ρ=−0.144（确实不同策略），
+  但在 sb4 上测不出（27M 噪声 vs 22M 效应）。
+- **决定**：**关闭这条轴**。不再补 seed、不再加 `*_nocluster` 拆解臂；`ppr6` 若已跑完仅作文档记录。
+- **教训（写进方法学）**：A/B 前先查**该电路的 seed sd**（sb18 9.3M / sb4 27M / sb1 60M）。
+  选了 sb4 做"大电路"，等于把 20M 级效应埋进噪声里；正确做法是先在 sb18 上做敏感性验证。
+- **产物**：`script/compare_order_arms.py`（per-seed best / mean±sd / Δ / 顺序重合度 ρ）、
+  `long_runs/20261203_order_sb4_*`（每臂 seed 3 完整）。
+
