@@ -246,6 +246,18 @@ def process_args():
     config_dict.setdefault('mask_cache', True)
     config_dict.setdefault('vectorized_occupancy', True)
     config_dict.setdefault('batch_device_copy', True)
+    # Observation-only info channels (see state_parsing/place_env info_masks).
+    config_dict.setdefault('info_masks', [])
+    config_dict.setdefault('congestion_sigma', 5.0)
+    _INFO_MASKS = {'congestion'}
+    unknown_info = [m for m in config_dict['info_masks'] if m not in _INFO_MASKS]
+    if unknown_info:
+        raise NotImplementedError(
+            f"info_masks {unknown_info} not implemented; supported: {sorted(_INFO_MASKS)}"
+        )
+    dup_info = set(config_dict['info_masks']) & set(config_dict['used_masks'])
+    if dup_info:
+        raise ValueError(f"info_masks {sorted(dup_info)} duplicate reward masks in used_masks")
     # Keep the historical FP64 mask decoder unless an optimization config
     # explicitly opts into the CUDA-friendly FP32 boundary.
     config_dict.setdefault('policy_mask_fp32', False)

@@ -6,7 +6,8 @@ import torch.nn as nn
 class MyCNN(nn.Module):
     def __init__(self, args, out_channels=1):
         super(MyCNN, self).__init__()
-        self.input_dim = len(args.used_masks) * 2
+        n_info = len(getattr(args, 'info_masks', []) or [])
+        self.input_dim = (len(args.used_masks) + n_info) * 2
         self.out_channels = out_channels
         self.cnn = nn.Sequential(
             nn.Conv2d(self.input_dim, 12, 1),
@@ -26,7 +27,9 @@ class MyCNNCoarse(nn.Module):
         if input_dim is not None:
             self.input_dim = input_dim
         else:
-            self.input_dim = len(args.used_masks) * 2 if args.prototype_flag else len(args.used_masks) * 2 - 1
+            n_info = len(getattr(args, 'info_masks', []) or [])
+            # canvas(+prototype) + reward masks[:-1] + next masks[:-1] + info + next info
+            self.input_dim = (2 if args.prototype_flag else 1) + 2 * (len(args.used_masks) - 1 + n_info)
         self.devonv_grid = self.grid // 32
         self.cnn = res_net.to(args.device)
         self.cnn.conv1 = nn.Conv2d(self.input_dim, 64, kernel_size=(7,7), stride=(2,2), padding=(3,3), bias=False)

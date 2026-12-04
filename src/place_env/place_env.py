@@ -103,7 +103,8 @@ class PlaceEnv():
             'port': self.get_port_mask,
             'displacement': self.get_displacement_mask,
             'pos': self.get_position_mask,
-            'reg': self.get_regularity_mask
+            'reg': self.get_regularity_mask,
+            'congestion': self.get_congestion_mask
         }
         # These masks depend only on the macro geometry and static floorplan
         # metadata. Cache them once per environment; dynamic masks (wire/dataflow
@@ -111,6 +112,17 @@ class PlaceEnv():
         self._static_mask_cache = {}
         self._occupied = np.zeros((self.grid, self.grid), dtype=np.bool_)
         self._boundary_mask_cache = {}
+
+        # Observation-only info channels (never enter reward or the soft mask).
+        self.info_masks_names = list(getattr(args, 'info_masks', []) or [])
+        for name in self.info_masks_names:
+            if name not in self.mask_functions or name == 'pos':
+                raise ValueError(f"unknown info mask {name!r}")
+            if name in args.used_masks:
+                raise ValueError(f"info mask {name!r} duplicates a reward mask")
+        self.info_masks = {name: None for name in self.info_masks_names}
+        self.info_masks_norm = {name: None for name in self.info_masks_names}
+        self.info_next_masks_norm = {name: None for name in self.info_masks_names}
         
         # trade-off parameters dict
         self.trade_off_coeff = {mask_name: args.trade_off_coeff[i] for i, mask_name in enumerate(args.used_masks[:-1])} # last one is position mask
@@ -201,9 +213,14 @@ class PlaceEnv():
                 self.masks_norm[name] = self.masks[name]
             else:
                 self.masks_norm[name], self.next_masks_norm[name] = self.__mask_normalization(self.masks[name], self.next_masks_norm[name])
+        for name in self.info_masks_names:
+            cur = self.mask_functions[name](macro)
+            nxt = self.mask_functions[name](next_macro) if has_next else np.zeros((self.grid, self.grid))
+            self.info_masks_norm[name], self.info_next_masks_norm[name] = self.__mask_normalization(cur, nxt)
         _, _, sx, sy = self.macro_pos[macro]
         self.state = self.state_parsing.get_state(self.place_idx, self.canvas, self.masks_norm,
-                                                   self.next_masks_norm, sx, sy, self.prototype_canvas if hasattr(self, 'prototype_canvas') else None)
+                                                   self.next_masks_norm, sx, sy, self.prototype_canvas if hasattr(self, 'prototype_canvas') else None,
+                                                   info_masks=self.info_masks_norm, info_next_masks=self.info_next_masks_norm)
         return self.state.copy()
 
     def reset(self, reward_scaling_flag=False, corner_flag=False, visualize_flag=False):
@@ -269,6 +286,11 @@ class PlaceEnv():
                 continue
             self.masks_norm[mask_name], self.next_masks_norm[mask_name] = self.__mask_normalization(self.masks[mask_name], self.next_masks_norm[mask_name])
 
+        for name in self.info_masks_names:
+            cur = self.mask_functions[name](first_macro)
+            nxt = self.mask_functions[name](second_macro)
+            self.info_masks_norm[name], self.info_next_masks_norm[name] = self.__mask_normalization(cur, nxt)
+
         self.state = self.state_parsing.get_state(
             place_idx=self.place_idx,
             canvas=self.canvas,
@@ -276,7 +298,9 @@ class PlaceEnv():
             masks=self.masks_norm,
             next_masks=self.next_masks_norm,
             size_x=size_x,
-            size_y=size_y
+            size_y=size_y,
+            info_masks=self.info_masks_norm,
+            info_next_masks=self.info_next_masks_norm
         )
 
         return self.state.copy()
@@ -390,6 +414,18 @@ class PlaceEnv():
                 else:
                     self.next_masks_norm[mask_name] = self.mask_functions[mask_name](next_next_macro)
 
+        for mask_name in self.info_masks_names:
+            self.info_masks[mask_name] = np.zeros((self.grid, self.grid))
+            self.info_next_masks_norm[mask_name] = np.zeros((self.grid, self.grid))
+        if self.place_idx < len(self.macro_to_place):
+            next_macro = self.macro_to_place[self.place_idx]
+            for mask_name in self.info_masks_names:
+                self.info_masks[mask_name] = self.mask_functions[mask_name](next_macro)
+        if self.place_idx < len(self.macro_to_place) - 1:
+            next_next_macro = self.macro_to_place[self.place_idx + 1]
+            for mask_name in self.info_masks_names:
+                self.info_next_masks_norm[mask_name] = self.mask_functions[mask_name](next_next_macro)
+
         # episode ends
         done = False
         if self.place_idx >= len(self.macro_to_place):
@@ -404,6 +440,9 @@ class PlaceEnv():
                 continue
             self.masks_norm[mask_name], self.next_masks_norm[mask_name] = self.__mask_normalization(self.masks[mask_name], self.next_masks_norm[mask_name])
 
+        for mask_name in self.info_masks_names:
+            self.info_masks_norm[mask_name], self.info_next_masks_norm[mask_name] = self.__mask_normalization(self.info_masks[mask_name], self.info_next_masks_norm[mask_name])
+
         self.state = self.state_parsing.get_state(
             place_idx=self.place_idx,
             canvas=self.canvas,
@@ -411,7 +450,9 @@ class PlaceEnv():
             masks=self.masks_norm,
             next_masks=self.next_masks_norm,
             size_x=size_x,
-            size_y=size_y
+            size_y=size_y,
+            info_masks=self.info_masks_norm,
+            info_next_masks=self.info_next_masks_norm
         )
 
         info = {
@@ -424,6 +465,7 @@ class PlaceEnv():
         
         # clear next_masks_norm
         self.next_masks_norm = {mask_name: None for mask_name in self.args.used_masks}
+        self.info_next_masks_norm = {mask_name: None for mask_name in self.info_masks_names}
 
         learning_reward = reward
         if self.reward_granularity == 'global':
@@ -1063,6 +1105,23 @@ class PlaceEnv():
         dy = (yy - guide_y) * self.coef_y
         mask = np.sqrt(dx * dx + dy * dy)
         return mask
+
+    def get_congestion_mask(self, macro_to_place):
+        """Gaussian-blurred macro occupancy: a local density map (info channel).
+
+        Higher value = the region is already crowded with placed macros.
+        Macro-independent by design; recomputed every step because it depends
+        on the placed set. sigma is in grid units.
+        """
+        occ = self._occupied.astype(np.float64)
+        sigma = float(getattr(self.args, 'congestion_sigma', 5.0) or 5.0)
+        radius = max(1, int(round(3.0 * sigma)))
+        x = np.arange(-radius, radius + 1, dtype=np.float64)
+        kernel = np.exp(-(x * x) / (2.0 * sigma * sigma))
+        kernel /= kernel.sum()
+        blurred = np.apply_along_axis(lambda r: np.convolve(r, kernel, mode='same'), 1, occ)
+        blurred = np.apply_along_axis(lambda c: np.convolve(c, kernel, mode='same'), 0, blurred)
+        return blurred
 
     def _calculate_rectangle_overlap_vectorized(self, positions, macro_w, macro_h, block_rect, coef_x, coef_y):
         """Calculate overlap areas between multiple macro positions and a single blocking rectangle.
