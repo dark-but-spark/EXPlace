@@ -198,29 +198,28 @@ class PPOAgent():
                 gae_lambda = float(gae_lambda)
                 if not 0.0 <= gae_lambda <= 1.0:
                     raise ValueError("gae_lambda must be in [0, 1]")
+                # state/reward 可能还在 host（stage_batch 时逐 minibatch 才搬），
+                # 所以这里统一搬到 critic 所在的设备上算，最后再搬回 target_v_all 的设备。
+                _cdev = next(self.critic.parameters()).device
                 with th.no_grad():
-                    values = self.critic(state[:, :1]).float().view(-1)
-                T = reward.shape[0]
+                    values = self.critic(state[:, :1].to(_cdev)).float().view(-1)
+                _rew = reward.view(-1).to(values.device).float()
+                _done = done.view(-1).to(values.device)
+                T = values.shape[0]
                 adv = th.zeros(T, dtype=th.float32, device=values.device)
                 last = th.zeros((), dtype=th.float32, device=values.device)
                 for t in range(T - 1, -1, -1):
-                    nonterminal = 0.0 if int(done[t, 0]) == 1 else 1.0
-                    next_value = values[t + 1] if (t + 1 < T) else th.zeros((),
-                                                                            dtype=th.float32,
-                                                                            device=values.device)
-                    delta = (reward[t, 0].float() + return_gamma * next_value * nonterminal
-                             - values[t])
+                    nonterminal = 0.0 if int(_done[t]) == 1 else 1.0
+                    next_value = values[t + 1] if (t + 1 < T) else last.new_zeros(())
+                    delta = _rew[t] + return_gamma * next_value * nonterminal - values[t]
                     last = delta + return_gamma * gae_lambda * nonterminal * last
                     adv[t] = last
+                target_v_all = (adv + values).view(-1, 1).to(target_v_all.device)
                 gae_advantage = adv.view(-1, 1)
-                # critic 的目标就是 adv + V（GAE 的标准写法）
-                target_v_all = (gae_advantage + values.view(-1, 1)).to(target_v_all.device)
                 if getattr(self.args, "adv_norm", True):
                     gae_advantage = (gae_advantage - gae_advantage.mean()) / (
                         gae_advantage.std(unbiased=False) + 1e-8)
-                if stage_batch:
-                    gae_advantage = gae_advantage.to(self.args.device)
-            
+                gae_advantage = gae_advantage.cpu()
             actor_loss_lst  = []
             critic_loss_lst = []
             extra_stats = ({"entropy": [], "kl": [], "clip_frac": [], "adv_std": [],
