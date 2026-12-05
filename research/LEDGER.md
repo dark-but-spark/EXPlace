@@ -710,6 +710,26 @@
      有历史用 surrogate，冷启动用综合值。
 - **产物**：`script/surrogate_provenance_replay.py`。
 
+## R40 — `analyze_ppo_stats`（12 sb18 run × 15 评估点）　**内层信号触发评估：无一致预测力，ppo_plateau 关闭**
+
+- **假设**（DESIGN_ppo_trigger.md）：PPO 内层信号（entropy/KL/loss/advantage/critic_ev）能指示
+  「策略已稳定、下一次物理评估大概率有改善」，从而当触发判据。
+- **方法**：`script/analyze_ppo_stats.py` —— 每条物理评估对齐它之前最近一次 PPO 更新，
+  算 8 个信号 vs 「本次评估相对前一 best 的改善量 Δ」的 Spearman；
+  触发模拟：KL<0.02 且熵变化 <0.01 ⇒ 「策略稳定」触发。
+- **结果**（gae095/mc_ctrl/cong_info/cong_ctrl 各 3 seed，共 12 run × ~14 个 Δ 点）：
+  1. **没有任何信号有一致预测力**：8 个信号的 Spearman 大多 |ρ|<0.3，且符号在 run/seed
+     间反复翻转（例：kl_abs 取 −0.19/+0.45/+0.34/+0.63/−0.01…；critic_ev 取 −0.65/+0.28/−0.02…）。
+  2. **触发模拟从未触发**（默认阈值下 KL 与熵平台从未同时满足）；且即使调阈值，
+     相关性的缺失说明没有可调出来的信号。sb7 单 run 同样不一致。
+- **结论**：**ppo_plateau 触发方向关闭，不开 A/B**。这与 R37（内层特征并入 surrogate 被
+  CV 证伪）是两次独立证伪：内层信号既不能改善「值」的预测，也不能预测「时机」。
+  **ppo_stats 的价值在机制诊断，不在触发**——它已在 R35 证明过自己
+  （adv_std 0.008→1.0、critic_ev −5.8→+0.9 ⇒ 「GAE 机制激活但没转化」的判定依据），
+  保留为默认日志（零成本）。
+- **产物**：`script/analyze_ppo_stats.py`、`src/agent.py::_write_ppo_stats`、
+  `reports/figures/fig_ppo_stats.svg`。
+
 ## 组会结论（2026-11-26）
 
 - **A1（SE 通道注意力）不做**：只做通道重标定，不解决宏–宏长程依赖，预期 ≤1%，不值得占 GPU。
