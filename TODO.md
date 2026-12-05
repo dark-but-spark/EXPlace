@@ -87,8 +87,13 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] **surrogate 应用一：触发式评估 v2**——trig 现用裸 `|Δscaled_reward|>3%` 触发，
       换成「surrogate 预测有改善才评」。接在已验证的 trig 机制上，改码小。
 - [ ] **surrogate 应用二：评估间隔内的 checkpoint 排序**（省 DREAMPlace 调用）。
-- [ ] **surrogate 应用三（后置）**：预测值以小权重（~0.1）混作第 5 个 proxy 进 reward——
-      「专家知识 × 数据驱动」的最小实现；需先冻结外层做 A/B。
+- [ ] **surrogate 应用三：混合终局奖励（回放通过，A/B 在跑）**（`reward_surrogate_mix`，默认 0=关）：
+      回放门禁（`script/surrogate_reward_mix_replay.py`，210 run）：β=0.3 的混合 reward
+      在全部 4 个电路上 within-run Spearman(cost, gp) 不输现状
+      （sb18 0.344→**0.433**、sb4 0.500→0.565、sb3 0.590→0.665、sb1 0.581→0.584）⇒
+      现状 reward 在 sb18 上是最弱一环。A/B：`reward_surrmix_b03_sb18`（β=0.3、sb18 系数 R²=0.628、
+      fixed 外层）× seed 3/7/11 在跑（`queue_20261205_surrmix`），对照 = mc_ctrl 272.55±1.95（已有）。
+      通过后：β 扫描 {0.1, 0.5} + sb4/sb1 系数拟合扩展。
 - [ ] 再考虑加入 Post-GRT 标签和 PPAPlace 风格 dual-stream predictor。
 - [ ] 仅在 surrogate 稳定后，将其用于 adaptive weight 或 terminal reward。
 
