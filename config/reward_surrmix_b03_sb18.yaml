@@ -74,6 +74,6 @@ actor_arch: parallel
 local_summary_k: 2
 log_dir: "./"
 
-# ---- surrogate 混合终局奖励（β=0.3；系数占位，云端用 fit_surrogate_coef 重拟合后填入）----
+# ---- surrogate 混合终局奖励（β=0.3；sb18 无 ep_frac 系数，fit_surrogate_coef 全库拟合 R²=0.628）----
 reward_surrogate_mix: 0.3
-reward_surrogate_coef: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+reward_surrogate_coef: [1.643460e+04, 1.096402e+02, 2.718886e+03, -6.673884e+01, 7.991884e+03, 2.176267e+08]
