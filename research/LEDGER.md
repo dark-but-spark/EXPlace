@@ -645,6 +645,23 @@
 - ⚠️ 注意：诊断文档中「宏间 HPWL 占 gp_hpwl 比例」的数字因单位换算错误不可引用
   （ratio_x 单位不一致），本条不采用该比例。
 
+## R37 — `fit_surrogate_inner.py`（0 GPU 离线拟合）　**内层 PPO 特征不进 surrogate：CV 不升反降**
+
+- **问题**：触发评估器的 surrogate 是纯线性（gp_hpwl ~ 5 proxy + episode_fraction），
+  能否把内层信号（entropy/kl_abs/clip_frac/adv_std/adv_absmean/critic_ev/action_loss/value_loss）
+  加进同一个线性预测器？
+- **数据**：12 个同时有 `surrogate_observations.csv` + `ppo_stats.csv` 的 sb18 run
+  （gae095/mc_ctrl/cong_info/cong_ctrl 各 3 seed），asof 对齐（评估点 ← 最近一次 PPO 更新）。
+- **结果**（留一 run CV，within-run Spearman 排序 gp_hpwl）：
+  **baseline 0.566 → +inner 0.523**（per-run 方差还变大，最差一臂 +0.20 → −0.18）。
+  sb4/sb7 各只有 2 个 run，不足以判读。
+- **结论**：**不把内层特征并入线性 surrogate**——内层信号描述的是「策略动没动」，
+  不是「布局好不好」，线性混合后被 CV 证伪（Δgp in-sample +1.000 是 14 特征对
+  ~20 点的过拟合假象，不作数）。内层信号的正确出口是**独立的触发判据**
+  （ppo_plateau：熵/KL 平台 ⇒ 该次评估大概率无改善 ⇒ 跳过），下一步是
+  `analyze_ppo_stats.py` 的相关性 + 触发模拟（QUEUE P1，0 GPU）。
+- **产物**：`script/fit_surrogate_inner.py`。
+
 ## 组会结论（2026-11-26）
 
 - **A1（SE 通道注意力）不做**：只做通道重标定，不解决宏–宏长程依赖，预期 ≤1%，不值得占 GPU。
