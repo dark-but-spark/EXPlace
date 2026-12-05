@@ -690,3 +690,64 @@
 - **产物**：`script/compare_order_arms.py`（per-seed best / mean±sd / Δ / 顺序重合度 ρ）、
   `long_runs/20261203_order_sb4_*`（每臂 seed 3 完整）。
 
+## R35 — `20261205_gae095_sb18`　**GAE(λ=0.95) 无 PPA 增益：优势估计变准了，但 best 没变**
+
+- **假设**：`global` 粒度 + `global_reward_gamma=1.0` 让同一 episode 内所有 step 的 target 完全相同
+  （`agent.py` 反向扫 + `r_t=0 for t<T`），PPO 的 advantage 只剩 critic 残差 ⇒ 中间步骤梯度是噪声。
+  改成 GAE（γ 保持 1.0，λ=0.95 控制信用视野）应让中间步骤拿到有结构的优势，从而**改善 best**。
+- **配置**：`config/gae095_sb18.yaml`（`gae_lambda: 0.95`, `adv_norm: true`）对
+  `config/mc_ctrl_sb18.yaml`（`gae_lambda: null`，原 MC 路径），**唯一差别就是 gae_lambda**；
+  两者均 sb18、3000 ep、eval=200、`fixed`（reg-heavy 0.45/0.2/0.15/0.15）、3 seed。
+- **结果**（best gp_hpwl，M）：
+
+  | 组 | seed 3 | seed 7 | seed 11 | mean ± sd |
+  |---|---|---|---|---|
+  | GAE(λ=0.95) | 267.2 | 277.6 | 286.0 | **276.93 ± 7.67** |
+  | MC（对照）| 275.2 | 270.7 | 271.7 | **272.55 ± 1.95** |
+
+  **Δ(GAE − MC) = +4.39M**，噪声底 9.3M（sb18 同配置归档 sd，n=32）⇒ **噪声内，且方向偏坏**。
+- **机制确实被激活**（`ppo_stats.csv`，这也解释了"为什么改了没用"）：
+
+  | 指标 | MC | GAE(λ=0.95) |
+  |---|---|---|
+  | `adv_std` | **0.008**（≈0：target 全相同，残差只剩 critic 输出的抖动）| **≈1.0**（归一化后）|
+  | `critic_ev` | −5.8（早期）| **+0.9**（早期）|
+
+  ⇒ 优势估计与价值函数都变好了，但**没有转化为 best 的改善**。
+- **解释（三条，按可信度）**：
+  1. **瓶颈不在优势估计**：3000 ep 内策略探索的覆盖面与 `fixed` 权重下的奖励地形才是主导；
+  2. **目标函数没变**（γ=1），GAE 只改了估计的方差/偏差，且 `adv_norm` 抹掉了幅度信息；
+  3. n=3、sd 7.67 ⇒ 只能排除"≥10M 的改善"，不能排除"小幅改善"。
+- **⚠️ 附带验证（重要）**：`mc_ctrl` 与 `cong_ctrl`（R36 对照，`info_masks: []`）**逐 seed 完全一致**
+  （275.2 / 270.7 / 271.7）⇒ 两条"默认关闭"的实现都真正无副作用，历史 run 可比。
+- **决定**：不扫 λ ∈ {0.9, 0.99}（λ=0.95 已把 adv_std 推到 1.0 仍无收益，先验上不值得再花 6 run）。
+- **产物**：`config/gae095_sb18.yaml`、`config/mc_ctrl_sb18.yaml`、`script/compare_order_arms.py`
+  （按 pattern 出表）、`reports/figures/fig_ppo_stats.svg`（四联图：critic_ev / adv_std / kl_abs / best）。
+
+## R36 — `20261205_cong_{info,ctrl}_sb18`　**拥挤度 info 通道无增益：诊断信号没转成在线收益**
+
+- **假设**：0-GPU 诊断显示 `density_under_macros` 与 best gp_hpwl 跨 run 相关 |ρ|≈0.5（sb18 −0.49 / sb1 −0.53），
+  且拥挤度与现有 6 个 mask 的像素级相关 max|ρ|=0.63（不重复）⇒ 把它作为**观测专用通道**
+  （`info_masks: [congestion]`，不进 reward、不进 soft mask 解码器）应给策略补充有用信息。
+- **配置**：`config/cong_info_sb18.yaml`（`info_masks: [congestion]`, `congestion_sigma: 5.0`）对
+  `config/cong_ctrl_sb18.yaml`（`info_masks: []`），唯一差别就是该通道；sb18、3000 ep、eval=200、
+  `fixed`、3 seed。
+- **结果**：
+
+  | 组 | seed 3 | seed 7 | seed 11 | mean ± sd |
+  |---|---|---|---|---|
+  | info | 266.1 | 273.8 | 273.1 | **270.98 ± 3.48** |
+  | ctrl | 275.2 | 270.7 | 271.7 | **272.55 ± 1.95** |
+
+  **Δ(info − ctrl) = −1.57M**，噪声底 9.3M ⇒ **噪声内**（连方向都不能算好处）。
+- **解释**：
+  1. 跨 run 相关（|ρ|≈0.5）是**描述性**的：它说明"密度与终局质量同向"，但同向 ≠ 可由策略利用；
+     高密度往往来自"宏靠拢"这一**结果**，而不是可主动优化的**原因**；
+  2. 通道是 observation-only，网络要多学一个 224×224 输入而没有额外的梯度指引，3000 ep 内学不出用途；
+  3. n=3、sd 2–3.5M ⇒ 只能排除 ≥9M 的效应。
+- **决定**：不扫 `congestion_sigma ∈ {3, 5, 10}`（先验上无意义：信号方向未定、通道本身没被用起来）。
+  若要重开，正确做法是**先把它做成 reward 项并确认符号**（诊断里符号是"高密度更好"，与"拥挤惩罚"相反），
+  但那会引入 PPA/相关性的循环污染，需 `fixed` 外层。
+- **产物**：`config/cong_info_sb18.yaml`、`config/cong_ctrl_sb18.yaml`；
+  实现与诊断见 `src/place_env/place_env.py::get_congestion_mask`、`script/congestion_mask_diag.py`。
+
