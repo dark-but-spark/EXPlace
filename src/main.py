@@ -270,6 +270,19 @@ def process_args():
     dup_info = set(config_dict['info_masks']) & set(config_dict['used_masks'])
     if dup_info:
         raise ValueError(f"info_masks {sorted(dup_info)} duplicate reward masks in used_masks")
+    # Surrogate 预测混入终局奖励（默认 0 = 关，零副作用；>0 是实验臂，外层须 fixed）。
+    config_dict.setdefault('reward_surrogate_mix', 0.0)
+    config_dict.setdefault('reward_surrogate_coef', None)
+    surr_mix = float(config_dict['reward_surrogate_mix'])
+    if not 0.0 <= surr_mix <= 1.0:
+        raise ValueError("reward_surrogate_mix must be in [0, 1]")
+    if surr_mix > 0.0:
+        coef = config_dict['reward_surrogate_coef']
+        if not isinstance(coef, (list, tuple)) or len(coef) != len(config_dict['used_masks']):
+            raise ValueError(
+                "reward_surrogate_mix>0 requires reward_surrogate_coef with "
+                f"{len(config_dict['used_masks'])} values "
+                f"({len(config_dict['used_masks']) - 1} proxy coefs + 1 intercept)")
     # Keep the historical FP64 mask decoder unless an optimization config
     # explicitly opts into the CUDA-friendly FP32 boundary.
     config_dict.setdefault('policy_mask_fp32', False)

@@ -45,6 +45,13 @@ def main(long_runs: Path):
         print(f"benchmark: {bench}   n={len(rows)}  R2={ss:.3f}")
         print("  coef: [" + ", ".join(f"{b:.6e}" for b in beta[:6]) + "]")
         print(f"  intercept: {beta[6]:.6e}")
+        # reward_surrogate_mix 用的无 ep_frac 版本（5 proxies + intercept，同一行打印）
+        F2 = np.column_stack([X, np.ones(len(rows))])
+        beta2, *_ = np.linalg.lstsq(F2, y, rcond=None)
+        pred2 = F2 @ beta2
+        ss2 = 1 - np.sum((y - pred2) ** 2) / np.sum((y - y.mean()) ** 2)
+        print(f"  no-ep-frac R2={ss2:.3f}")
+        print("  reward_surrogate_coef: [" + ", ".join(f"{b:.6e}" for b in beta2) + "]")
 
 
 if __name__ == "__main__":

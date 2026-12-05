@@ -123,6 +123,10 @@ class PlaceEnv():
         self.info_masks = {name: None for name in self.info_masks_names}
         self.info_masks_norm = {name: None for name in self.info_masks_names}
         self.info_next_masks_norm = {name: None for name in self.info_masks_names}
+
+        # reward_surrogate_mix 的跨 episode running min/max 跟踪器
+        self._surr_pred_min, self._surr_pred_max = np.inf, -np.inf
+        self._surr_cost_min, self._surr_cost_max = np.inf, -np.inf
         
         # trade-off parameters dict
         self.trade_off_coeff = {mask_name: args.trade_off_coeff[i] for i, mask_name in enumerate(args.used_masks[:-1])} # last one is position mask
@@ -470,8 +474,41 @@ class PlaceEnv():
         learning_reward = reward
         if self.reward_granularity == 'global':
             learning_reward = total_reward if done else 0.0
+            if done:
+                learning_reward = self._mix_surrogate_reward(learning_reward)
 
         return self.state.copy(), learning_reward, done, info
+
+    def _mix_surrogate_reward(self, total_reward):
+        """reward_surrogate_mix：把线性 surrogate 的 gp_hpwl 预测混进终局奖励。
+
+        cost = (1-β)·norm(−total_reward) + β·norm(surrogate_pred)，reward = −cost。
+        norm = 跨 episode 的 running min-max（对应离线回放的 run 内 min-max）。
+        β=0（默认）原样返回，零副作用；β>0 是实验臂，外层必须 fixed。
+        系数顺序 = used_masks[:-1]（reg/hier/df/wire/port）+ 最后一个数是截距，
+        不含 episode_fraction（生产路径上没有这个特征，系数需不带它重拟合）。
+        """
+        beta = float(getattr(self.args, 'reward_surrogate_mix', 0.0) or 0.0)
+        if beta <= 0.0:
+            return total_reward
+        names = self.args.used_masks[:-1]
+        coef = list(getattr(self.args, 'reward_surrogate_coef', None) or [])
+        if len(coef) != len(names) + 1:
+            raise ValueError(
+                f"reward_surrogate_coef must have {len(names) + 1} values "
+                f"({len(names)} proxies + intercept), got {len(coef)}")
+        sums = [float(np.sum(self.reward_history[n])) for n in names]
+        pred = float(np.dot(coef[:-1], sums) + coef[-1])
+        self._surr_pred_min = min(self._surr_pred_min, pred)
+        self._surr_pred_max = max(self._surr_pred_max, pred)
+        cost_proxy = -float(total_reward)
+        self._surr_cost_min = min(self._surr_cost_min, cost_proxy)
+        self._surr_cost_max = max(self._surr_cost_max, cost_proxy)
+        pred_rng = self._surr_pred_max - self._surr_pred_min
+        cost_rng = self._surr_cost_max - self._surr_cost_min
+        pred_n = (pred - self._surr_pred_min) / pred_rng if pred_rng > 0 else 0.0
+        cost_n = (cost_proxy - self._surr_cost_min) / cost_rng if cost_rng > 0 else 0.0
+        return -((1.0 - beta) * cost_n + beta * pred_n)
 
     # ------------------------------------------------------------------ 排序
     def _maskplace_base_order(self):
