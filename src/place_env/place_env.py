@@ -104,7 +104,9 @@ class PlaceEnv():
             'displacement': self.get_displacement_mask,
             'pos': self.get_position_mask,
             'reg': self.get_regularity_mask,
-            'congestion': self.get_congestion_mask
+            'congestion': self.get_congestion_mask,
+            'iopull': self.get_iopull_mask,
+            'lookahead': self.get_lookahead_mask
         }
         # These masks depend only on the macro geometry and static floorplan
         # metadata. Cache them once per environment; dynamic masks (wire/dataflow
@@ -1007,8 +1009,11 @@ class PlaceEnv():
             raise ValueError(f"Unknown regularity_mode: {regularity_mode}")
         if self.args.regulator_flag:
             mask -= mask[x, y]
-
-        return mask
+        # regularity_sign=-1：翻转「靠边」为「向心」。依据：corr(reg) 在 sb7 为 -0.253、
+        # sb18 ≈ 0（方向库 R42），即「离边缘远 = PPA 更好」的电路存在；翻转后
+        # corr(-reg) = -corr(reg) 变正，外层学习器会把它当新专家加权。
+        sign = float(getattr(self.args, 'regularity_sign', 1.0) or 1.0)
+        return mask * sign
 
     def get_hierarchy_mask(self, macro_to_place):
         """Calculate hierarchy mask using vectorized operations to avoid nested loops.
@@ -1159,6 +1164,73 @@ class PlaceEnv():
         blurred = np.apply_along_axis(lambda r: np.convolve(r, kernel, mode='same'), 1, occ)
         blurred = np.apply_along_axis(lambda c: np.convolve(c, kernel, mode='same'), 0, blurred)
         return blurred
+
+    def get_iopull_mask(self, macro_to_place):
+        """IO 拉力：把连端口的宏拉向它连接的端口（成本 = 到端口引脚的距离）。
+
+        与 port 掩码正交：port 掩码是「避开端口阻挡矩形」的推斥，
+        本掩码是「靠近自己 IO」的吸引——信息来源是 port_info 的静态引脚位置。
+        """
+        grid = self.grid
+        mask = np.zeros((grid, grid))
+        if not self.port_to_net_dict or not self.port_info:
+            return mask
+        if not hasattr(self, '_net_to_ports'):
+            rev = {}
+            for port, nets in self.port_to_net_dict.items():
+                for net in nets:
+                    rev.setdefault(net, []).append(port)
+            self._net_to_ports = rev
+        pins = []
+        for net_name in self.node_to_net_dict.get(macro_to_place, []):
+            for port in self._net_to_ports.get(net_name, []):
+                info = self.port_info.get(port)
+                if info is not None:
+                    pins.append((info['x'] / self.ratio_x, info['y'] / self.ratio_y))
+        if not pins:
+            return mask
+        _, _, sx, sy = self.macro_pos[macro_to_place]
+        xx, yy = np.meshgrid(np.arange(grid) + sx / 2.0,
+                             np.arange(grid) + sy / 2.0, indexing='ij')
+        w = 1.0 / len(pins)
+        for px, py in pins:
+            mask += w * np.sqrt(((xx - px) * self.coef_x) ** 2
+                                + ((yy - py) * self.coef_y) ** 2)
+        return mask
+
+    def get_lookahead_mask(self, macro_to_place):
+        """前瞻拉力：向**未放置**的连通宏的原型引脚位置靠拢（治 wire/df 的 C_t 近视）。
+
+        wire/df 只看已放集合；本掩码对每条 incident net 里尚未放置的宏，
+        用其 prototype 位置估计未来引脚，cost = 到这些虚引脚的距离，W = 1/(|e|-1)。
+        """
+        grid = self.grid
+        mask = np.zeros((grid, grid))
+        placed = set(self.macro_placed)
+        _, _, sx, sy = self.macro_pos[macro_to_place]
+        xx, yy = np.meshgrid(np.arange(grid) + sx / 2.0,
+                             np.arange(grid) + sy / 2.0, indexing='ij')
+        for net_name in self.node_to_net_dict.get(macro_to_place, []):
+            info = self.net_info.get(net_name)
+            if not info:
+                continue
+            members = [m for m in info.get('nodes', {}) if m in self.macro_pos]
+            if len(members) < 2:
+                continue
+            w = 1.0 / (len(members) - 1.0)
+            for nb in members:
+                if nb == macro_to_place or nb in placed:
+                    continue
+                proto = self.macro_pos_prototype.get(nb)
+                if proto is None:
+                    continue
+                ox = info['nodes'][nb].get('x_offset', 0.0) / self.ratio_x
+                oy = info['nodes'][nb].get('y_offset', 0.0) / self.ratio_y
+                pin_x = proto[0] + proto[2] / 2.0 + ox
+                pin_y = proto[1] + proto[3] / 2.0 + oy
+                mask += w * np.sqrt(((xx - pin_x) * self.coef_x) ** 2
+                                    + ((yy - pin_y) * self.coef_y) ** 2)
+        return mask
 
     def _calculate_rectangle_overlap_vectorized(self, positions, macro_w, macro_h, block_rect, coef_x, coef_y):
         """Calculate overlap areas between multiple macro positions and a single blocking rectangle.

@@ -305,6 +305,10 @@ def process_args():
             f"{config_dict['df_mask_mode']!r} is not implemented; supported: "
             f"{sorted(_DF_MASK_MODES)} (see research/DESIGN_dasmp.md)"
         )
+    # reg 符号翻转实验（R42：corr(reg) 在 sb7 为 -0.253）。默认 +1 = 历史行为。
+    config_dict.setdefault('regularity_sign', 1.0)
+    if float(config_dict['regularity_sign']) not in (1.0, -1.0):
+        raise ValueError("regularity_sign must be +1.0 or -1.0")
     opening = apply_reward_opening(config_dict)
     if opening is not None:
         print(
