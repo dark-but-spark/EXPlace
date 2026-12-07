@@ -52,6 +52,10 @@ class ProblemInstance():
         self.results = {}
         self.last_evaluation_valid = True
         self.last_evaluation_failure = ""
+        # warm-start 评估松弛（Batch Dimension 的 checkpoint-reuse 映射）：
+        # 保存上一次评估的 placer 解，下一次评估只更新宏坐标、std cell 从旧解出发。
+        # 默认 cold（warm=False），行为与历史逐位一致。
+        self._warm_pos = None
 
         self.max_width = self.dmp_placedb.xh - self.dmp_placedb.xl
         self.max_height = self.dmp_placedb.yh - self.dmp_placedb.yl
@@ -198,19 +202,21 @@ class ProblemInstance():
 
         return self.dmp_caller.init_db()
 
-    def evaluate(self, macro_pos):
+    def evaluate(self, macro_pos, warm=False):
         if len(macro_pos) == 0:
             self.last_evaluation_valid = False
             self.last_evaluation_failure = "empty_macro_position"
             return float("inf"), float("-inf"), float("-inf")
 
-        self.apply(macro_pos=macro_pos)
+        self.apply(macro_pos=macro_pos, warm=warm)
 
         metric = self.dmp_placer(self.dmp_params, self.dmp_placedb)[-1]
         if isinstance(metric, list):
             gp_hpwl = metric[0][0].hpwl.item()
         else:
             gp_hpwl = metric.hpwl.item()
+        # 保存本次解，供下一次 warm 评估复用（warm=False 时也保存，零行为差异）
+        self._warm_pos = self.dmp_placer.pos[0].data.detach().cpu().numpy().copy()
 
         self.results['placement'] = (self.dmp_placedb.node_x.copy(),
                                     self.dmp_placedb.node_y.copy())
@@ -292,7 +298,7 @@ class ProblemInstance():
         
         return tns, wns
 
-    def apply(self, macro_pos):
+    def apply(self, macro_pos, warm=False):
         xl, yl = self.dmp_placedb.xl, self.dmp_placedb.yl
         xh, yh = self.dmp_placedb.xh, self.dmp_placedb.yh
         for node_id in macro_pos:
@@ -308,8 +314,20 @@ class ProblemInstance():
         place_io.PlaceIOFunction.apply(self.dmp_placedb.rawdb, node_x, node_y)
 
         with th.no_grad():
-            self.dmp_placer.pos[0].data.copy_(
-                th.from_numpy(self.dmp_placer._initialize_position(self.dmp_params, self.dmp_placedb)).to(self.dmp_placer.device) )
+            init_vec = self.dmp_placer._initialize_position(self.dmp_params, self.dmp_placedb)
+            if warm and self._warm_pos is not None:
+                # warm-start：std cell 从上一次的解出发，宏节点用本次的新坐标覆盖。
+                # placer 坐标为 1D [x..., y...] 布局，y 偏移 = num_nodes。
+                new = np.array(self._warm_pos, copy=True)
+                ids = np.array(list(macro_pos.keys()), dtype=np.int64)
+                num_nodes = init_vec.shape[0] // 2
+                new[ids] = init_vec[ids]
+                new[num_nodes + ids] = init_vec[num_nodes + ids]
+                self.dmp_placer.pos[0].data.copy_(
+                    th.from_numpy(new).to(self.dmp_placer.device))
+            else:
+                self.dmp_placer.pos[0].data.copy_(
+                    th.from_numpy(init_vec).to(self.dmp_placer.device) )
     
     def save_placement(self, path):
         self.dmp_placedb.node_x[:] = self.results['placement'][0].copy()
