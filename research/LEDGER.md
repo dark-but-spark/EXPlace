@@ -732,6 +732,26 @@
 
 
 
+## R43 — `g2_polish_probe`（sb18 归档 best）　**真 oracle 抛光探针通过：best 布局不是局部最优，随机单宏平移 10/10 全改善（−0.75~−1.52M）**
+
+- **假设**（RollPlace/C2FPlace 文献支持）：RL 的 best 布局在单宏平移 move class 下仍有
+  可收割的改进 ⇒ hill-climb 终局抛光值得做。
+- **方法**（`script/g2_polish_probe.py`）：归档 best 布局（`20260920_140834` seed 11，
+  gp 274.276M）随机试 10 个合法单宏平移（±5~15 格），每个直接 `evaluate()`。
+- **结果**：**10/10 全部改善**，Δ ∈ [−0.75M, −1.52M]，mean **−1.02M**。
+- **噪声排除（关键 sanity）**：同一布局连评两次 Δ = **+0.036M**（跨进程漂移 ≤0.5M）
+  ⇒ 改善为真，不是评估抖动。
+- **⚠️ 更正 G1/R38 的推断**：R38 说「RL best 布局已近似局部最优（紧凑化只找到 1 次移动）」
+  ——那只对「向邻居质心平移」成立；**随机方向平移仍有 ~1M/宏 的残余误差**。
+  空间是方向敏感的局部最优，不是全局平坦。
+- **结论**：**G2（真 oracle hill-climb 终局抛光）放行**。它是 artifact 侧改进
+  （抛光后数字单列口径，不与学习结论混淆），与文献（RollPlace/C2FPlace 的 refinement）
+  一致。对中位/差布局收益预计更大（G1 显示收益 ∝ 布局质量差）。
+- **下一步**：实现完整 hill-climb（逐宏 × 多方向 × 2–3 passes，keep-best），
+  跑 sb18/sb4/sb1 各一份归档 best；同时补探中等质量布局的 headroom 分布。
+- **产物**：`script/g2_polish_probe.py`、`/tmp/g2_probe/superblue18_g2_probe.json`、
+  `/tmp/g2_sanity.log`。
+
 ## 组会结论（2026-11-26）
 
 - **A1（SE 通道注意力）不做**：只做通道重标定，不解决宏–宏长程依赖，预期 ≤1%，不值得占 GPU。
