@@ -127,7 +127,9 @@ def main():
     a = build_args(args.config, args.benchmark)
     problem = ProblemInstance(a, args.benchmark, init=False)
     env = create_single_env(a, problem)
-    env.macro_pos = {m: tuple(v) for m, v in rects.items()}
+    env.macro_pos = {m: (int(round(v[0])), int(round(v[1])),
+                         int(round(v[2])), int(round(v[3])))
+                     for m, v in rects.items()}
     env.macro_to_place = list(rects.keys())
 
     weights = DEFAULT_WEIGHTS
