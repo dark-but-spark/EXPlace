@@ -198,6 +198,13 @@ tmux new-session -d -s <名字> "cd <root> && RUN_ROOT=<root>/long_runs/<日期_
 | **E10 网格是 11 格不是 12** | df=.50+hier=.30 会让 `reg = 0` | 构造权重时 reg 是残差项，先算一遍再建 config |
 | **`pkill -f <脚本名>` 会打死整个 tmux** | tmux server 的 argv 带会话命令 → 匹配到自己 → 全会话 SIGHUP | **只用 `tmux kill-session -t <名字>`**；要杀子进程就按 `--config` 精确匹配 |
 | **partial run 的 final 不能当真** | 被中断的 run 最后一行只是「中断时的值」 | 归档脚本已按 `SUCCESS` 标记 `complete`，final 只统计完整 run |
+| **DMP 跨进程漂移 ~1.3M** | 同一布局两个进程各评一次，gp 差 1.33M（同进程内连评只差 0.036M） | **跨进程比较必须用「同进程起点→终点」的 Δ 口径**；绝对数字只能同进程内比。这与 Batch Dimension 论文的「different summation order at float32 error floor amplified by chaotic dynamics」是同款现象——是噪声底，不是 bug |
+
+**零副作用开关的三层验证协议**（借自 Batch Dimension 论文的三层等效法）：
+任何默认关闭的开关（`info_masks`、`reward_surrogate_mix`、`regularity_sign`、`macro_order`…）上线前按三层验证：
+① **bitwise**：默认路径与历史逐字节一致（如 `macro_order: maskplace`）；
+② **deterministic pointwise**：对照臂逐 seed 完全一致（如 mc_ctrl/cong_ctrl 275.2/270.7/271.7）；
+③ **ensemble-statistical**：跨进程 gp 分布/sd 一致即可，接受 ~1.3M 的求和顺序漂移当噪声底，**不要求逐位相等**。
 | **OpenROAD-flow 不在 git 里了**（12-02 起） | 新 clone 后 Tier-2 直接失败（`designs/nangate45/.../config_EXPlace.mk` 找不到） | `script/setup_openroad_flow.sh restore`（拉 `vendor/openroad-flow` 分支）；改过那 13 个文件就跑 `... check` |
 
 ---
