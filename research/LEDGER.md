@@ -730,6 +730,49 @@
 - **产物**：`script/analyze_ppo_stats.py`、`src/agent.py::_write_ppo_stats`、
   `reports/figures/fig_ppo_stats.svg`。
 
+## R41 — `20261205_surrmix_b03_sb18`　**surrogate 混合终局奖励：弱阳性（−1.32%），内层侧迄今最强但未过 1 sd**
+
+- **假设**（回放门禁 R38 通过）：终局奖励混入 30% 线性 surrogate 预测（β=0.3），
+  reward 的 episode 排序更接近真实 gp_hpwl ⇒ 改善 best。
+- **配置**：`reward_surrmix_b03_sb18.yaml`（β=0.3、sb18 系数 R²=0.628、fixed 外层、3000 ep、eval=200）；
+  对照 = mc_ctrl/cong_ctrl（已验证逐位等价于 fixed_global 272.55±1.95）。
+- **结果**（best gp_hpwl）：s3 **265.65** / s7 272.19 / s11 269.03 → **268.96 ± 3.27M**，
+  对照 275.2 / 270.7 / 271.7 → 272.55 ± 1.95。
+  **Δ = −3.59M（−1.32%）**，逐 seed −9.55 / +1.49 / −2.67（2/3 同向）。
+  < 1 sd（9.3M）⇒ **弱阳性，不构成结论**；但它是全部内层侧实验里最强的一个
+  （对比 R36 拥挤度 −1.57M、R35 GAE +4.39M 反向），与回放先验（β=0.3 排序 +0.089）方向一致。
+- **下一步**：按 2026-12-01 规则（主结论 n≥5）补 seed 到 n=5 再定；
+  若 n=5 维持 −1.3%±则转正，可扫 β∈{0.1,0.5}（回放里 sb18 的 β=0.5 更好）。
+  ⚠️ Goodhart 声明仍有效：回放证明「数据流形上排序更好」，训练把分布推出去后 β=0.3 的
+  70% proxy 锚定是否够，是 n=5 要回答的。
+
+## R42 — `20261205_unidir_*`（4 电路 × 3 seed）　**uniform+自适应横扫新电路：sb3 −6.84%、sb4 −12.48%、sb7 打平；方向库首版**
+
+- **配置**：`adaptive_global_uniform_ev100`（uniform 起点、ppa_correlation、eval=100、3000 ep）。
+- **结果**（best mean ± sd）：
+
+| 电路 | uniform 自适应 | 对照 fixed | Δ | 方向（reg/hier/df/wire，final） | corr 主导 |
+|---|---|---|---|---|---|
+| sb3 | 642.17 ± 11.11M | 689.32M（R6 fixed） | **−6.84%** | .197/.302/.227/.225 | df +0.304 |
+| sb4 | 388.05 ± 11.28M | 443.38M（归档 fixed） | **−12.48%** | .209/.290/.253/.198 | **hier +0.520** |
+| sb7 | 910.60 ± 49.42M | 907.84M（base_sb7 fixed） | +0.30%（平） | .110/.347/.166/.326 | **wire +0.507**（reg corr −0.253） |
+| sb10 | 918.46 ± 9.69M | —（首个数据点） | — | .145/.261/.364/.180 | hier +0.334 ≈ df +0.321 |
+| sb18 | — | — | — | .165/.189/.394/.201（n=18） | df +0.405 |
+| sb1 | — | — | — | .209/.211/.292/.239（n=7） | df +0.500 |
+
+- **结论**：
+  1. **主导专家随电路变化**：df（sb18/sb1/sb3）、hier（sb4/sb10）、wire（sb7）——
+     与 R39（LOBO 崩塌 = 电路特异标定）互证，**方向库的电路特异先验命题成立**。
+  2. sb3 uniform 自适应 −6.84% > R6 的 reg-heavy init 自适应 −3.19% ⇒ 「逃离 reg-heavy 先验」
+     再次是主收益来源。
+  3. **surtrig_sb4 seed7 = 388.66M ≈ unidir sb4 均值 388.05M** ⇒ surrogate 触发器在 sb4 上
+     没有超过普通 uniform 自适应；且 surtrig_sb4 的 seed 3/11 停在 ep=10（flaky 早退被误标
+     SUCCESS，按规则不计入，需重跑才能给 surtrig 在 sb4 下结论）。
+  4. sb7 上 uniform 自适应与 fixed 打平（两个都 ~910M，sd ~50M）⇒ sb7 是高噪声电路，
+     且 wire 主导方向与 sb18/sb1 截然不同。
+  5. weight ≠ corr 再次可见（sb3：hier 权重 .302 但 corr 仅 +0.185）。
+- **产物**：`/tmp/direction_library.json`（`extract_direction_library.py` 全库输出）。
+
 ## 组会结论（2026-11-26）
 
 - **A1（SE 通道注意力）不做**：只做通道重标定，不解决宏–宏长程依赖，预期 ≤1%，不值得占 GPU。
