@@ -163,6 +163,12 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
       ④ 成本——含在 step 内（全 step ~412ms）。
       下一步：等 ppo_stats 内层诊断确认欠拟合方向 → sb18 × fixed 外层 × 3 seed A/B。
       sb4 归档布局太少（仅 5 个 order run），Part B 数据不足，A/B 也别选 sb4（R34 教训：sd 27M）。
+- [x] **正交候选门禁（2026-12-07，`script/mask_orthogonality_diag.py`）**：iopull（端口拉力）与
+      lookahead（前瞻拉力）**淘汰**——像素 ρ vs wire = **1.000 / 0.967**（早期画布上 wire 的
+      端点主要是端口/原型引脚，两个候选实际是 wire 的子集/复制）；congestion 通过（max|ρ|=0.149）
+      但已被 R36 证伪过（info 通道无效应）。候选池结论：**没有新的正交算法活下来**，
+      唯一在测的「新方向」是 reg 符号翻转（−reg，corr(reg) 符号翻转电路的重塑，
+      `queue_20261207_regneg`，sb18×3 + sb7×3，对照 = queue_20261207_unidir_ev100 / unidir sb7）。
 
 - [ ] **宏放置顺序 v2：重要性排序 + 合成 score（双轨验证）**（IDEA_LIBRARY §12.3/§12.4）：
       **阶段 0 已完成**（`script/order_feature_diagnostics.py`，0 GPU）：sb18 只有 57 宏/61 宏间 net，
