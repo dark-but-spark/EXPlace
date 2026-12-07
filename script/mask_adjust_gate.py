@@ -56,11 +56,13 @@ def find_layout(bench, tag="best_gp_hpwl"):
 
 def legal_at(rects, m, nx, ny, grid):
     _, _, sx, sy = rects[m]
+    sx, sy = int(round(sx)), int(round(sy))
     if nx < 0 or ny < 0 or nx + sx > grid or ny + sy > grid:
         return False
     for mm, (ox, oy, osx, osy) in rects.items():
         if mm == m:
             continue
+        ox, oy, osx, osy = int(round(ox)), int(round(oy)), int(round(osx)), int(round(osy))
         if nx < ox + osx and ox < nx + sx and ny < oy + osy and oy < ny + sy:
             return False
     return True
@@ -85,6 +87,7 @@ def set_placed_env(env, rects, skip=None):
     env.reset_net_to_macro()
     for m in env.macro_placed:
         x, y, sx, sy = rects[m]
+        x, y, sx, sy = int(round(x)), int(round(y)), int(round(sx)), int(round(sy))
         env._occupied[x:x + sx, y:y + sy] = True
         for net_name in env.node_to_net_dict.get(m, []):
             if net_name in env.net_to_macro:
