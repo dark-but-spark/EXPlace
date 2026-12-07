@@ -752,6 +752,25 @@
 - **产物**：`script/g2_polish_probe.py`、`/tmp/g2_probe/superblue18_g2_probe.json`、
   `/tmp/g2_sanity.log`。
 
+## R44 — `mask_adjust_gate`（sb18 归档 best）　**mask 分数终局调整：mask 目标余量仅 0.18%，gp 传导 −0.64M（小于跨进程漂移）——proxy 变体关闭**
+
+- **假设**（WireMask-BBO 的 proxy 变体）：放完所有宏后按加权 mask 分数做终局调整，
+  再把调整后布局拿去评估；调整数据可留存训内层模型。
+- **方法**（`script/mask_adjust_gate.py`）：归档 best 布局重建放置状态；逐宏在其余宏
+  固定下算加权掩码图（方向库 sb18 收敛方向 [.165/.189/.394/.201] + port .05），
+  每宏试 16 个附近合法候选 keep-best；再对原/调整后布局跑 `evaluate()`。
+- **结果**：
+  - **mask 目标余量 = 0.18%**（10.628 → 10.609，仅 4/57 个宏移动）⇒ 逐步构造已逼近
+    mask 目标的最优，**调整无肉**（结构性结论，不是偶然）；
+  - **gp_hpwl 273.207 → 272.565M（−0.642M，−0.23%）**：低于噪声底 9.3M，
+    甚至**小于 DMP 跨进程漂移（~1.3M）** ⇒ 连「改善」都不能算；
+    tns −122.44→−120.64（略好）、wns −28.70→−29.43（略差）。
+- **判决：关闭**。mask 分数调整（proxy 驱动）在「逐步构造已是最优 + proxy→gp 传导失败」
+  双重机制下不成立——这是 G1（紧凑化）/R33（朝向）之后第三次 proxy→gp 传导证伪。
+  调整数据训内层的设想随 proxy 驱动一起关闭（0.18% 余量产不出值得蒸馏的 delta）；
+  **oracle 驱动版本（G2 hill-climb 抛光，在跑）仍是同一架构的活变体**。
+- **产物**：`script/mask_adjust_gate.py`、`/tmp/mask_adjust/superblue18_mask_adjust_gate.json`。
+
 ## 组会结论（2026-11-26）
 
 - **A1（SE 通道注意力）不做**：只做通道重标定，不解决宏–宏长程依赖，预期 ≤1%，不值得占 GPU。
