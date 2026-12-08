@@ -44,7 +44,8 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 - [ ] 使用有界 latest-wins 队列，避免旧 placement 堵塞训练。
 - [ ] 记录 evaluator version，过期结果不更新 adaptive reward weights。
 - [ ] 实现 DREAMPlace standard-cell warm start，并与冷启动做单独消融。
-- [ ] 评估是否可以直接更新 `dmp_placer.pos`，减少重复 PlaceDB/初始化开销。
+- [x] ~~评估是否可以直接更新 `dmp_placer.pos`~~ —— **已证伪（R45）**：warm-start 把 DMP 锁进旧盆地，
+      Δgp 最大 +41.8M，等效门禁否决。
 - [ ] 将 DEF、PNG、model checkpoint 写入独立 writer process，主训练循环不等待磁盘。
 - [ ] 对评估结果增加 placement hash/cache，避免相同 placement 重复跑 DREAMPlace。
 

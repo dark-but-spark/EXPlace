@@ -771,6 +771,59 @@
   **oracle 驱动版本（G2 hill-climb 抛光，在跑）仍是同一架构的活变体**。
 - **产物**：`script/mask_adjust_gate.py`、`/tmp/mask_adjust/superblue18_mask_adjust_gate.json`。
 
+## R45 — `warm_eval_check`（sb18，9 变体链）　**warm-start 评估松弛：等效门禁否决（Δ 最大 +41.8M）**
+
+- **假设**（Batch Dimension 的 checkpoint-reuse 映射）：DMP 评估从上次解 warm-start，可提速 2–5×。
+- **方法**（`script/warm_eval_check.py`）：归档 best 布局生成 9 个链式变体（每次 +1 随机合法平移），
+  cold 链（每次 `_initialize_position`）vs warm 链（v0 冷启、后续从上一次解出发），
+  判定按三层协议第 ② 层（pointwise：逐变体 Δgp 应 ≈0）。
+- **结果**：**Δgp(warm−cold)：min +2.71M / mean +21.10M / max +41.82M**，且呈交替模式
+  （v3/v5/v7 warm 到 ~313.9M vs cold ~275M）⇒ warm-start 把 DMP 锁进**旧布局的局部盆地**，
+  宏配置一变就回不到新最优。耗时 cold 254.7s vs warm 202.6s（仅 ×1.26）。
+- **判决：否决**。机制差异决定了微磁学的类比如期失效：他们的轨迹只差噪声种子，
+  我们的「轨迹」之间变的是约束结构（宏位置）⇒ warm 的惯性是偏差不是加速。
+  **不进训练评估、不进抛光 oracle**。已写回 TODO P1（`dmp_placer.pos` 复用条目关闭）。
+- **产物**：`script/warm_eval_check.py`、`/tmp/warm_eval/superblue18_warm_eval_check.json`。
+
+## R46 — `g2_polish`（sb18/sb4/sb1 归档 best）　**真 oracle 抛光三电路全部改善：−3.13 / −3.82 / −13.63M；组合启示 = 大移动+oracle**
+
+- **方法**（`script/g2_polish.py`）：逐宏 × 14 方向 ±5~15 格 keep-best，oracle = `evaluate()`，
+  2 passes，预算 250–300 次评估/电路（候选轮关 OpenTimer 提速）。
+- **结果**（同进程口径）：
+
+| 电路 | 布局质量 | 起点 | 终点 | Δ | 移动数 | pass 0/1 分解 |
+|---|---|---|---|---|---|---|
+| sb18 | 好 | 272.945 | 269.820 | **−3.125M（−1.14%）** | 13 | 10 / 3 |
+| sb4 | 差 | 479.918 | 476.097 | **−3.821M（−0.80%）** | 10 | 10 / 0（预算尽） |
+| sb1 | 中 | 475.288 | 461.657 | **−13.631M（−2.87%）** | 8 | 8 / 0（预算尽） |
+
+- **结论**：
+  1. 三电路方向一致为负 ⇒ R43 探针成立，**RL best 布局普遍存在 1–3% 的抛光余量**；
+  2. **关键交叉对照**：sb4 同一份布局上，紧凑化（proxy 引导大移动）−18.0M vs
+     hill-climb（oracle 小移动）−3.8M ⇒ **大移动找盆地、oracle 定去留的组合才是完整答案**——
+     纯 oracle 小步长在 250 次评估预算内够不到结构性重组，纯 proxy 大移动（G1/R44）没有真值把关；
+  3. sb1 的 hill-climb（−13.6M）反而超过紧凑化（−6.3M）⇒ 两种 move class 互补，不是替代；
+  4. 口径纪律：跨进程漂移 ~1.3M，抛光数字只能以「同进程起点→终点」引用。
+- **下一步**：实现「proxy 大移动（紧凑化 pass）→ oracle hill-climb 收尾」的两段式抛光，
+  在 sb4 上验证叠加收益（预期 >18M）；然后批量抛光归档 best，单列 polished 口径。
+- **产物**：`/tmp/g2_polish/{superblue18,superblue4,superblue1}_g2_polish.json`、
+  抛光后布局 `*_polished_macro_pos.pt`。
+
+## R47 — `20261207_regneg_sb18`　**reg 符号翻转在 sb18：决定性有害（+22.9M，3/3 全坏）——reg 的靠边先验是承重墙**
+
+- **假设**（方向库 R42：sb18 corr(reg)≈−0.014≈0）：corr 为零意味着 reg 可翻转，
+  `regularity_sign: -1` 应无害或有益。
+- **配置**：`adaptive_global_uniform_ev100_regneg`（uniform + adaptive + eval=100 + reg 翻转），
+  sb18 × 3 seed；对照 = `20261207_unidir_sb18_ev100`（同配置 reg 正向，3 seed）。
+- **结果**：regneg **286.24 / 289.06 / 289.29M（mean 288.20M）** vs 对照
+  **263.40 / 265.90 / 266.62M（mean 265.31M）** ⇒ **Δ = +22.89M（+8.63%），
+  3/3 seed 全部更坏（逐 seed +22.84 / +23.16 / +22.91M）**，远超 sd 9.3M。
+- **结论**：**corr(reg)≈0 是边缘线性相关的读数，不是「reg 无作用」**——reg 的靠边先验
+  在奖励结构里是承重的（它塑造全局放置模式），翻转它比拿掉它更糟（R26 的 prior 拆除
+  也坏，但机制不同）。**`regularity_sign` 默认 +1 锁定，sb18 不再尝试翻转**；
+  sb7（corr_reg=−0.253 的干净检验）在跑中，按同一判据单独判定。
+- **产物**：`config/adaptive_global_uniform_ev100_regneg.yaml`、`queue_20261207_regneg/`。
+
 ## 组会结论（2026-11-26）
 
 - **A1（SE 通道注意力）不做**：只做通道重标定，不解决宏–宏长程依赖，预期 ≤1%，不值得占 GPU。
