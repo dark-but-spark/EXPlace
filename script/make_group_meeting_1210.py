@@ -3,7 +3,8 @@
 
 输出目录：.local/group_meeting_2026-12-10/
     OUTLINE.md          ← 汇报大纲（每页讲什么、配哪张图、一句话结论）
-    figures/fig1..fig6.{svg,png}
+    BY_DIRECTION.md     ← 按方向归档（一个方向一节，只放本方向数据）
+    figures/fig1..fig6.png   （只出 PNG）
 
 数据源（全部现算，不手写数字）：
     .local/week_1207.json                          ← 服务器上从 run 目录算出的逐 seed best
@@ -70,11 +71,11 @@ def style(ax, title, xlabel=None, ylabel=None, grid_axis="x"):
 
 
 def save(fig, name):
+    """只出 PNG（2026-12-10：组会暂时不需要可编辑 SVG）。"""
     os.makedirs(FIG, exist_ok=True)
-    for ext in ("svg", "png"):
-        path = os.path.join(FIG, f"{name}.{ext}")
-        fig.savefig(path, facecolor=C["page"], dpi=200 if ext == "png" else None)
-        print("wrote", os.path.relpath(path, ROOT))
+    path = os.path.join(FIG, f"{name}.png")
+    fig.savefig(path, facecolor=C["page"], dpi=200)
+    print("wrote", os.path.relpath(path, ROOT))
     plt.close(fig)
 
 
