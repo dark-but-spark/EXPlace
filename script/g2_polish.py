@@ -74,6 +74,8 @@ def main():
     ap.add_argument("--cpu", action="store_true")
     ap.add_argument("--max-evals", type=int, default=0,
                     help="评估预算上限（0 = 不限）")
+    ap.add_argument("--compact-first", action="store_true",
+                    help="两段式：先 proxy 大移动（紧凑化），再 oracle hill-climb")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
@@ -93,6 +95,20 @@ def main():
 
     a = build_args(args.config, args.benchmark, use_cuda=not args.cpu)
     problem = ProblemInstance(a, args.benchmark, init=True)
+    orig_rects = dict(rects)
+    orig_gp, _, _ = problem.evaluate(orig_rects)
+    print(f"[g2] original: gp={orig_gp/1e6:.3f}M", flush=True)
+
+    compact_info = None
+    if args.compact_first:
+        from compaction_gate import greedy_compact
+        rects, n_moves, n_moved, comp_hpwl = greedy_compact(env, rects, args.grid)
+        comp_gp, _, _ = problem.evaluate(rects)
+        compact_info = {"moves": n_moves, "moved_macros": n_moved,
+                        "gp_compacted": comp_gp}
+        print(f"[g2] compact-first: {n_moves} 次移动/{n_moved} 宏, "
+              f"gp={comp_gp/1e6:.3f}M ({(comp_gp-orig_gp)/1e6:+.3f}M)", flush=True)
+
     start_gp, tns0, wns0 = problem.evaluate(rects)
     cur_gp = start_gp
     print(f"[g2] baseline: gp={cur_gp/1e6:.3f}M tns={tns0:.2f} wns={wns0:.2f}", flush=True)
@@ -145,8 +161,11 @@ def main():
     report = {
         "benchmark": args.benchmark, "layout": path, "macros": len(rects),
         "evals": evals,
+        "gp_original": orig_gp,
         "gp_start": start_gp, "gp_end": gp_end,
         "gp_delta": gp_end - start_gp,
+        "gp_total_delta": gp_end - orig_gp,
+        "compact_first": compact_info,
         "tns_start": tns0, "tns_end": tns_end,
         "wns_start": wns0, "wns_end": wns_end,
         "moves": moves,
