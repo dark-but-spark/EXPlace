@@ -254,22 +254,26 @@ def page(title, sub, els, no):
 
 
 def panel(method, group, verdict, vcolor, concl):
-    x, w = 622, 314
-    return [rect("mh", [x, 88, w, 18], "$mid"),
-            txt("ml", [x + 5, 89, w - 10, 15], "这张图的方法", 10, "#FFFFFF", True),
-            txt("mt", [x, 110, w, 152], method, 9.6, "$text", lh=1.45),
-            rect("gh", [x, 270, w, 18], "$deep"),
-            txt("gl", [x + 5, 271, w - 10, 15], "实验组（run 批次）", 10, "#FFFFFF", True),
-            txt("gt", [x, 292, w, 92], group, 8.8, "$text", lh=1.42),
-            rect("vr", [x, 392, w, 26], vcolor, name="roundRect"),
-            txt("vt", [x + 6, 395, w - 12, 20], verdict, 10, "#FFFFFF", True,
+    """左栏：① 算法 ② 实验组 ③ 结论；图放右侧。"""
+    x, w = 24, 384
+    return [rect("mh", [x, 84, w, 20], "$mid"),
+            txt("ml", [x + 6, 86, w - 12, 16], "① 算法（这张图的数字怎么算出来）", 10.5, "#FFFFFF", True),
+            txt("mt", [x, 108, w, 146], method, 9.8, "$text", lh=1.45),
+            rect("gh", [x, 260, w, 20], "$deep"),
+            txt("gl", [x + 6, 262, w - 12, 16], "② 实验组（对应的 run 批次）", 10.5, "#FFFFFF", True),
+            txt("gt", [x, 284, w, 84], group, 8.8, "$text", lh=1.42),
+            rect("vh", [x, 374, w, 20], "$light"),
+            txt("vl", [x + 6, 376, 96, 16], "③ 结论", 10.5, "$deep", True),
+            rect("vr", [x + 100, 375, w - 100, 18], vcolor, name="roundRect"),
+            txt("vt", [x + 104, 376, w - 108, 16], verdict, 9.8, "#FFFFFF", True,
                 align=["center", "top"]),
-            txt("ct", [x, 426, w, 68], concl, 9.6, "$text", lh=1.42)]
+            txt("ct", [x, 400, w, 98], concl, 9.8, "$text", lh=1.45)]
 
 
 def figpage(no, title, sub, figname, method, group, verdict, vcolor, concl):
-    els = [img("i", [24, 84, 580, 408], figname)]
-    return page(title, sub, els + panel(method, group, verdict, vcolor, concl), no)
+    els = panel(method, group, verdict, vcolor, concl)
+    els.append(img("i", [420, 84, 516, 412], figname))
+    return page(title, sub, els, no)
 
 
 def main():
