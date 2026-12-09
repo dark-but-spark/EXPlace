@@ -148,6 +148,13 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 
 ## P2: 新优化维度（权重空间已饱和，往这几处找增量）
 
+- [ ] **方向库 warm 首测（corr 归一化先验，在跑）**（`queue_20261209_warmdir`）：
+      sb4 warm `[0.087,0.392,0.257,0.214,0.05]`（corr: hier 主导）× seed 3/7/11，对照 = unidir sb4 388.05M；
+      sb7 warm `[0.000,0.358,0.208,0.385,0.05]`（corr: wire 主导、reg clip 到 0）× seed 3/7/11，
+      对照 = unidir sb7 910.60M。依据 = corr 归一化（clip(corr,0)/Σ×0.95+port），
+      剔除 mean-final 里的 uniform 锚点污染（weight = 0.75·EMA(corr 目标) + 0.25·prior）。
+      通过 = 「电路特异先验」从描述变为可执行资产；不通过 = 方向库降级为描述性材料。
+
 - [x] **拥挤度 info mask（0 GPU 验证通过，待训练 A/B）**（commit c8edfd0 / ab452c7 / 4400de3）：
       `info_masks: [congestion]` = 观测专用通道（不进 reward、不进 soft mask），
       高斯模糊 occupancy（σ=5 格）；`place_env`/`state_parsing`/`cnn`/`main` 管道已打通。
