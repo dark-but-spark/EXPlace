@@ -1,0 +1,7 @@
+# RUN_ROOT	CONFIG	BENCH	SEED	VARIANTS
+20261209_warmdir_sb4_s3	warmdir_sb4_corr	superblue4	3	adaptive_global
+20261209_warmdir_sb4_s7	warmdir_sb4_corr	superblue4	7	adaptive_global
+20261209_warmdir_sb4_s11	warmdir_sb4_corr	superblue4	11	adaptive_global
+20261209_warmdir_sb7_s3	warmdir_sb7_corr	superblue7	3	adaptive_global
+20261209_warmdir_sb7_s7	warmdir_sb7_corr	superblue7	7	adaptive_global
+20261209_warmdir_sb7_s11	warmdir_sb7_corr	superblue7	11	adaptive_global
