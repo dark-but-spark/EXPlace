@@ -121,28 +121,52 @@ def fig1_effects():
     save(fig, "fig1_effects_vs_noise")
 
 
-# ---------------------------------------------------------------- fig2
+# ---------------------------------------------------------------- fig2（雷达，0 在半径一半）
 def fig2_dirlib():
+    """每个电路一张雷达：4 个方向为轴，0 点落在半径一半（向外正、向内负）。
+
+    灰色虚线 = 六个电路的平均方向，用来判断"这个电路偏离总体多少"。
+    """
     lib = dirlib_stats()
-    circ = sorted(lib)
-    M = np.array([lib[c]["corr"] for c in circ])
-    fig, ax = plt.subplots(figsize=(7.4, 3.8), dpi=200)
+    circ = [c for c in ("superblue18", "superblue1", "superblue4",
+                        "superblue3", "superblue10", "superblue7") if c in lib]
+    overall = np.mean([lib[c]["corr"] for c in circ], axis=0)
+    angles = np.linspace(0, 2 * np.pi, 4, endpoint=False).tolist()
+    angles_c = angles + angles[:1]
+    vmax = 0.6
+
+    fig = plt.figure(figsize=(12.4, 6.2), dpi=200)
     fig.patch.set_facecolor(C["page"])
-    ax.set_facecolor("white")
-    im = ax.imshow(M, cmap="RdBu_r", vmin=-0.6, vmax=0.6, aspect="auto")
-    ax.set_xticks(range(4))
-    ax.set_xticklabels(MASKS, fontsize=11, color=C["deep"])
-    ax.set_yticks(range(len(circ)))
-    ax.set_yticklabels([f"{c} (n={lib[c]['n']})" for c in circ], fontsize=9.5)
-    for i in range(len(circ)):
-        for j in range(4):
-            ax.text(j, i, f"{M[i, j]:+.2f}", ha="center", va="center", fontsize=9,
-                    color="white" if abs(M[i, j]) > 0.35 else C["text"])
-    ax.set_title("方向库：各电路上四个专家的秩相关均值（uniform 起点 run）",
-                 fontsize=11.5, color=C["deep"], pad=8)
-    fig.colorbar(im, ax=ax, fraction=0.032, pad=0.02)
-    fig.tight_layout()
-    save(fig, "fig2_direction_library")
+    for i, c in enumerate(circ):
+        ax = fig.add_subplot(2, 3, i + 1, polar=True)
+        ax.set_facecolor("white")
+        ax.set_theta_offset(np.pi / 2)
+        ax.set_theta_direction(-1)
+        ax.set_ylim(-vmax, vmax)                     # ← 0 在半径一半
+        ax.set_xticks(angles)
+        ax.set_xticklabels(MASKS, fontsize=10.5, color=C["deep"], weight="bold")
+        ax.set_yticks([-vmax, 0, vmax])
+        ax.set_yticklabels([f"-{vmax:.1f}", "0", f"+{vmax:.1f}"], fontsize=7.5, color=C["gray"])
+        ax.grid(color="#E3EEF7", lw=0.8)
+        ax.spines["polar"].set_color(C["light"])
+        ax.plot(np.linspace(0, 2 * np.pi, 240), np.zeros(240), lw=1.8, ls=(0, (5, 3)),
+                color=C["gray"], zorder=3)
+        ax.plot(angles_c, list(overall) + [overall[0]], lw=1.4, ls="--",
+                color=C["light"], zorder=3)
+        vals = lib[c]["corr"]
+        dom = MASKS[int(np.argmax(vals))]
+        col = C["green"] if dom == "df" else (C["mid"] if dom == "hier" else C["orange"])
+        ax.plot(angles_c, list(vals) + [vals[0]], lw=2.2, marker="o", ms=5,
+                color=col, zorder=4)
+        for a, v in zip(angles, vals):
+            ax.annotate(f"{v:+.2f}", (a, v), textcoords="offset points", xytext=(0, 6),
+                        ha="center", fontsize=8, color=col)
+        ax.set_title(f"{c}（n={lib[c]['n']}）　主导：{dom}", fontsize=11,
+                     color=C["deep"], pad=14)
+    fig.suptitle("方向库（雷达，0 环 = 半径一半）：实线 = 该电路，浅虚线 = 六电路平均",
+                 fontsize=12.5, color=C["deep"], x=0.02, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    save(fig, "fig2_direction_library_radar")
 
 
 # ---------------------------------------------------------------- fig3
@@ -265,7 +289,7 @@ OUTLINE = """# 组会大纲（2026-12-10）
 - **10 个关闭里 8 个是「效应小于噪声」**，不是「方法错」；
 - 两个绿色：uniform+密集评估 −7.24M（SE 0.80）、surrmix −4.43M（SE 1.04）。
 
-## 3. 图 2：方向库（`fig2_direction_library`）
+## 3. 图 2：方向库雷达（`fig2_direction_library_radar`）
 
 - 6 个电路 × 4 个专家的 corr 均值（uniform 起点的 run，自动识别）；
 - **df 主导 sb1 / sb18 / sb3**（+0.30 ~ +0.47）；**hier 主导 sb4 / sb10**；**wire 主导 sb7**；
