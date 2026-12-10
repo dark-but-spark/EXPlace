@@ -92,8 +92,9 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
       回放门禁（`script/surrogate_reward_mix_replay.py`，210 run）：β=0.3 的混合 reward
       在全部 4 个电路上 within-run Spearman(cost, gp) 不输现状
       （sb18 0.344→**0.433**、sb4 0.500→0.565、sb3 0.590→0.665、sb1 0.581→0.584）⇒
-      现状 reward 在 sb18 上是最弱一环。A/B：`reward_surrmix_b03_sb18`（β=0.3、sb18 系数 R²=0.628、
-      fixed 外层）× seed 3/7/11 在跑（`queue_20261205_surrmix`），对照 = mc_ctrl 272.55±1.95（已有）。
+      现状 reward 在 sb18 上是最弱一环。A/B 已转正（R52）：n=5，臂 268.12M vs 对照 275.40M，
+      Δ = −7.29M（−2.65%），4/5 配对同向，t≈2.35——内层改动史上最强证据。
+      下一步：β 扫描 {0.1, 0.5} + sb4/sb1 系数扩展。
       通过后：β 扫描 {0.1, 0.5} + sb4/sb1 系数拟合扩展。
 - [ ] 再考虑加入 Post-GRT 标签和 PPAPlace 风格 dual-stream predictor。
 - [ ] 仅在 surrogate 稳定后，将其用于 adaptive weight 或 terminal reward。
@@ -148,12 +149,9 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
 
 ## P2: 新优化维度（权重空间已饱和，往这几处找增量）
 
-- [ ] **方向库 warm 首测（corr 归一化先验，在跑）**（`queue_20261209_warmdir`）：
-      sb4 warm `[0.087,0.392,0.257,0.214,0.05]`（corr: hier 主导）× seed 3/7/11，对照 = unidir sb4 388.05M；
-      sb7 warm `[0.000,0.358,0.208,0.385,0.05]`（corr: wire 主导、reg clip 到 0）× seed 3/7/11，
-      对照 = unidir sb7 910.60M。依据 = corr 归一化（clip(corr,0)/Σ×0.95+port），
-      剔除 mean-final 里的 uniform 锚点污染（weight = 0.75·EMA(corr 目标) + 0.25·prior）。
-      通过 = 「电路特异先验」从描述变为可执行资产；不通过 = 方向库降级为描述性材料。
+- [x] ~~**方向库 warm 首测（corr 归一化先验）**~~ —— **已证伪（R53）**：sb4 +6.76M（更差）、
+      sb7 −12.89M（略好），全在噪声内、方向不一致 ⇒ warm 先验不优于 uniform，
+      方向库降级为描述性资产。uniform 锚点已捕获「逃离 reg-heavy」全部收益。
 
 - [x] **拥挤度 info mask（0 GPU 验证通过，待训练 A/B）**（commit c8edfd0 / ab452c7 / 4400de3）：
       `info_masks: [congestion]` = 观测专用通道（不进 reward、不进 soft mask），
