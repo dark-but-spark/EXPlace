@@ -829,7 +829,9 @@
   ⚠️ 因此 reg 符号的正确表述是：**sb18 上正号是承重墙（决定性证据）；sb7 上负号可能真但测不出**。
 - **产物**：`config/adaptive_global_uniform_ev100_regneg.yaml`、`queue_20261207_regneg/`。
 
-## R48 — `20261205_surrmix_b03_sb18` n=5　**surrogate 混合奖励转正：−7.29M（−2.65%），4/5 配对同向，t≈2.35——内层改动史上最强证据**
+## R52 — `20261205_surrmix_b03_sb18` n=5　**surrogate 混合奖励转正：−7.29M（−2.65%），4/5 配对同向，t≈2.35——内层改动史上最强证据**
+
+> ⚠️ 编号修正（2026-12-10）：本条原编号 R48，与同周归档的 R48（ev100 饱和）重复，改记为 R52。
 
 - **算法**（surrmix）：终局奖励 = (1−β)·proxy 加权和 + β·(−线性 surrogate 预测 gp_hpwl)，
   β=0.3；surrogate = gp_hpwl ≈ Σbᵢ·proxyᵢ（跨 160+ run 评估点 OLS 拟合，sb18 R²=0.628）。
@@ -843,7 +845,9 @@
 - **下一步**：β 扫描 {0.1, 0.5}（sb18 回放里 0.5 更好但 sb1/sb3 差）+ sb4/sb1 系数扩展；
   若 β 扫描保持正向，surrmix 成为 sb18 的候选默认配方之一。
 
-## R49 — `20261209_warmdir_{sb4,sb7}`　**方向库 warm（corr 归一化先验）：混合噪声内，不优于 uniform——方向库降级为描述性资产**
+## R53 — `20261209_warmdir_{sb4,sb7}`　**方向库 warm（corr 归一化先验）：混合噪声内，不优于 uniform——方向库降级为描述性资产**
+
+> ⚠️ 编号修正（2026-12-10）：本条原编号 R49，与同周归档的 R49（sb4 fixed vs uniform）重复，改记为 R53。
 
 - **假设**：corr 归一化方向（剔除 uniform 锚点污染）作为 warm 先验应优于 uniform 起点。
 - **结果**：
@@ -859,7 +863,9 @@
   起点的杠杆主要在「是否逃离 reg-heavy」，不在「选哪个专家」。
 - **产物**：`config/warmdir_sb4_corr.yaml`、`warmdir_sb7_corr.yaml`、`queue_20261209_warmdir/`。
 
-## R50 — `g2_polish --compact-first`（sb4）　**两段式抛光验证：proxy 大移动 −18.4M + oracle 收尾 −2.5M = 总 −20.85M（−4.34%）**
+## R54 — `g2_polish --compact-first`（sb4）　**两段式抛光验证：proxy 大移动 −18.4M + oracle 收尾 −2.5M = 总 −20.85M（−4.34%）**
+
+> ⚠️ 编号修正（2026-12-10）：本条原编号 R50，与同周归档的 R50（surtrig sb4）重复，改记为 R54。
 
 - **方法**：stage 1 紧凑化（proxy 引导大移动，0 oracle 成本）→ stage 2 oracle hill-climb。
 - **结果**：480.480M →（紧凑化，73 次移动/62 宏）462.082M（**−18.398M**）
