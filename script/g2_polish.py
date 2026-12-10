@@ -51,6 +51,39 @@ def find_layout(bench, tag="best_gp_hpwl"):
     return th.load(hits[0], map_location="cpu", weights_only=False), hits[0]
 
 
+def find_best_layout(bench, tag="best_gp_hpwl"):
+    """批量抛光用：按各 run 的 physical_evaluations.csv 选 best gp_hpwl 最优的布局。"""
+    import csv
+    pat = f"long_runs/*/*/{bench}/seed_*/*/rl_logs/{bench}/*/placement/{tag}_macro_pos.pt"
+    best_gp, best_path = None, None
+    for path in sorted(glob.glob(pat)):
+        csv_path = os.path.join(os.path.dirname(os.path.dirname(path)),
+                                "physical_evaluations.csv")
+        if not os.path.exists(csv_path):
+            continue
+        gp = None
+        with open(csv_path, encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                try:
+                    valid = int(row.get("valid", 1))
+                except ValueError:
+                    valid = 1
+                if not valid:
+                    continue
+                try:
+                    v = float(row["gp_hpwl"])
+                except (KeyError, ValueError):
+                    continue
+                if v > 0:
+                    gp = v if gp is None else min(gp, v)
+        if gp is not None and (best_gp is None or gp < best_gp):
+            best_gp, best_path = gp, path
+    if best_path is None:
+        return None, None
+    import torch as th
+    return th.load(best_path, map_location="cpu", weights_only=False), best_path
+
+
 def legal(rects, m, nx, ny, grid):
     _, _, sx, sy = rects[m]
     if nx < 0 or ny < 0 or nx + sx > grid or ny + sy > grid:
@@ -76,13 +109,18 @@ def main():
                     help="评估预算上限（0 = 不限）")
     ap.add_argument("--compact-first", action="store_true",
                     help="两段式：先 proxy 大移动（紧凑化），再 oracle hill-climb")
+    ap.add_argument("--layout-pick", choices=["first", "best"], default="first",
+                    help="first=字母序第一个布局；best=全库 best gp_hpwl 最优布局")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
     import torch as th
     from problem_instance import ProblemInstance
 
-    layout, path = find_layout(args.benchmark, args.layout_tag)
+    if args.layout_pick == "best":
+        layout, path = find_best_layout(args.benchmark, args.layout_tag)
+    else:
+        layout, path = find_layout(args.benchmark, args.layout_tag)
     if layout is None:
         raise SystemExit(f"no {args.layout_tag}_macro_pos.pt for {args.benchmark}")
     if isinstance(layout, dict) and "macro_pos" in layout:

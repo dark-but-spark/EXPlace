@@ -1,0 +1,7 @@
+# RUN_ROOT	CONFIG	BENCH	SEED	VARIANTS
+20261210_betascan_b01_sb18_s3	reward_surrmix_b01_sb18	superblue18	3	fixed_global
+20261210_betascan_b01_sb18_s7	reward_surrmix_b01_sb18	superblue18	7	fixed_global
+20261210_betascan_b01_sb18_s11	reward_surrmix_b01_sb18	superblue18	11	fixed_global
+20261210_betascan_b05_sb18_s3	reward_surrmix_b05_sb18	superblue18	3	fixed_global
+20261210_betascan_b05_sb18_s7	reward_surrmix_b05_sb18	superblue18	7	fixed_global
+20261210_betascan_b05_sb18_s11	reward_surrmix_b05_sb18	superblue18	11	fixed_global
