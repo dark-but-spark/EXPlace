@@ -6,7 +6,8 @@
   "year": 2026,
   "url": "https://openreview.net/",
   "citation": "Chen et al., EXPlace, ICLR 2026",
-  "note": "本项目所扩展的原始框架；fixed + step 权重配置即 EXPlace 原论文设定。"
+  "note": "本项目所扩展的原始框架；fixed + step 权重配置即 EXPlace 原论文设定。",
+  "baseline_method": "DREAMPlace"
  },
  "extraction": {
   "tool": "pdftotext -table (xpdf 4.06)",
@@ -1927,6 +1928,33 @@
    "method": "EXPlace (Ours)",
    "metric": "TNS",
    "value": 1.12
+  }
+ ],
+ "methods": [
+  {
+   "name": "DREAMPlace",
+   "idea": "解析式布局 + 精确密度场（GPU 加速的解析求解器）",
+   "idea_source": "EXPlace §1/§2：analytic method"
+  },
+  {
+   "name": "MaskRegulate",
+   "idea": "RL + 只注入外围（periphery）成本这一种专家知识",
+   "idea_source": "EXPlace §2/§5：incorporates only periphery cost"
+  },
+  {
+   "name": "MaskPlace",
+   "idea": "纯数据驱动的掩码引导 RL，目标只有 HPWL",
+   "idea_source": "EXPlace §2：purely data-driven paradigm optimizing HPWL"
+  },
+  {
+   "name": "LaMPlace",
+   "idea": "基于 BBO（黑盒优化）的布局器",
+   "idea_source": "EXPlace §2：BBO-based LaMPlace"
+  },
+  {
+   "name": "EXPlace (Ours)",
+   "idea": "专家 mask（reg/hier/df/wire）+ 稠密 step 奖励的 RL，再用 DPO 做时序微调",
+   "idea_source": "EXPlace 原文 §3/§4"
   }
  ]
 }

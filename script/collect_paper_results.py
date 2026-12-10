@@ -28,7 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PUB = ROOT / "data" / "paper_results"
 SRC = PUB / "sources"
 OUT = PUB / "paper_results.json"
-SCHEMA_VERSION = "paper_results/1.0"
+UNITS = PUB / "units.json"
+SCHEMA_VERSION = "paper_results/1.1"
 
 
 def read_json(path: Path):
@@ -41,7 +42,7 @@ def fail(msg: str) -> None:
     raise SystemExit(1)
 
 
-def validate(doc: dict, path: Path) -> list[str]:
+def validate(doc: dict, path: Path, units_cfg: dict) -> list[str]:
     errs: list[str] = []
     paper = doc.get("paper") or {}
     pid = paper.get("id")
@@ -77,6 +78,9 @@ def validate(doc: dict, path: Path) -> list[str]:
             errs.append(f"{tag} benchmark={r.get('benchmark')!r} 未在 benchmarks 里声明")
         if not isinstance(r.get("value"), (int, float)):
             errs.append(f"{tag} value 不是数字：{r.get('value')!r}")
+        conv = (units_cfg.get(r.get("metric")) or {}).get("map") or {}
+        if r.get("unit") not in conv:
+            errs.append(f"{tag} unit={r.get('unit')!r} 不在 units.json[{r.get('metric')}] 里（无法归一化）")
         key = (r.get("method"), r.get("benchmark"), r.get("metric"))
         if key in seen:
             errs.append(f"{tag} 重复：{key}")
@@ -93,15 +97,24 @@ def validate(doc: dict, path: Path) -> list[str]:
         if key in rank_seen:
             errs.append(f"{tag} 重复：{key}")
         rank_seen.add(key)
+
+    bm = (doc.get("paper") or {}).get("baseline_method")
+    declared = {m.get("name") for m in doc.get("methods", [])}
+    if bm and bm not in declared:
+        errs.append(f"baseline_method={bm!r} 不在 methods 里")
+    for m in doc.get("methods", []):
+        if not m.get("name"):
+            errs.append("methods[] 缺 name")
     return errs
 
 
 def collect():
+    units_cfg = read_json(UNITS) if UNITS.exists() else {}
     docs = []
     problems = []
     for path in sorted(SRC.glob("*.json")):
         doc = read_json(path)
-        errs = validate(doc, path)
+        errs = validate(doc, path, units_cfg)
         if errs:
             problems += [f"{path.name}: {e}" for e in errs]
         docs.append((path, doc))
@@ -111,12 +124,21 @@ def collect():
             print("  - " + p, file=sys.stderr)
         raise SystemExit(1)
 
-    papers, benchmarks, metrics = [], {}, {}
+    papers, benchmarks, metrics, methods_idx = [], {}, {}, {}
     results, ranks = [], []
     for path, doc in docs:
         pid = doc["paper"]["id"]
         papers.append({**doc["paper"], "source_file": f"sources/{path.name}",
-                       "extraction": doc.get("extraction", {})})
+                       "extraction": doc.get("extraction", {}),
+                       "methods": [m["name"] for m in doc.get("methods", [])]})
+        for m in doc.get("methods", []):
+            cur = methods_idx.setdefault(m["name"], {
+                "name": m["name"], "idea": None, "idea_source": None, "papers": []})
+            if m.get("idea"):
+                cur["idea"] = m["idea"]
+                cur["idea_source"] = m.get("idea_source")
+            if pid not in cur["papers"]:
+                cur["papers"].append(pid)
         for b in doc["benchmarks"]:
             cur = benchmarks.setdefault(b["id"], {"id": b["id"],
                                                  "family": b.get("family", ""),
@@ -134,10 +156,14 @@ def collect():
             if m["unit"] not in cur["units"]:
                 cur["units"].append(m["unit"])
         for r in doc["results"]:
+            conv = units_cfg[r["metric"]]["map"][r["unit"]]
             results.append({"paper": pid, "table": doc["extraction"].get("table", ""),
                             "method": r["method"], "benchmark": r["benchmark"],
                             "metric": r["metric"], "value": r["value"],
-                            "unit": r["unit"], "note": r.get("note", "")})
+                            "unit": r["unit"],
+                            "value_norm": r["value"] * conv,
+                            "unit_norm": units_cfg[r["metric"]]["canonical"],
+                            "note": r.get("note", "")})
         for r in doc.get("ranks", []):
             ranks.append({"paper": pid, "table": doc["extraction"].get("table", ""),
                           "method": r["method"], "metric": r["metric"],
@@ -152,6 +178,7 @@ def collect():
         # 保留来源文件里的声明顺序（ICCAD 设计按 1/3/4/5/7/10/16/18，不是字典序）
         "benchmarks": list(benchmarks.values()),
         "metrics": list(metrics.values()),
+        "methods": list(methods_idx.values()),
         "results": results,
         "ranks": ranks,
         "stats": {"papers": len(papers), "results": len(results), "ranks": len(ranks),

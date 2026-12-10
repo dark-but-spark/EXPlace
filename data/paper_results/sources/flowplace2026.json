@@ -5,7 +5,8 @@
   "venue": "DAC 2026",
   "year": 2026,
   "citation": "FlowPlace, DAC 2026",
-  "note": "rWL 按原文记 1e6 um（= m）；rO-H/rO-V 在原文叫 rO-H/rO-V，本库统一成 rOverflowH/rOverflowV。"
+  "note": "rWL 按原文记 1e6 um（= m）；rO-H/rO-V 在原文叫 rO-H/rO-V，本库统一成 rOverflowH/rOverflowV。",
+  "baseline_method": "DREAMPlace"
  },
  "extraction": {
   "tool": "pdftotext -table (xpdf 4.06)",
@@ -1619,6 +1620,33 @@
    "method": "FlowPlace",
    "metric": "TNS",
    "value": 2.25
+  }
+ ],
+ "methods": [
+  {
+   "name": "DREAMPlace",
+   "idea": "解析式布局 + 精确密度场（GPU 加速的解析求解器）",
+   "idea_source": "EXPlace §1/§2：analytic method"
+  },
+  {
+   "name": "MaskPlace",
+   "idea": "掩码引导的 RL 布局（只优化 HPWL）",
+   "idea_source": "EXPlace §2 / FlowPlace Table 1 基线"
+  },
+  {
+   "name": "EfficientPlace",
+   "idea": null,
+   "idea_source": "未从原文核实"
+  },
+  {
+   "name": "ChipDiffusion",
+   "idea": "扩散模型生成布局",
+   "idea_source": "FlowPlace §1/§2 对该基线的描述"
+  },
+  {
+   "name": "FlowPlace",
+   "idea": "把布局建模成 flow matching 的生成过程",
+   "idea_source": "FlowPlace 原文"
   }
  ]
 }

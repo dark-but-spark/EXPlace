@@ -1,6 +1,6 @@
 {
- "schema": "paper_results/1.0",
- "generated_at": "2026-12-10 15:25:34",
+ "schema": "paper_results/1.1",
+ "generated_at": "2026-12-10 15:36:57",
  "note": "公开的论文结果数据库：一格一个值，带单位与表号。rWL 与 GP-HPWL 不是同一口径，不要混排比较。",
  "papers": [
   {
@@ -11,6 +11,7 @@
    "url": "https://openreview.net/",
    "citation": "Chen et al., EXPlace, ICLR 2026",
    "note": "本项目所扩展的原始框架；fixed + step 权重配置即 EXPlace 原论文设定。",
+   "baseline_method": "DREAMPlace",
    "source_file": "sources/explace2026.json",
    "extraction": {
     "tool": "pdftotext -table (xpdf 4.06)",
@@ -18,7 +19,14 @@
     "page": 8,
     "date": "2026-12-10",
     "verified": "spot-check: superblue18 rWL = DREAMPlace 53.3, EXPlace 55.8; avg rank column included"
-   }
+   },
+   "methods": [
+    "DREAMPlace",
+    "MaskRegulate",
+    "MaskPlace",
+    "LaMPlace",
+    "EXPlace (Ours)"
+   ]
   },
   {
    "id": "flowplace2026",
@@ -27,6 +35,7 @@
    "year": 2026,
    "citation": "FlowPlace, DAC 2026",
    "note": "rWL 按原文记 1e6 um（= m）；rO-H/rO-V 在原文叫 rO-H/rO-V，本库统一成 rOverflowH/rOverflowV。",
+   "baseline_method": "DREAMPlace",
    "source_file": "sources/flowplace2026.json",
    "extraction": {
     "tool": "pdftotext -table (xpdf 4.06)",
@@ -34,7 +43,14 @@
     "page": 5,
     "date": "2026-12-10",
     "verified": "与 EXPlace Table 2 交叉核对同一方法 DREAMPlace：sb1 WNS -110.98 vs -111；sb1 TNS -3.73e5 ns vs -37.3e4 ns；sb1 rWL 158.51 vs 159"
-   }
+   },
+   "methods": [
+    "DREAMPlace",
+    "MaskPlace",
+    "EfficientPlace",
+    "ChipDiffusion",
+    "FlowPlace"
+   ]
   },
   {
    "id": "ppaplace2026",
@@ -43,6 +59,7 @@
    "year": 2026,
    "citation": "Ruogu Chen and Jie Han, PPAPlace, ICCAD 2026",
    "note": "只在 superblue16/18 上给了最终时序；基线数字来自 LaMPlace 论文。",
+   "baseline_method": "DREAMPlace",
    "source_file": "sources/ppaplace2026.json",
    "extraction": {
     "tool": "pdftotext -layout (人工核对)",
@@ -50,7 +67,14 @@
     "page": null,
     "date": "2026-12-10",
     "verified": "与原文 Table 5 逐格核对（2 设计 × 5 方法 × 2 指标 = 20 格）"
-   }
+   },
+   "methods": [
+    "DREAMPlace",
+    "WireMask-EA",
+    "ChiPFormer",
+    "LaMPlace",
+    "PPAPlace zero-shot"
+   ]
   }
  ],
  "benchmarks": [
@@ -149,6 +173,100 @@
    ]
   }
  ],
+ "methods": [
+  {
+   "name": "DREAMPlace",
+   "idea": "解析式布局 + 精确密度场（GPU 加速的解析求解器）",
+   "idea_source": "EXPlace §1/§2：analytic method",
+   "papers": [
+    "explace2026",
+    "flowplace2026",
+    "ppaplace2026"
+   ]
+  },
+  {
+   "name": "MaskRegulate",
+   "idea": "RL + 只注入外围（periphery）成本这一种专家知识",
+   "idea_source": "EXPlace §2/§5：incorporates only periphery cost",
+   "papers": [
+    "explace2026"
+   ]
+  },
+  {
+   "name": "MaskPlace",
+   "idea": "掩码引导的 RL 布局（只优化 HPWL）",
+   "idea_source": "EXPlace §2 / FlowPlace Table 1 基线",
+   "papers": [
+    "explace2026",
+    "flowplace2026"
+   ]
+  },
+  {
+   "name": "LaMPlace",
+   "idea": "基于 BBO（黑盒优化）的布局器",
+   "idea_source": "EXPlace §2：BBO-based LaMPlace",
+   "papers": [
+    "explace2026",
+    "ppaplace2026"
+   ]
+  },
+  {
+   "name": "EXPlace (Ours)",
+   "idea": "专家 mask（reg/hier/df/wire）+ 稠密 step 奖励的 RL，再用 DPO 做时序微调",
+   "idea_source": "EXPlace 原文 §3/§4",
+   "papers": [
+    "explace2026"
+   ]
+  },
+  {
+   "name": "EfficientPlace",
+   "idea": null,
+   "idea_source": null,
+   "papers": [
+    "flowplace2026"
+   ]
+  },
+  {
+   "name": "ChipDiffusion",
+   "idea": "扩散模型生成布局",
+   "idea_source": "FlowPlace §1/§2 对该基线的描述",
+   "papers": [
+    "flowplace2026"
+   ]
+  },
+  {
+   "name": "FlowPlace",
+   "idea": "把布局建模成 flow matching 的生成过程",
+   "idea_source": "FlowPlace 原文",
+   "papers": [
+    "flowplace2026"
+   ]
+  },
+  {
+   "name": "WireMask-EA",
+   "idea": "进化算法（EA）+ wire-mask 表示",
+   "idea_source": "PPAPlace Table 5 基线列表",
+   "papers": [
+    "ppaplace2026"
+   ]
+  },
+  {
+   "name": "ChiPFormer",
+   "idea": null,
+   "idea_source": null,
+   "papers": [
+    "ppaplace2026"
+   ]
+  },
+  {
+   "name": "PPAPlace zero-shot",
+   "idea": "直接预测并优化 PPA 代理（WNS/TNS），非 RL、非解析",
+   "idea_source": "PPAPlace 原文",
+   "papers": [
+    "ppaplace2026"
+   ]
+  }
+ ],
  "results": [
   {
    "paper": "explace2026",
@@ -158,6 +276,8 @@
    "metric": "rWL",
    "value": 159.0,
    "unit": "m",
+   "value_norm": 159.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -168,6 +288,8 @@
    "metric": "rWL",
    "value": 199.0,
    "unit": "m",
+   "value_norm": 199.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -178,6 +300,8 @@
    "metric": "rWL",
    "value": 140.0,
    "unit": "m",
+   "value_norm": 140.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -188,6 +312,8 @@
    "metric": "rWL",
    "value": 167.0,
    "unit": "m",
+   "value_norm": 167.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -198,6 +324,8 @@
    "metric": "rWL",
    "value": 220.0,
    "unit": "m",
+   "value_norm": 220.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -208,6 +336,8 @@
    "metric": "rWL",
    "value": 244.0,
    "unit": "m",
+   "value_norm": 244.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -218,6 +348,8 @@
    "metric": "rWL",
    "value": 136.0,
    "unit": "m",
+   "value_norm": 136.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -228,6 +360,8 @@
    "metric": "rWL",
    "value": 53.3,
    "unit": "m",
+   "value_norm": 53.3,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -238,6 +372,8 @@
    "metric": "rWL",
    "value": 121.0,
    "unit": "m",
+   "value_norm": 121.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -248,6 +384,8 @@
    "metric": "rWL",
    "value": 149.0,
    "unit": "m",
+   "value_norm": 149.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -258,6 +396,8 @@
    "metric": "rWL",
    "value": 87.3,
    "unit": "m",
+   "value_norm": 87.3,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -268,6 +408,8 @@
    "metric": "rWL",
    "value": 142.0,
    "unit": "m",
+   "value_norm": 142.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -278,6 +420,8 @@
    "metric": "rWL",
    "value": 186.0,
    "unit": "m",
+   "value_norm": 186.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -288,6 +432,8 @@
    "metric": "rWL",
    "value": 225.0,
    "unit": "m",
+   "value_norm": 225.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -298,6 +444,8 @@
    "metric": "rWL",
    "value": 102.0,
    "unit": "m",
+   "value_norm": 102.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -308,6 +456,8 @@
    "metric": "rWL",
    "value": 58.5,
    "unit": "m",
+   "value_norm": 58.5,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -318,6 +468,8 @@
    "metric": "rWL",
    "value": 139.0,
    "unit": "m",
+   "value_norm": 139.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -328,6 +480,8 @@
    "metric": "rWL",
    "value": 175.0,
    "unit": "m",
+   "value_norm": 175.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -338,6 +492,8 @@
    "metric": "rWL",
    "value": 105.0,
    "unit": "m",
+   "value_norm": 105.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -348,6 +504,8 @@
    "metric": "rWL",
    "value": 172.0,
    "unit": "m",
+   "value_norm": 172.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -358,6 +516,8 @@
    "metric": "rWL",
    "value": 214.0,
    "unit": "m",
+   "value_norm": 214.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -368,6 +528,8 @@
    "metric": "rWL",
    "value": 212.0,
    "unit": "m",
+   "value_norm": 212.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -378,6 +540,8 @@
    "metric": "rWL",
    "value": 115.0,
    "unit": "m",
+   "value_norm": 115.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -388,6 +552,8 @@
    "metric": "rWL",
    "value": 63.8,
    "unit": "m",
+   "value_norm": 63.8,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -398,6 +564,8 @@
    "metric": "rWL",
    "value": 117.0,
    "unit": "m",
+   "value_norm": 117.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -408,6 +576,8 @@
    "metric": "rWL",
    "value": 103.1,
    "unit": "m",
+   "value_norm": 103.1,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -418,6 +588,8 @@
    "metric": "rWL",
    "value": 95.3,
    "unit": "m",
+   "value_norm": 95.3,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -428,6 +600,8 @@
    "metric": "rWL",
    "value": 131.0,
    "unit": "m",
+   "value_norm": 131.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -438,6 +612,8 @@
    "metric": "rWL",
    "value": 189.0,
    "unit": "m",
+   "value_norm": 189.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -448,6 +624,8 @@
    "metric": "rWL",
    "value": 210.0,
    "unit": "m",
+   "value_norm": 210.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -458,6 +636,8 @@
    "metric": "rWL",
    "value": 100.0,
    "unit": "m",
+   "value_norm": 100.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -468,6 +648,8 @@
    "metric": "rWL",
    "value": 58.3,
    "unit": "m",
+   "value_norm": 58.3,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -478,6 +660,8 @@
    "metric": "rWL",
    "value": 108.0,
    "unit": "m",
+   "value_norm": 108.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -488,6 +672,8 @@
    "metric": "rWL",
    "value": 134.0,
    "unit": "m",
+   "value_norm": 134.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -498,6 +684,8 @@
    "metric": "rWL",
    "value": 77.5,
    "unit": "m",
+   "value_norm": 77.5,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -508,6 +696,8 @@
    "metric": "rWL",
    "value": 138.0,
    "unit": "m",
+   "value_norm": 138.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -518,6 +708,8 @@
    "metric": "rWL",
    "value": 171.0,
    "unit": "m",
+   "value_norm": 171.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -528,6 +720,8 @@
    "metric": "rWL",
    "value": 195.0,
    "unit": "m",
+   "value_norm": 195.0,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -538,6 +732,8 @@
    "metric": "rWL",
    "value": 90.2,
    "unit": "m",
+   "value_norm": 90.2,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -548,6 +744,8 @@
    "metric": "rWL",
    "value": 55.8,
    "unit": "m",
+   "value_norm": 55.8,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -558,6 +756,8 @@
    "metric": "rOverflowH",
    "value": 16.93,
    "unit": "%",
+   "value_norm": 16.93,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -568,6 +768,8 @@
    "metric": "rOverflowH",
    "value": 15.05,
    "unit": "%",
+   "value_norm": 15.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -578,6 +780,8 @@
    "metric": "rOverflowH",
    "value": 18.74,
    "unit": "%",
+   "value_norm": 18.74,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -588,6 +792,8 @@
    "metric": "rOverflowH",
    "value": 5.67,
    "unit": "%",
+   "value_norm": 5.67,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -598,6 +804,8 @@
    "metric": "rOverflowH",
    "value": 6.93,
    "unit": "%",
+   "value_norm": 6.93,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -608,6 +816,8 @@
    "metric": "rOverflowH",
    "value": 3.83,
    "unit": "%",
+   "value_norm": 3.83,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -618,6 +828,8 @@
    "metric": "rOverflowH",
    "value": 16.37,
    "unit": "%",
+   "value_norm": 16.37,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -628,6 +840,8 @@
    "metric": "rOverflowH",
    "value": 0.19,
    "unit": "%",
+   "value_norm": 0.19,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -638,6 +852,8 @@
    "metric": "rOverflowH",
    "value": 0.07,
    "unit": "%",
+   "value_norm": 0.07,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -648,6 +864,8 @@
    "metric": "rOverflowH",
    "value": 0.37,
    "unit": "%",
+   "value_norm": 0.37,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -658,6 +876,8 @@
    "metric": "rOverflowH",
    "value": 0.39,
    "unit": "%",
+   "value_norm": 0.39,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -668,6 +888,8 @@
    "metric": "rOverflowH",
    "value": 0.11,
    "unit": "%",
+   "value_norm": 0.11,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -678,6 +900,8 @@
    "metric": "rOverflowH",
    "value": 0.2,
    "unit": "%",
+   "value_norm": 0.2,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -688,6 +912,8 @@
    "metric": "rOverflowH",
    "value": 0.18,
    "unit": "%",
+   "value_norm": 0.18,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -698,6 +924,8 @@
    "metric": "rOverflowH",
    "value": 0.36,
    "unit": "%",
+   "value_norm": 0.36,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -708,6 +936,8 @@
    "metric": "rOverflowH",
    "value": 0.2,
    "unit": "%",
+   "value_norm": 0.2,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -718,6 +948,8 @@
    "metric": "rOverflowH",
    "value": 4.61,
    "unit": "%",
+   "value_norm": 4.61,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -728,6 +960,8 @@
    "metric": "rOverflowH",
    "value": 8.91,
    "unit": "%",
+   "value_norm": 8.91,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -738,6 +972,8 @@
    "metric": "rOverflowH",
    "value": 12.0,
    "unit": "%",
+   "value_norm": 12.0,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -748,6 +984,8 @@
    "metric": "rOverflowH",
    "value": 2.74,
    "unit": "%",
+   "value_norm": 2.74,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -758,6 +996,8 @@
    "metric": "rOverflowH",
    "value": 2.41,
    "unit": "%",
+   "value_norm": 2.41,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -768,6 +1008,8 @@
    "metric": "rOverflowH",
    "value": 0.64,
    "unit": "%",
+   "value_norm": 0.64,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -778,6 +1020,8 @@
    "metric": "rOverflowH",
    "value": 8.82,
    "unit": "%",
+   "value_norm": 8.82,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -788,6 +1032,8 @@
    "metric": "rOverflowH",
    "value": 0.7,
    "unit": "%",
+   "value_norm": 0.7,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -798,6 +1044,8 @@
    "metric": "rOverflowH",
    "value": 0.19,
    "unit": "%",
+   "value_norm": 0.19,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -808,6 +1056,8 @@
    "metric": "rOverflowH",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -818,6 +1068,8 @@
    "metric": "rOverflowH",
    "value": 1.5,
    "unit": "%",
+   "value_norm": 1.5,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -828,6 +1080,8 @@
    "metric": "rOverflowH",
    "value": 0.99,
    "unit": "%",
+   "value_norm": 0.99,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -838,6 +1092,8 @@
    "metric": "rOverflowH",
    "value": 0.16,
    "unit": "%",
+   "value_norm": 0.16,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -848,6 +1104,8 @@
    "metric": "rOverflowH",
    "value": 0.06,
    "unit": "%",
+   "value_norm": 0.06,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -858,6 +1116,8 @@
    "metric": "rOverflowH",
    "value": 0.94,
    "unit": "%",
+   "value_norm": 0.94,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -868,6 +1128,8 @@
    "metric": "rOverflowH",
    "value": 0.19,
    "unit": "%",
+   "value_norm": 0.19,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -878,6 +1140,8 @@
    "metric": "rOverflowH",
    "value": 0.15,
    "unit": "%",
+   "value_norm": 0.15,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -888,6 +1152,8 @@
    "metric": "rOverflowH",
    "value": 1.24,
    "unit": "%",
+   "value_norm": 1.24,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -898,6 +1164,8 @@
    "metric": "rOverflowH",
    "value": 0.27,
    "unit": "%",
+   "value_norm": 0.27,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -908,6 +1176,8 @@
    "metric": "rOverflowH",
    "value": 0.3,
    "unit": "%",
+   "value_norm": 0.3,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -918,6 +1188,8 @@
    "metric": "rOverflowH",
    "value": 0.01,
    "unit": "%",
+   "value_norm": 0.01,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -928,6 +1200,8 @@
    "metric": "rOverflowH",
    "value": 0.13,
    "unit": "%",
+   "value_norm": 0.13,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -938,6 +1212,8 @@
    "metric": "rOverflowH",
    "value": 0.36,
    "unit": "%",
+   "value_norm": 0.36,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -948,6 +1224,8 @@
    "metric": "rOverflowH",
    "value": 0.41,
    "unit": "%",
+   "value_norm": 0.41,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -958,6 +1236,8 @@
    "metric": "rOverflowV",
    "value": 4.72,
    "unit": "%",
+   "value_norm": 4.72,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -968,6 +1248,8 @@
    "metric": "rOverflowV",
    "value": 7.4,
    "unit": "%",
+   "value_norm": 7.4,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -978,6 +1260,8 @@
    "metric": "rOverflowV",
    "value": 11.6,
    "unit": "%",
+   "value_norm": 11.6,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -988,6 +1272,8 @@
    "metric": "rOverflowV",
    "value": 2.18,
    "unit": "%",
+   "value_norm": 2.18,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -998,6 +1284,8 @@
    "metric": "rOverflowV",
    "value": 5.24,
    "unit": "%",
+   "value_norm": 5.24,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1008,6 +1296,8 @@
    "metric": "rOverflowV",
    "value": 2.1,
    "unit": "%",
+   "value_norm": 2.1,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1018,6 +1308,8 @@
    "metric": "rOverflowV",
    "value": 1.93,
    "unit": "%",
+   "value_norm": 1.93,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1028,6 +1320,8 @@
    "metric": "rOverflowV",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1038,6 +1332,8 @@
    "metric": "rOverflowV",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1048,6 +1344,8 @@
    "metric": "rOverflowV",
    "value": 0.05,
    "unit": "%",
+   "value_norm": 0.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1058,6 +1356,8 @@
    "metric": "rOverflowV",
    "value": 0.07,
    "unit": "%",
+   "value_norm": 0.07,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1068,6 +1368,8 @@
    "metric": "rOverflowV",
    "value": 0.12,
    "unit": "%",
+   "value_norm": 0.12,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1078,6 +1380,8 @@
    "metric": "rOverflowV",
    "value": 0.03,
    "unit": "%",
+   "value_norm": 0.03,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1088,6 +1392,8 @@
    "metric": "rOverflowV",
    "value": 0.09,
    "unit": "%",
+   "value_norm": 0.09,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1098,6 +1404,8 @@
    "metric": "rOverflowV",
    "value": 0.06,
    "unit": "%",
+   "value_norm": 0.06,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1108,6 +1416,8 @@
    "metric": "rOverflowV",
    "value": 0.01,
    "unit": "%",
+   "value_norm": 0.01,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1118,6 +1428,8 @@
    "metric": "rOverflowV",
    "value": 0.39,
    "unit": "%",
+   "value_norm": 0.39,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1128,6 +1440,8 @@
    "metric": "rOverflowV",
    "value": 0.66,
    "unit": "%",
+   "value_norm": 0.66,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1138,6 +1452,8 @@
    "metric": "rOverflowV",
    "value": 0.52,
    "unit": "%",
+   "value_norm": 0.52,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1148,6 +1464,8 @@
    "metric": "rOverflowV",
    "value": 0.18,
    "unit": "%",
+   "value_norm": 0.18,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1158,6 +1476,8 @@
    "metric": "rOverflowV",
    "value": 0.56,
    "unit": "%",
+   "value_norm": 0.56,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1168,6 +1488,8 @@
    "metric": "rOverflowV",
    "value": 0.05,
    "unit": "%",
+   "value_norm": 0.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1178,6 +1500,8 @@
    "metric": "rOverflowV",
    "value": 0.16,
    "unit": "%",
+   "value_norm": 0.16,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1188,6 +1512,8 @@
    "metric": "rOverflowV",
    "value": 0.14,
    "unit": "%",
+   "value_norm": 0.14,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1198,6 +1524,8 @@
    "metric": "rOverflowV",
    "value": 0.07,
    "unit": "%",
+   "value_norm": 0.07,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1208,6 +1536,8 @@
    "metric": "rOverflowV",
    "value": 0.01,
    "unit": "%",
+   "value_norm": 0.01,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1218,6 +1548,8 @@
    "metric": "rOverflowV",
    "value": 0.1,
    "unit": "%",
+   "value_norm": 0.1,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1228,6 +1560,8 @@
    "metric": "rOverflowV",
    "value": 0.15,
    "unit": "%",
+   "value_norm": 0.15,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1238,6 +1572,8 @@
    "metric": "rOverflowV",
    "value": 0.04,
    "unit": "%",
+   "value_norm": 0.04,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1248,6 +1584,8 @@
    "metric": "rOverflowV",
    "value": 0.03,
    "unit": "%",
+   "value_norm": 0.03,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1258,6 +1596,8 @@
    "metric": "rOverflowV",
    "value": 0.04,
    "unit": "%",
+   "value_norm": 0.04,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1268,6 +1608,8 @@
    "metric": "rOverflowV",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1278,6 +1620,8 @@
    "metric": "rOverflowV",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1288,6 +1632,8 @@
    "metric": "rOverflowV",
    "value": 0.1,
    "unit": "%",
+   "value_norm": 0.1,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1298,6 +1644,8 @@
    "metric": "rOverflowV",
    "value": 0.05,
    "unit": "%",
+   "value_norm": 0.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1308,6 +1656,8 @@
    "metric": "rOverflowV",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1318,6 +1668,8 @@
    "metric": "rOverflowV",
    "value": 0.01,
    "unit": "%",
+   "value_norm": 0.01,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1328,6 +1680,8 @@
    "metric": "rOverflowV",
    "value": 0.12,
    "unit": "%",
+   "value_norm": 0.12,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1338,6 +1692,8 @@
    "metric": "rOverflowV",
    "value": 0.07,
    "unit": "%",
+   "value_norm": 0.07,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1348,6 +1704,8 @@
    "metric": "rOverflowV",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -1358,6 +1716,8 @@
    "metric": "NVP",
    "value": 30.0,
    "unit": "1e3",
+   "value_norm": 30.0,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1368,6 +1728,8 @@
    "metric": "NVP",
    "value": 19.8,
    "unit": "1e3",
+   "value_norm": 19.8,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1378,6 +1740,8 @@
    "metric": "NVP",
    "value": 26.9,
    "unit": "1e3",
+   "value_norm": 26.9,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1388,6 +1752,8 @@
    "metric": "NVP",
    "value": 20.5,
    "unit": "1e3",
+   "value_norm": 20.5,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1398,6 +1764,8 @@
    "metric": "NVP",
    "value": 38.1,
    "unit": "1e3",
+   "value_norm": 38.1,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1408,6 +1776,8 @@
    "metric": "NVP",
    "value": 24.5,
    "unit": "1e3",
+   "value_norm": 24.5,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1418,6 +1788,8 @@
    "metric": "NVP",
    "value": 37.5,
    "unit": "1e3",
+   "value_norm": 37.5,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1428,6 +1800,8 @@
    "metric": "NVP",
    "value": 5.02,
    "unit": "1e3",
+   "value_norm": 5.02,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1438,6 +1812,8 @@
    "metric": "NVP",
    "value": 12.5,
    "unit": "1e3",
+   "value_norm": 12.5,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1448,6 +1824,8 @@
    "metric": "NVP",
    "value": 12.0,
    "unit": "1e3",
+   "value_norm": 12.0,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1458,6 +1836,8 @@
    "metric": "NVP",
    "value": 9.94,
    "unit": "1e3",
+   "value_norm": 9.94,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1468,6 +1848,8 @@
    "metric": "NVP",
    "value": 13.2,
    "unit": "1e3",
+   "value_norm": 13.2,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1478,6 +1860,8 @@
    "metric": "NVP",
    "value": 19.3,
    "unit": "1e3",
+   "value_norm": 19.3,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1488,6 +1872,8 @@
    "metric": "NVP",
    "value": 16.3,
    "unit": "1e3",
+   "value_norm": 16.3,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1498,6 +1884,8 @@
    "metric": "NVP",
    "value": 17.4,
    "unit": "1e3",
+   "value_norm": 17.4,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1508,6 +1896,8 @@
    "metric": "NVP",
    "value": 5.33,
    "unit": "1e3",
+   "value_norm": 5.33,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1518,6 +1908,8 @@
    "metric": "NVP",
    "value": 27.3,
    "unit": "1e3",
+   "value_norm": 27.3,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1528,6 +1920,8 @@
    "metric": "NVP",
    "value": 19.9,
    "unit": "1e3",
+   "value_norm": 19.9,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1538,6 +1932,8 @@
    "metric": "NVP",
    "value": 17.9,
    "unit": "1e3",
+   "value_norm": 17.9,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1548,6 +1944,8 @@
    "metric": "NVP",
    "value": 20.1,
    "unit": "1e3",
+   "value_norm": 20.1,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1558,6 +1956,8 @@
    "metric": "NVP",
    "value": 37.1,
    "unit": "1e3",
+   "value_norm": 37.1,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1568,6 +1968,8 @@
    "metric": "NVP",
    "value": 19.2,
    "unit": "1e3",
+   "value_norm": 19.2,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1578,6 +1980,8 @@
    "metric": "NVP",
    "value": 25.4,
    "unit": "1e3",
+   "value_norm": 25.4,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1588,6 +1992,8 @@
    "metric": "NVP",
    "value": 29.6,
    "unit": "1e3",
+   "value_norm": 29.6,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1598,6 +2004,8 @@
    "metric": "NVP",
    "value": 14.3,
    "unit": "1e3",
+   "value_norm": 14.3,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1608,6 +2016,8 @@
    "metric": "NVP",
    "value": 4.24,
    "unit": "1e3",
+   "value_norm": 4.24,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1618,6 +2028,8 @@
    "metric": "NVP",
    "value": 13.6,
    "unit": "1e3",
+   "value_norm": 13.6,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1628,6 +2040,8 @@
    "metric": "NVP",
    "value": 18.1,
    "unit": "1e3",
+   "value_norm": 18.1,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1638,6 +2052,8 @@
    "metric": "NVP",
    "value": 18.1,
    "unit": "1e3",
+   "value_norm": 18.1,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1648,6 +2064,8 @@
    "metric": "NVP",
    "value": 16.7,
    "unit": "1e3",
+   "value_norm": 16.7,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1658,6 +2076,8 @@
    "metric": "NVP",
    "value": 18.0,
    "unit": "1e3",
+   "value_norm": 18.0,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1668,6 +2088,8 @@
    "metric": "NVP",
    "value": 7.48,
    "unit": "1e3",
+   "value_norm": 7.48,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1678,6 +2100,8 @@
    "metric": "NVP",
    "value": 13.2,
    "unit": "1e3",
+   "value_norm": 13.2,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1688,6 +2112,8 @@
    "metric": "NVP",
    "value": 9.86,
    "unit": "1e3",
+   "value_norm": 9.86,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1698,6 +2124,8 @@
    "metric": "NVP",
    "value": 8.77,
    "unit": "1e3",
+   "value_norm": 8.77,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1708,6 +2136,8 @@
    "metric": "NVP",
    "value": 12.4,
    "unit": "1e3",
+   "value_norm": 12.4,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1718,6 +2148,8 @@
    "metric": "NVP",
    "value": 13.9,
    "unit": "1e3",
+   "value_norm": 13.9,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1728,6 +2160,8 @@
    "metric": "NVP",
    "value": 15.3,
    "unit": "1e3",
+   "value_norm": 15.3,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1738,6 +2172,8 @@
    "metric": "NVP",
    "value": 16.5,
    "unit": "1e3",
+   "value_norm": 16.5,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1748,6 +2184,8 @@
    "metric": "NVP",
    "value": 4.67,
    "unit": "1e3",
+   "value_norm": 4.67,
+   "unit_norm": "1e3",
    "note": ""
   },
   {
@@ -1758,6 +2196,8 @@
    "metric": "WNS",
    "value": -111.0,
    "unit": "ns",
+   "value_norm": -111.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1768,6 +2208,8 @@
    "metric": "WNS",
    "value": -108.0,
    "unit": "ns",
+   "value_norm": -108.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1778,6 +2220,8 @@
    "metric": "WNS",
    "value": -106.0,
    "unit": "ns",
+   "value_norm": -106.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1788,6 +2232,8 @@
    "metric": "WNS",
    "value": -71.7,
    "unit": "ns",
+   "value_norm": -71.7,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1798,6 +2244,8 @@
    "metric": "WNS",
    "value": -59.6,
    "unit": "ns",
+   "value_norm": -59.6,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1808,6 +2256,8 @@
    "metric": "WNS",
    "value": -240.0,
    "unit": "ns",
+   "value_norm": -240.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1818,6 +2268,8 @@
    "metric": "WNS",
    "value": -65.5,
    "unit": "ns",
+   "value_norm": -65.5,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1828,6 +2280,8 @@
    "metric": "WNS",
    "value": -30.3,
    "unit": "ns",
+   "value_norm": -30.3,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1838,6 +2292,8 @@
    "metric": "WNS",
    "value": -66.4,
    "unit": "ns",
+   "value_norm": -66.4,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1848,6 +2304,8 @@
    "metric": "WNS",
    "value": -135.0,
    "unit": "ns",
+   "value_norm": -135.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1858,6 +2316,8 @@
    "metric": "WNS",
    "value": -63.0,
    "unit": "ns",
+   "value_norm": -63.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1868,6 +2328,8 @@
    "metric": "WNS",
    "value": -127.0,
    "unit": "ns",
+   "value_norm": -127.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1878,6 +2340,8 @@
    "metric": "WNS",
    "value": -70.4,
    "unit": "ns",
+   "value_norm": -70.4,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1888,6 +2352,8 @@
    "metric": "WNS",
    "value": -67.3,
    "unit": "ns",
+   "value_norm": -67.3,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1898,6 +2364,8 @@
    "metric": "WNS",
    "value": -42.9,
    "unit": "ns",
+   "value_norm": -42.9,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1908,6 +2376,8 @@
    "metric": "WNS",
    "value": -32.5,
    "unit": "ns",
+   "value_norm": -32.5,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1918,6 +2388,8 @@
    "metric": "WNS",
    "value": -77.4,
    "unit": "ns",
+   "value_norm": -77.4,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1928,6 +2400,8 @@
    "metric": "WNS",
    "value": -102.0,
    "unit": "ns",
+   "value_norm": -102.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1938,6 +2412,8 @@
    "metric": "WNS",
    "value": -71.9,
    "unit": "ns",
+   "value_norm": -71.9,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1948,6 +2424,8 @@
    "metric": "WNS",
    "value": -169.0,
    "unit": "ns",
+   "value_norm": -169.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1958,6 +2436,8 @@
    "metric": "WNS",
    "value": -93.0,
    "unit": "ns",
+   "value_norm": -93.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1968,6 +2448,8 @@
    "metric": "WNS",
    "value": -67.8,
    "unit": "ns",
+   "value_norm": -67.8,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1978,6 +2460,8 @@
    "metric": "WNS",
    "value": -50.2,
    "unit": "ns",
+   "value_norm": -50.2,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1988,6 +2472,8 @@
    "metric": "WNS",
    "value": -35.3,
    "unit": "ns",
+   "value_norm": -35.3,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -1998,6 +2484,8 @@
    "metric": "WNS",
    "value": -47.2,
    "unit": "ns",
+   "value_norm": -47.2,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2008,6 +2496,8 @@
    "metric": "WNS",
    "value": -76.2,
    "unit": "ns",
+   "value_norm": -76.2,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2018,6 +2508,8 @@
    "metric": "WNS",
    "value": -46.6,
    "unit": "ns",
+   "value_norm": -46.6,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2028,6 +2520,8 @@
    "metric": "WNS",
    "value": -117.0,
    "unit": "ns",
+   "value_norm": -117.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2038,6 +2532,8 @@
    "metric": "WNS",
    "value": -59.8,
    "unit": "ns",
+   "value_norm": -59.8,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2048,6 +2544,8 @@
    "metric": "WNS",
    "value": -69.9,
    "unit": "ns",
+   "value_norm": -69.9,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2058,6 +2556,8 @@
    "metric": "WNS",
    "value": -37.2,
    "unit": "ns",
+   "value_norm": -37.2,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2068,6 +2568,8 @@
    "metric": "WNS",
    "value": -29.6,
    "unit": "ns",
+   "value_norm": -29.6,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2078,6 +2580,8 @@
    "metric": "WNS",
    "value": -58.6,
    "unit": "ns",
+   "value_norm": -58.6,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2088,6 +2592,8 @@
    "metric": "WNS",
    "value": -82.3,
    "unit": "ns",
+   "value_norm": -82.3,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2098,6 +2604,8 @@
    "metric": "WNS",
    "value": -34.1,
    "unit": "ns",
+   "value_norm": -34.1,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2108,6 +2616,8 @@
    "metric": "WNS",
    "value": -111.0,
    "unit": "ns",
+   "value_norm": -111.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2118,6 +2628,8 @@
    "metric": "WNS",
    "value": -41.8,
    "unit": "ns",
+   "value_norm": -41.8,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2128,6 +2640,8 @@
    "metric": "WNS",
    "value": -71.6,
    "unit": "ns",
+   "value_norm": -71.6,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2138,6 +2652,8 @@
    "metric": "WNS",
    "value": -21.4,
    "unit": "ns",
+   "value_norm": -21.4,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2148,6 +2664,8 @@
    "metric": "WNS",
    "value": -25.3,
    "unit": "ns",
+   "value_norm": -25.3,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2158,6 +2676,8 @@
    "metric": "TNS",
    "value": -37.3,
    "unit": "1e4 ns",
+   "value_norm": -373000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2168,6 +2688,8 @@
    "metric": "TNS",
    "value": -25.1,
    "unit": "1e4 ns",
+   "value_norm": -251000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2178,6 +2700,8 @@
    "metric": "TNS",
    "value": -21.8,
    "unit": "1e4 ns",
+   "value_norm": -218000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2188,6 +2712,8 @@
    "metric": "TNS",
    "value": -17.4,
    "unit": "1e4 ns",
+   "value_norm": -174000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2198,6 +2724,8 @@
    "metric": "TNS",
    "value": -13.7,
    "unit": "1e4 ns",
+   "value_norm": -137000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2208,6 +2736,8 @@
    "metric": "TNS",
    "value": -41.0,
    "unit": "1e4 ns",
+   "value_norm": -410000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2218,6 +2748,8 @@
    "metric": "TNS",
    "value": -21.0,
    "unit": "1e4 ns",
+   "value_norm": -210000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2228,6 +2760,8 @@
    "metric": "TNS",
    "value": -1.78,
    "unit": "1e4 ns",
+   "value_norm": -17800.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2238,6 +2772,8 @@
    "metric": "TNS",
    "value": -12.3,
    "unit": "1e4 ns",
+   "value_norm": -123000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2248,6 +2784,8 @@
    "metric": "TNS",
    "value": -17.4,
    "unit": "1e4 ns",
+   "value_norm": -174000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2258,6 +2796,8 @@
    "metric": "TNS",
    "value": -11.5,
    "unit": "1e4 ns",
+   "value_norm": -115000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2268,6 +2808,8 @@
    "metric": "TNS",
    "value": -11.6,
    "unit": "1e4 ns",
+   "value_norm": -116000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2278,6 +2820,8 @@
    "metric": "TNS",
    "value": -18.1,
    "unit": "1e4 ns",
+   "value_norm": -181000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2288,6 +2832,8 @@
    "metric": "TNS",
    "value": -28.1,
    "unit": "1e4 ns",
+   "value_norm": -281000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2298,6 +2844,8 @@
    "metric": "TNS",
    "value": -14.7,
    "unit": "1e4 ns",
+   "value_norm": -147000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2308,6 +2856,8 @@
    "metric": "TNS",
    "value": -1.95,
    "unit": "1e4 ns",
+   "value_norm": -19500.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2318,6 +2868,8 @@
    "metric": "TNS",
    "value": -31.5,
    "unit": "1e4 ns",
+   "value_norm": -315000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2328,6 +2880,8 @@
    "metric": "TNS",
    "value": -22.7,
    "unit": "1e4 ns",
+   "value_norm": -227000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2338,6 +2892,8 @@
    "metric": "TNS",
    "value": -16.9,
    "unit": "1e4 ns",
+   "value_norm": -169000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2348,6 +2904,8 @@
    "metric": "TNS",
    "value": -22.1,
    "unit": "1e4 ns",
+   "value_norm": -221000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2358,6 +2916,8 @@
    "metric": "TNS",
    "value": -24.4,
    "unit": "1e4 ns",
+   "value_norm": -244000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2368,6 +2928,8 @@
    "metric": "TNS",
    "value": -35.2,
    "unit": "1e4 ns",
+   "value_norm": -352000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2378,6 +2940,8 @@
    "metric": "TNS",
    "value": -25.5,
    "unit": "1e4 ns",
+   "value_norm": -255000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2388,6 +2952,8 @@
    "metric": "TNS",
    "value": -10.4,
    "unit": "1e4 ns",
+   "value_norm": -104000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2398,6 +2964,8 @@
    "metric": "TNS",
    "value": -12.9,
    "unit": "1e4 ns",
+   "value_norm": -129000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2408,6 +2976,8 @@
    "metric": "TNS",
    "value": -3.49,
    "unit": "1e4 ns",
+   "value_norm": -34900.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2418,6 +2988,8 @@
    "metric": "TNS",
    "value": -10.7,
    "unit": "1e4 ns",
+   "value_norm": -107000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2428,6 +3000,8 @@
    "metric": "TNS",
    "value": -10.8,
    "unit": "1e4 ns",
+   "value_norm": -108000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2438,6 +3012,8 @@
    "metric": "TNS",
    "value": -12.0,
    "unit": "1e4 ns",
+   "value_norm": -120000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2448,6 +3024,8 @@
    "metric": "TNS",
    "value": -33.0,
    "unit": "1e4 ns",
+   "value_norm": -330000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2458,6 +3036,8 @@
    "metric": "TNS",
    "value": -15.3,
    "unit": "1e4 ns",
+   "value_norm": -153000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2468,6 +3048,8 @@
    "metric": "TNS",
    "value": -3.6,
    "unit": "1e4 ns",
+   "value_norm": -36000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2478,6 +3060,8 @@
    "metric": "TNS",
    "value": -8.63,
    "unit": "1e4 ns",
+   "value_norm": -86300.00000000001,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2488,6 +3072,8 @@
    "metric": "TNS",
    "value": -7.8,
    "unit": "1e4 ns",
+   "value_norm": -78000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2498,6 +3084,8 @@
    "metric": "TNS",
    "value": -6.65,
    "unit": "1e4 ns",
+   "value_norm": -66500.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2508,6 +3096,8 @@
    "metric": "TNS",
    "value": -8.96,
    "unit": "1e4 ns",
+   "value_norm": -89600.00000000001,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2518,6 +3108,8 @@
    "metric": "TNS",
    "value": -9.13,
    "unit": "1e4 ns",
+   "value_norm": -91300.00000000001,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2528,6 +3120,8 @@
    "metric": "TNS",
    "value": -20.9,
    "unit": "1e4 ns",
+   "value_norm": -209000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2538,6 +3132,8 @@
    "metric": "TNS",
    "value": -5.29,
    "unit": "1e4 ns",
+   "value_norm": -52900.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2548,6 +3144,8 @@
    "metric": "TNS",
    "value": -1.32,
    "unit": "1e4 ns",
+   "value_norm": -13200.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -2558,6 +3156,8 @@
    "metric": "rWL",
    "value": 158.51,
    "unit": "1e6 um",
+   "value_norm": 158.51,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2568,6 +3168,8 @@
    "metric": "rWL",
    "value": 199.4,
    "unit": "1e6 um",
+   "value_norm": 199.4,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2578,6 +3180,8 @@
    "metric": "rWL",
    "value": 139.71,
    "unit": "1e6 um",
+   "value_norm": 139.71,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2588,6 +3192,8 @@
    "metric": "rWL",
    "value": 167.29,
    "unit": "1e6 um",
+   "value_norm": 167.29,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2598,6 +3204,8 @@
    "metric": "rWL",
    "value": 219.87,
    "unit": "1e6 um",
+   "value_norm": 219.87,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2608,6 +3216,8 @@
    "metric": "rWL",
    "value": 243.87,
    "unit": "1e6 um",
+   "value_norm": 243.87,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2618,6 +3228,8 @@
    "metric": "rWL",
    "value": 136.05,
    "unit": "1e6 um",
+   "value_norm": 136.05,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2628,6 +3240,8 @@
    "metric": "rWL",
    "value": 53.34,
    "unit": "1e6 um",
+   "value_norm": 53.34,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2638,6 +3252,8 @@
    "metric": "rWL",
    "value": 139.4,
    "unit": "1e6 um",
+   "value_norm": 139.4,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2648,6 +3264,8 @@
    "metric": "rWL",
    "value": 175.17,
    "unit": "1e6 um",
+   "value_norm": 175.17,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2658,6 +3276,8 @@
    "metric": "rWL",
    "value": 104.83,
    "unit": "1e6 um",
+   "value_norm": 104.83,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2668,6 +3288,8 @@
    "metric": "rWL",
    "value": 172.49,
    "unit": "1e6 um",
+   "value_norm": 172.49,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2678,6 +3300,8 @@
    "metric": "rWL",
    "value": 213.98,
    "unit": "1e6 um",
+   "value_norm": 213.98,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2688,6 +3312,8 @@
    "metric": "rWL",
    "value": 212.14,
    "unit": "1e6 um",
+   "value_norm": 212.14,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2698,6 +3324,8 @@
    "metric": "rWL",
    "value": 115.4,
    "unit": "1e6 um",
+   "value_norm": 115.4,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2708,6 +3336,8 @@
    "metric": "rWL",
    "value": 63.79,
    "unit": "1e6 um",
+   "value_norm": 63.79,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2718,6 +3348,8 @@
    "metric": "rWL",
    "value": 151.24,
    "unit": "1e6 um",
+   "value_norm": 151.24,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2728,6 +3360,8 @@
    "metric": "rWL",
    "value": 179.52,
    "unit": "1e6 um",
+   "value_norm": 179.52,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2738,6 +3372,8 @@
    "metric": "rWL",
    "value": 99.38,
    "unit": "1e6 um",
+   "value_norm": 99.38,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2748,6 +3384,8 @@
    "metric": "rWL",
    "value": 181.77,
    "unit": "1e6 um",
+   "value_norm": 181.77,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2758,6 +3396,8 @@
    "metric": "rWL",
    "value": 190.4,
    "unit": "1e6 um",
+   "value_norm": 190.4,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2768,6 +3408,8 @@
    "metric": "rWL",
    "value": 205.93,
    "unit": "1e6 um",
+   "value_norm": 205.93,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2778,6 +3420,8 @@
    "metric": "rWL",
    "value": 113.97,
    "unit": "1e6 um",
+   "value_norm": 113.97,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2788,6 +3432,8 @@
    "metric": "rWL",
    "value": 69.36,
    "unit": "1e6 um",
+   "value_norm": 69.36,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2798,6 +3444,8 @@
    "metric": "rWL",
    "value": 152.9,
    "unit": "1e6 um",
+   "value_norm": 152.9,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2808,6 +3456,8 @@
    "metric": "rWL",
    "value": 179.82,
    "unit": "1e6 um",
+   "value_norm": 179.82,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2818,6 +3468,8 @@
    "metric": "rWL",
    "value": 109.07,
    "unit": "1e6 um",
+   "value_norm": 109.07,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2828,6 +3480,8 @@
    "metric": "rWL",
    "value": 189.94,
    "unit": "1e6 um",
+   "value_norm": 189.94,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2838,6 +3492,8 @@
    "metric": "rWL",
    "value": 206.08,
    "unit": "1e6 um",
+   "value_norm": 206.08,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2848,6 +3504,8 @@
    "metric": "rWL",
    "value": 218.92,
    "unit": "1e6 um",
+   "value_norm": 218.92,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2858,6 +3516,8 @@
    "metric": "rWL",
    "value": 123.95,
    "unit": "1e6 um",
+   "value_norm": 123.95,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2868,6 +3528,8 @@
    "metric": "rWL",
    "value": 69.29,
    "unit": "1e6 um",
+   "value_norm": 69.29,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2878,6 +3540,8 @@
    "metric": "rWL",
    "value": 125.77,
    "unit": "1e6 um",
+   "value_norm": 125.77,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2888,6 +3552,8 @@
    "metric": "rWL",
    "value": 144.96,
    "unit": "1e6 um",
+   "value_norm": 144.96,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2898,6 +3564,8 @@
    "metric": "rWL",
    "value": 86.11,
    "unit": "1e6 um",
+   "value_norm": 86.11,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2908,6 +3576,8 @@
    "metric": "rWL",
    "value": 159.25,
    "unit": "1e6 um",
+   "value_norm": 159.25,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2918,6 +3588,8 @@
    "metric": "rWL",
    "value": 184.51,
    "unit": "1e6 um",
+   "value_norm": 184.51,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2928,6 +3600,8 @@
    "metric": "rWL",
    "value": 231.67,
    "unit": "1e6 um",
+   "value_norm": 231.67,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2938,6 +3612,8 @@
    "metric": "rWL",
    "value": 107.94,
    "unit": "1e6 um",
+   "value_norm": 107.94,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2948,6 +3624,8 @@
    "metric": "rWL",
    "value": 65.34,
    "unit": "1e6 um",
+   "value_norm": 65.34,
+   "unit_norm": "m",
    "note": ""
   },
   {
@@ -2958,6 +3636,8 @@
    "metric": "rOverflowH",
    "value": 16.93,
    "unit": "%",
+   "value_norm": 16.93,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -2968,6 +3648,8 @@
    "metric": "rOverflowH",
    "value": 15.05,
    "unit": "%",
+   "value_norm": 15.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -2978,6 +3660,8 @@
    "metric": "rOverflowH",
    "value": 18.74,
    "unit": "%",
+   "value_norm": 18.74,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -2988,6 +3672,8 @@
    "metric": "rOverflowH",
    "value": 5.67,
    "unit": "%",
+   "value_norm": 5.67,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -2998,6 +3684,8 @@
    "metric": "rOverflowH",
    "value": 6.93,
    "unit": "%",
+   "value_norm": 6.93,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3008,6 +3696,8 @@
    "metric": "rOverflowH",
    "value": 3.83,
    "unit": "%",
+   "value_norm": 3.83,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3018,6 +3708,8 @@
    "metric": "rOverflowH",
    "value": 16.37,
    "unit": "%",
+   "value_norm": 16.37,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3028,6 +3720,8 @@
    "metric": "rOverflowH",
    "value": 0.19,
    "unit": "%",
+   "value_norm": 0.19,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3038,6 +3732,8 @@
    "metric": "rOverflowH",
    "value": 4.61,
    "unit": "%",
+   "value_norm": 4.61,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3048,6 +3744,8 @@
    "metric": "rOverflowH",
    "value": 8.91,
    "unit": "%",
+   "value_norm": 8.91,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3058,6 +3756,8 @@
    "metric": "rOverflowH",
    "value": 12.0,
    "unit": "%",
+   "value_norm": 12.0,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3068,6 +3768,8 @@
    "metric": "rOverflowH",
    "value": 2.74,
    "unit": "%",
+   "value_norm": 2.74,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3078,6 +3780,8 @@
    "metric": "rOverflowH",
    "value": 2.41,
    "unit": "%",
+   "value_norm": 2.41,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3088,6 +3792,8 @@
    "metric": "rOverflowH",
    "value": 0.64,
    "unit": "%",
+   "value_norm": 0.64,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3098,6 +3804,8 @@
    "metric": "rOverflowH",
    "value": 8.82,
    "unit": "%",
+   "value_norm": 8.82,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3108,6 +3816,8 @@
    "metric": "rOverflowH",
    "value": 0.7,
    "unit": "%",
+   "value_norm": 0.7,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3118,6 +3828,8 @@
    "metric": "rOverflowH",
    "value": 3.73,
    "unit": "%",
+   "value_norm": 3.73,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3128,6 +3840,8 @@
    "metric": "rOverflowH",
    "value": 4.7,
    "unit": "%",
+   "value_norm": 4.7,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3138,6 +3852,8 @@
    "metric": "rOverflowH",
    "value": 3.96,
    "unit": "%",
+   "value_norm": 3.96,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3148,6 +3864,8 @@
    "metric": "rOverflowH",
    "value": 4.07,
    "unit": "%",
+   "value_norm": 4.07,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3158,6 +3876,8 @@
    "metric": "rOverflowH",
    "value": 0.39,
    "unit": "%",
+   "value_norm": 0.39,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3168,6 +3888,8 @@
    "metric": "rOverflowH",
    "value": 0.23,
    "unit": "%",
+   "value_norm": 0.23,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3178,6 +3900,8 @@
    "metric": "rOverflowH",
    "value": 1.09,
    "unit": "%",
+   "value_norm": 1.09,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3188,6 +3912,8 @@
    "metric": "rOverflowH",
    "value": 0.56,
    "unit": "%",
+   "value_norm": 0.56,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3198,6 +3924,8 @@
    "metric": "rOverflowH",
    "value": 7.48,
    "unit": "%",
+   "value_norm": 7.48,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3208,6 +3936,8 @@
    "metric": "rOverflowH",
    "value": 9.53,
    "unit": "%",
+   "value_norm": 9.53,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3218,6 +3948,8 @@
    "metric": "rOverflowH",
    "value": 6.8,
    "unit": "%",
+   "value_norm": 6.8,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3228,6 +3960,8 @@
    "metric": "rOverflowH",
    "value": 1.26,
    "unit": "%",
+   "value_norm": 1.26,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3238,6 +3972,8 @@
    "metric": "rOverflowH",
    "value": 1.84,
    "unit": "%",
+   "value_norm": 1.84,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3248,6 +3984,8 @@
    "metric": "rOverflowH",
    "value": 0.25,
    "unit": "%",
+   "value_norm": 0.25,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3258,6 +3996,8 @@
    "metric": "rOverflowH",
    "value": 13.71,
    "unit": "%",
+   "value_norm": 13.71,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3268,6 +4008,8 @@
    "metric": "rOverflowH",
    "value": 2.42,
    "unit": "%",
+   "value_norm": 2.42,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3278,6 +4020,8 @@
    "metric": "rOverflowH",
    "value": 0.29,
    "unit": "%",
+   "value_norm": 0.29,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3288,6 +4032,8 @@
    "metric": "rOverflowH",
    "value": 0.4,
    "unit": "%",
+   "value_norm": 0.4,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3298,6 +4044,8 @@
    "metric": "rOverflowH",
    "value": 0.25,
    "unit": "%",
+   "value_norm": 0.25,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3308,6 +4056,8 @@
    "metric": "rOverflowH",
    "value": 0.05,
    "unit": "%",
+   "value_norm": 0.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3318,6 +4068,8 @@
    "metric": "rOverflowH",
    "value": 0.03,
    "unit": "%",
+   "value_norm": 0.03,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3328,6 +4080,8 @@
    "metric": "rOverflowH",
    "value": 0.18,
    "unit": "%",
+   "value_norm": 0.18,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3338,6 +4092,8 @@
    "metric": "rOverflowH",
    "value": 0.65,
    "unit": "%",
+   "value_norm": 0.65,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3348,6 +4104,8 @@
    "metric": "rOverflowH",
    "value": 0.03,
    "unit": "%",
+   "value_norm": 0.03,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3358,6 +4116,8 @@
    "metric": "rOverflowV",
    "value": 4.72,
    "unit": "%",
+   "value_norm": 4.72,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3368,6 +4128,8 @@
    "metric": "rOverflowV",
    "value": 7.4,
    "unit": "%",
+   "value_norm": 7.4,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3378,6 +4140,8 @@
    "metric": "rOverflowV",
    "value": 11.6,
    "unit": "%",
+   "value_norm": 11.6,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3388,6 +4152,8 @@
    "metric": "rOverflowV",
    "value": 2.18,
    "unit": "%",
+   "value_norm": 2.18,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3398,6 +4164,8 @@
    "metric": "rOverflowV",
    "value": 5.24,
    "unit": "%",
+   "value_norm": 5.24,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3408,6 +4176,8 @@
    "metric": "rOverflowV",
    "value": 2.1,
    "unit": "%",
+   "value_norm": 2.1,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3418,6 +4188,8 @@
    "metric": "rOverflowV",
    "value": 1.93,
    "unit": "%",
+   "value_norm": 1.93,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3428,6 +4200,8 @@
    "metric": "rOverflowV",
    "value": 0.02,
    "unit": "%",
+   "value_norm": 0.02,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3438,6 +4212,8 @@
    "metric": "rOverflowV",
    "value": 0.39,
    "unit": "%",
+   "value_norm": 0.39,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3448,6 +4224,8 @@
    "metric": "rOverflowV",
    "value": 0.66,
    "unit": "%",
+   "value_norm": 0.66,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3458,6 +4236,8 @@
    "metric": "rOverflowV",
    "value": 0.52,
    "unit": "%",
+   "value_norm": 0.52,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3468,6 +4248,8 @@
    "metric": "rOverflowV",
    "value": 0.18,
    "unit": "%",
+   "value_norm": 0.18,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3478,6 +4260,8 @@
    "metric": "rOverflowV",
    "value": 0.56,
    "unit": "%",
+   "value_norm": 0.56,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3488,6 +4272,8 @@
    "metric": "rOverflowV",
    "value": 0.05,
    "unit": "%",
+   "value_norm": 0.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3498,6 +4284,8 @@
    "metric": "rOverflowV",
    "value": 0.16,
    "unit": "%",
+   "value_norm": 0.16,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3508,6 +4296,8 @@
    "metric": "rOverflowV",
    "value": 0.14,
    "unit": "%",
+   "value_norm": 0.14,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3518,6 +4308,8 @@
    "metric": "rOverflowV",
    "value": 0.26,
    "unit": "%",
+   "value_norm": 0.26,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3528,6 +4320,8 @@
    "metric": "rOverflowV",
    "value": 0.27,
    "unit": "%",
+   "value_norm": 0.27,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3538,6 +4332,8 @@
    "metric": "rOverflowV",
    "value": 0.19,
    "unit": "%",
+   "value_norm": 0.19,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3548,6 +4344,8 @@
    "metric": "rOverflowV",
    "value": 0.2,
    "unit": "%",
+   "value_norm": 0.2,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3558,6 +4356,8 @@
    "metric": "rOverflowV",
    "value": 0.11,
    "unit": "%",
+   "value_norm": 0.11,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3568,6 +4368,8 @@
    "metric": "rOverflowV",
    "value": 0.06,
    "unit": "%",
+   "value_norm": 0.06,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3578,6 +4380,8 @@
    "metric": "rOverflowV",
    "value": 0.14,
    "unit": "%",
+   "value_norm": 0.14,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3588,6 +4392,8 @@
    "metric": "rOverflowV",
    "value": 0.19,
    "unit": "%",
+   "value_norm": 0.19,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3598,6 +4404,8 @@
    "metric": "rOverflowV",
    "value": 0.36,
    "unit": "%",
+   "value_norm": 0.36,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3608,6 +4416,8 @@
    "metric": "rOverflowV",
    "value": 0.28,
    "unit": "%",
+   "value_norm": 0.28,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3618,6 +4428,8 @@
    "metric": "rOverflowV",
    "value": 0.3,
    "unit": "%",
+   "value_norm": 0.3,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3628,6 +4440,8 @@
    "metric": "rOverflowV",
    "value": 0.12,
    "unit": "%",
+   "value_norm": 0.12,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3638,6 +4452,8 @@
    "metric": "rOverflowV",
    "value": 0.25,
    "unit": "%",
+   "value_norm": 0.25,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3648,6 +4464,8 @@
    "metric": "rOverflowV",
    "value": 0.22,
    "unit": "%",
+   "value_norm": 0.22,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3658,6 +4476,8 @@
    "metric": "rOverflowV",
    "value": 0.18,
    "unit": "%",
+   "value_norm": 0.18,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3668,6 +4488,8 @@
    "metric": "rOverflowV",
    "value": 0.12,
    "unit": "%",
+   "value_norm": 0.12,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3678,6 +4500,8 @@
    "metric": "rOverflowV",
    "value": 0.05,
    "unit": "%",
+   "value_norm": 0.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3688,6 +4512,8 @@
    "metric": "rOverflowV",
    "value": 0.06,
    "unit": "%",
+   "value_norm": 0.06,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3698,6 +4524,8 @@
    "metric": "rOverflowV",
    "value": 0.05,
    "unit": "%",
+   "value_norm": 0.05,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3708,6 +4536,8 @@
    "metric": "rOverflowV",
    "value": 0.01,
    "unit": "%",
+   "value_norm": 0.01,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3718,6 +4548,8 @@
    "metric": "rOverflowV",
    "value": 0.04,
    "unit": "%",
+   "value_norm": 0.04,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3728,6 +4560,8 @@
    "metric": "rOverflowV",
    "value": 0.12,
    "unit": "%",
+   "value_norm": 0.12,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3738,6 +4572,8 @@
    "metric": "rOverflowV",
    "value": 0.06,
    "unit": "%",
+   "value_norm": 0.06,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3748,6 +4584,8 @@
    "metric": "rOverflowV",
    "value": 0.01,
    "unit": "%",
+   "value_norm": 0.01,
+   "unit_norm": "%",
    "note": ""
   },
   {
@@ -3758,6 +4596,8 @@
    "metric": "WNS",
    "value": -110.98,
    "unit": "ns",
+   "value_norm": -110.98,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3768,6 +4608,8 @@
    "metric": "WNS",
    "value": -107.95,
    "unit": "ns",
+   "value_norm": -107.95,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3778,6 +4620,8 @@
    "metric": "WNS",
    "value": -106.38,
    "unit": "ns",
+   "value_norm": -106.38,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3788,6 +4632,8 @@
    "metric": "WNS",
    "value": -71.72,
    "unit": "ns",
+   "value_norm": -71.72,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3798,6 +4644,8 @@
    "metric": "WNS",
    "value": -59.58,
    "unit": "ns",
+   "value_norm": -59.58,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3808,6 +4656,8 @@
    "metric": "WNS",
    "value": -240.3,
    "unit": "ns",
+   "value_norm": -240.3,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3818,6 +4668,8 @@
    "metric": "WNS",
    "value": -65.48,
    "unit": "ns",
+   "value_norm": -65.48,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3828,6 +4680,8 @@
    "metric": "WNS",
    "value": -30.26,
    "unit": "ns",
+   "value_norm": -30.26,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3838,6 +4692,8 @@
    "metric": "WNS",
    "value": -77.36,
    "unit": "ns",
+   "value_norm": -77.36,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3848,6 +4704,8 @@
    "metric": "WNS",
    "value": -101.68,
    "unit": "ns",
+   "value_norm": -101.68,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3858,6 +4716,8 @@
    "metric": "WNS",
    "value": -71.93,
    "unit": "ns",
+   "value_norm": -71.93,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3868,6 +4728,8 @@
    "metric": "WNS",
    "value": -169.07,
    "unit": "ns",
+   "value_norm": -169.07,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3878,6 +4740,8 @@
    "metric": "WNS",
    "value": -92.96,
    "unit": "ns",
+   "value_norm": -92.96,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3888,6 +4752,8 @@
    "metric": "WNS",
    "value": -67.8,
    "unit": "ns",
+   "value_norm": -67.8,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3898,6 +4764,8 @@
    "metric": "WNS",
    "value": -50.24,
    "unit": "ns",
+   "value_norm": -50.24,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3908,6 +4776,8 @@
    "metric": "WNS",
    "value": -35.26,
    "unit": "ns",
+   "value_norm": -35.26,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3918,6 +4788,8 @@
    "metric": "WNS",
    "value": -88.42,
    "unit": "ns",
+   "value_norm": -88.42,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3928,6 +4800,8 @@
    "metric": "WNS",
    "value": -89.93,
    "unit": "ns",
+   "value_norm": -89.93,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3938,6 +4812,8 @@
    "metric": "WNS",
    "value": -69.21,
    "unit": "ns",
+   "value_norm": -69.21,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3948,6 +4824,8 @@
    "metric": "WNS",
    "value": -111.13,
    "unit": "ns",
+   "value_norm": -111.13,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3958,6 +4836,8 @@
    "metric": "WNS",
    "value": -54.79,
    "unit": "ns",
+   "value_norm": -54.79,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3968,6 +4848,8 @@
    "metric": "WNS",
    "value": -71.83,
    "unit": "ns",
+   "value_norm": -71.83,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3978,6 +4860,8 @@
    "metric": "WNS",
    "value": -51.61,
    "unit": "ns",
+   "value_norm": -51.61,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3988,6 +4872,8 @@
    "metric": "WNS",
    "value": -35.08,
    "unit": "ns",
+   "value_norm": -35.08,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -3998,6 +4884,8 @@
    "metric": "WNS",
    "value": -82.38,
    "unit": "ns",
+   "value_norm": -82.38,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4008,6 +4896,8 @@
    "metric": "WNS",
    "value": -108.6,
    "unit": "ns",
+   "value_norm": -108.6,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4018,6 +4908,8 @@
    "metric": "WNS",
    "value": -60.04,
    "unit": "ns",
+   "value_norm": -60.04,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4028,6 +4920,8 @@
    "metric": "WNS",
    "value": -72.07,
    "unit": "ns",
+   "value_norm": -72.07,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4038,6 +4932,8 @@
    "metric": "WNS",
    "value": -60.15,
    "unit": "ns",
+   "value_norm": -60.15,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4048,6 +4944,8 @@
    "metric": "WNS",
    "value": -71.15,
    "unit": "ns",
+   "value_norm": -71.15,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4058,6 +4956,8 @@
    "metric": "WNS",
    "value": -58.42,
    "unit": "ns",
+   "value_norm": -58.42,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4068,6 +4968,8 @@
    "metric": "WNS",
    "value": -36.1,
    "unit": "ns",
+   "value_norm": -36.1,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4078,6 +4980,8 @@
    "metric": "WNS",
    "value": -68.71,
    "unit": "ns",
+   "value_norm": -68.71,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4088,6 +4992,8 @@
    "metric": "WNS",
    "value": -88.04,
    "unit": "ns",
+   "value_norm": -88.04,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4098,6 +5004,8 @@
    "metric": "WNS",
    "value": -74.21,
    "unit": "ns",
+   "value_norm": -74.21,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4108,6 +5016,8 @@
    "metric": "WNS",
    "value": -80.4,
    "unit": "ns",
+   "value_norm": -80.4,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4118,6 +5028,8 @@
    "metric": "WNS",
    "value": -95.14,
    "unit": "ns",
+   "value_norm": -95.14,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4128,6 +5040,8 @@
    "metric": "WNS",
    "value": -82.42,
    "unit": "ns",
+   "value_norm": -82.42,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4138,6 +5052,8 @@
    "metric": "WNS",
    "value": -49.32,
    "unit": "ns",
+   "value_norm": -49.32,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4148,6 +5064,8 @@
    "metric": "WNS",
    "value": -34.22,
    "unit": "ns",
+   "value_norm": -34.22,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4158,6 +5076,8 @@
    "metric": "TNS",
    "value": -3.73,
    "unit": "1e5 ns",
+   "value_norm": -373000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4168,6 +5088,8 @@
    "metric": "TNS",
    "value": -2.51,
    "unit": "1e5 ns",
+   "value_norm": -250999.99999999997,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4178,6 +5100,8 @@
    "metric": "TNS",
    "value": -2.18,
    "unit": "1e5 ns",
+   "value_norm": -218000.00000000003,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4188,6 +5112,8 @@
    "metric": "TNS",
    "value": -1.74,
    "unit": "1e5 ns",
+   "value_norm": -174000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4198,6 +5124,8 @@
    "metric": "TNS",
    "value": -1.37,
    "unit": "1e5 ns",
+   "value_norm": -137000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4208,6 +5136,8 @@
    "metric": "TNS",
    "value": -4.1,
    "unit": "1e5 ns",
+   "value_norm": -409999.99999999994,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4218,6 +5148,8 @@
    "metric": "TNS",
    "value": -2.1,
    "unit": "1e5 ns",
+   "value_norm": -210000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4228,6 +5160,8 @@
    "metric": "TNS",
    "value": -0.18,
    "unit": "1e5 ns",
+   "value_norm": -18000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4238,6 +5172,8 @@
    "metric": "TNS",
    "value": -3.15,
    "unit": "1e5 ns",
+   "value_norm": -315000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4248,6 +5184,8 @@
    "metric": "TNS",
    "value": -2.27,
    "unit": "1e5 ns",
+   "value_norm": -227000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4258,6 +5196,8 @@
    "metric": "TNS",
    "value": -1.69,
    "unit": "1e5 ns",
+   "value_norm": -169000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4268,6 +5208,8 @@
    "metric": "TNS",
    "value": -2.21,
    "unit": "1e5 ns",
+   "value_norm": -221000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4278,6 +5220,8 @@
    "metric": "TNS",
    "value": -2.44,
    "unit": "1e5 ns",
+   "value_norm": -244000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4288,6 +5232,8 @@
    "metric": "TNS",
    "value": -3.52,
    "unit": "1e5 ns",
+   "value_norm": -352000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4298,6 +5244,8 @@
    "metric": "TNS",
    "value": -2.55,
    "unit": "1e5 ns",
+   "value_norm": -254999.99999999997,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4308,6 +5256,8 @@
    "metric": "TNS",
    "value": -1.04,
    "unit": "1e5 ns",
+   "value_norm": -104000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4318,6 +5268,8 @@
    "metric": "TNS",
    "value": -2.73,
    "unit": "1e5 ns",
+   "value_norm": -273000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4328,6 +5280,8 @@
    "metric": "TNS",
    "value": -1.89,
    "unit": "1e5 ns",
+   "value_norm": -189000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4338,6 +5292,8 @@
    "metric": "TNS",
    "value": -1.32,
    "unit": "1e5 ns",
+   "value_norm": -132000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4348,6 +5304,8 @@
    "metric": "TNS",
    "value": -1.64,
    "unit": "1e5 ns",
+   "value_norm": -164000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4358,6 +5316,8 @@
    "metric": "TNS",
    "value": -1.79,
    "unit": "1e5 ns",
+   "value_norm": -179000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4368,6 +5328,8 @@
    "metric": "TNS",
    "value": -3.42,
    "unit": "1e5 ns",
+   "value_norm": -342000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4378,6 +5340,8 @@
    "metric": "TNS",
    "value": -2.12,
    "unit": "1e5 ns",
+   "value_norm": -212000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4388,6 +5352,8 @@
    "metric": "TNS",
    "value": -0.48,
    "unit": "1e5 ns",
+   "value_norm": -48000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4398,6 +5364,8 @@
    "metric": "TNS",
    "value": -2.9,
    "unit": "1e5 ns",
+   "value_norm": -290000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4408,6 +5376,8 @@
    "metric": "TNS",
    "value": -1.83,
    "unit": "1e5 ns",
+   "value_norm": -183000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4418,6 +5388,8 @@
    "metric": "TNS",
    "value": -1.47,
    "unit": "1e5 ns",
+   "value_norm": -147000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4428,6 +5400,8 @@
    "metric": "TNS",
    "value": -1.57,
    "unit": "1e5 ns",
+   "value_norm": -157000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4438,6 +5412,8 @@
    "metric": "TNS",
    "value": -2.12,
    "unit": "1e5 ns",
+   "value_norm": -212000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4448,6 +5424,8 @@
    "metric": "TNS",
    "value": -3.21,
    "unit": "1e5 ns",
+   "value_norm": -321000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4458,6 +5436,8 @@
    "metric": "TNS",
    "value": -2.71,
    "unit": "1e5 ns",
+   "value_norm": -271000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4468,6 +5448,8 @@
    "metric": "TNS",
    "value": -0.66,
    "unit": "1e5 ns",
+   "value_norm": -66000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4478,6 +5460,8 @@
    "metric": "TNS",
    "value": -1.86,
    "unit": "1e5 ns",
+   "value_norm": -186000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4488,6 +5472,8 @@
    "metric": "TNS",
    "value": -1.65,
    "unit": "1e5 ns",
+   "value_norm": -165000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4498,6 +5484,8 @@
    "metric": "TNS",
    "value": -1.09,
    "unit": "1e5 ns",
+   "value_norm": -109000.00000000001,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4508,6 +5496,8 @@
    "metric": "TNS",
    "value": -1.33,
    "unit": "1e5 ns",
+   "value_norm": -133000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4518,6 +5508,8 @@
    "metric": "TNS",
    "value": -2.06,
    "unit": "1e5 ns",
+   "value_norm": -206000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4528,6 +5520,8 @@
    "metric": "TNS",
    "value": -4.17,
    "unit": "1e5 ns",
+   "value_norm": -417000.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4538,6 +5532,8 @@
    "metric": "TNS",
    "value": -2.45,
    "unit": "1e5 ns",
+   "value_norm": -245000.00000000003,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4548,6 +5544,8 @@
    "metric": "TNS",
    "value": -0.55,
    "unit": "1e5 ns",
+   "value_norm": -55000.00000000001,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4558,6 +5556,8 @@
    "metric": "WNS",
    "value": -107.05,
    "unit": "1e3 ps",
+   "value_norm": -107.05,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4568,6 +5568,8 @@
    "metric": "TNS",
    "value": -1526.1,
    "unit": "1e5 ps",
+   "value_norm": -152610.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4578,6 +5580,8 @@
    "metric": "WNS",
    "value": -635.89,
    "unit": "1e3 ps",
+   "value_norm": -635.89,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4588,6 +5592,8 @@
    "metric": "TNS",
    "value": -18343.3,
    "unit": "1e5 ps",
+   "value_norm": -1834330.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4598,6 +5604,8 @@
    "metric": "WNS",
    "value": -322.05,
    "unit": "1e3 ps",
+   "value_norm": -322.05,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4608,6 +5616,8 @@
    "metric": "TNS",
    "value": -15426.07,
    "unit": "1e5 ps",
+   "value_norm": -1542607.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4618,6 +5628,8 @@
    "metric": "WNS",
    "value": -36.87,
    "unit": "1e3 ps",
+   "value_norm": -36.87,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4628,6 +5640,8 @@
    "metric": "TNS",
    "value": -1514.73,
    "unit": "1e5 ps",
+   "value_norm": -151473.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4638,6 +5652,8 @@
    "metric": "WNS",
    "value": -68.5,
    "unit": "1e3 ps",
+   "value_norm": -68.5,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4648,6 +5664,8 @@
    "metric": "TNS",
    "value": -1380.5,
    "unit": "1e5 ps",
+   "value_norm": -138050.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4658,6 +5676,8 @@
    "metric": "WNS",
    "value": -88.11,
    "unit": "1e3 ps",
+   "value_norm": -88.11,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4668,6 +5688,8 @@
    "metric": "TNS",
    "value": -751.27,
    "unit": "1e5 ps",
+   "value_norm": -75127.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4678,6 +5700,8 @@
    "metric": "WNS",
    "value": -78.25,
    "unit": "1e3 ps",
+   "value_norm": -78.25,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4688,6 +5712,8 @@
    "metric": "TNS",
    "value": -406.01,
    "unit": "1e5 ps",
+   "value_norm": -40601.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4698,6 +5724,8 @@
    "metric": "WNS",
    "value": -80.57,
    "unit": "1e3 ps",
+   "value_norm": -80.57,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4708,6 +5736,8 @@
    "metric": "TNS",
    "value": -378.9,
    "unit": "1e5 ps",
+   "value_norm": -37890.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4718,6 +5748,8 @@
    "metric": "WNS",
    "value": -66.93,
    "unit": "1e3 ps",
+   "value_norm": -66.93,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4728,6 +5760,8 @@
    "metric": "TNS",
    "value": -426.91,
    "unit": "1e5 ps",
+   "value_norm": -42691.0,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4738,6 +5772,8 @@
    "metric": "WNS",
    "value": -73.4,
    "unit": "1e3 ps",
+   "value_norm": -73.4,
+   "unit_norm": "ns",
    "note": ""
   },
   {
@@ -4748,6 +5784,8 @@
    "metric": "TNS",
    "value": -440.5,
    "unit": "1e5 ps",
+   "value_norm": -44050.0,
+   "unit_norm": "ns",
    "note": ""
   }
  ],
