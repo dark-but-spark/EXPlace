@@ -1,6 +1,6 @@
 {
  "schema": "paper_results/1.0",
- "generated_at": "2026-12-10 15:24:03",
+ "generated_at": "2026-12-10 15:25:34",
  "note": "公开的论文结果数据库：一格一个值，带单位与表号。rWL 与 GP-HPWL 不是同一口径，不要混排比较。",
  "papers": [
   {
@@ -18,6 +18,22 @@
     "page": 8,
     "date": "2026-12-10",
     "verified": "spot-check: superblue18 rWL = DREAMPlace 53.3, EXPlace 55.8; avg rank column included"
+   }
+  },
+  {
+   "id": "flowplace2026",
+   "title": "FlowPlace: Flow Matching for Chip Placement",
+   "venue": "DAC 2026",
+   "year": 2026,
+   "citation": "FlowPlace, DAC 2026",
+   "note": "rWL 按原文记 1e6 um（= m）；rO-H/rO-V 在原文叫 rO-H/rO-V，本库统一成 rOverflowH/rOverflowV。",
+   "source_file": "sources/flowplace2026.json",
+   "extraction": {
+    "tool": "pdftotext -table (xpdf 4.06)",
+    "table": "Table 1 (ICCAD 2015 benchmark)",
+    "page": 5,
+    "date": "2026-12-10",
+    "verified": "与 EXPlace Table 2 交叉核对同一方法 DREAMPlace：sb1 WNS -110.98 vs -111；sb1 TNS -3.73e5 ns vs -37.3e4 ns；sb1 rWL 158.51 vs 159"
    }
   },
   {
@@ -85,7 +101,8 @@
    "label": "routed wirelength",
    "direction": "min",
    "units": [
-    "m"
+    "m",
+    "1e6 um"
    ]
   },
   {
@@ -127,6 +144,7 @@
    "direction": "max",
    "units": [
     "1e4 ns",
+    "1e5 ns",
     "1e5 ps"
    ]
   }
@@ -2533,6 +2551,2006 @@
    "note": ""
   },
   {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue1",
+   "metric": "rWL",
+   "value": 158.51,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue3",
+   "metric": "rWL",
+   "value": 199.4,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue4",
+   "metric": "rWL",
+   "value": 139.71,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue5",
+   "metric": "rWL",
+   "value": 167.29,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue7",
+   "metric": "rWL",
+   "value": 219.87,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue10",
+   "metric": "rWL",
+   "value": 243.87,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue16",
+   "metric": "rWL",
+   "value": 136.05,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue18",
+   "metric": "rWL",
+   "value": 53.34,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue1",
+   "metric": "rWL",
+   "value": 139.4,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue3",
+   "metric": "rWL",
+   "value": 175.17,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue4",
+   "metric": "rWL",
+   "value": 104.83,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue5",
+   "metric": "rWL",
+   "value": 172.49,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue7",
+   "metric": "rWL",
+   "value": 213.98,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue10",
+   "metric": "rWL",
+   "value": 212.14,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue16",
+   "metric": "rWL",
+   "value": 115.4,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue18",
+   "metric": "rWL",
+   "value": 63.79,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue1",
+   "metric": "rWL",
+   "value": 151.24,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue3",
+   "metric": "rWL",
+   "value": 179.52,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue4",
+   "metric": "rWL",
+   "value": 99.38,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue5",
+   "metric": "rWL",
+   "value": 181.77,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue7",
+   "metric": "rWL",
+   "value": 190.4,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue10",
+   "metric": "rWL",
+   "value": 205.93,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue16",
+   "metric": "rWL",
+   "value": 113.97,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue18",
+   "metric": "rWL",
+   "value": 69.36,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue1",
+   "metric": "rWL",
+   "value": 152.9,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue3",
+   "metric": "rWL",
+   "value": 179.82,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue4",
+   "metric": "rWL",
+   "value": 109.07,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue5",
+   "metric": "rWL",
+   "value": 189.94,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue7",
+   "metric": "rWL",
+   "value": 206.08,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue10",
+   "metric": "rWL",
+   "value": 218.92,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue16",
+   "metric": "rWL",
+   "value": 123.95,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue18",
+   "metric": "rWL",
+   "value": 69.29,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue1",
+   "metric": "rWL",
+   "value": 125.77,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue3",
+   "metric": "rWL",
+   "value": 144.96,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue4",
+   "metric": "rWL",
+   "value": 86.11,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue5",
+   "metric": "rWL",
+   "value": 159.25,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue7",
+   "metric": "rWL",
+   "value": 184.51,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue10",
+   "metric": "rWL",
+   "value": 231.67,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue16",
+   "metric": "rWL",
+   "value": 107.94,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue18",
+   "metric": "rWL",
+   "value": 65.34,
+   "unit": "1e6 um",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowH",
+   "value": 16.93,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowH",
+   "value": 15.05,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowH",
+   "value": 18.74,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowH",
+   "value": 5.67,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowH",
+   "value": 6.93,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowH",
+   "value": 3.83,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowH",
+   "value": 16.37,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowH",
+   "value": 0.19,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowH",
+   "value": 4.61,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowH",
+   "value": 8.91,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowH",
+   "value": 12.0,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowH",
+   "value": 2.74,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowH",
+   "value": 2.41,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowH",
+   "value": 0.64,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowH",
+   "value": 8.82,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowH",
+   "value": 0.7,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowH",
+   "value": 3.73,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowH",
+   "value": 4.7,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowH",
+   "value": 3.96,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowH",
+   "value": 4.07,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowH",
+   "value": 0.39,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowH",
+   "value": 0.23,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowH",
+   "value": 1.09,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowH",
+   "value": 0.56,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue1",
+   "metric": "rOverflowH",
+   "value": 7.48,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue3",
+   "metric": "rOverflowH",
+   "value": 9.53,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue4",
+   "metric": "rOverflowH",
+   "value": 6.8,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue5",
+   "metric": "rOverflowH",
+   "value": 1.26,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue7",
+   "metric": "rOverflowH",
+   "value": 1.84,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue10",
+   "metric": "rOverflowH",
+   "value": 0.25,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue16",
+   "metric": "rOverflowH",
+   "value": 13.71,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue18",
+   "metric": "rOverflowH",
+   "value": 2.42,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowH",
+   "value": 0.29,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowH",
+   "value": 0.4,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowH",
+   "value": 0.25,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowH",
+   "value": 0.05,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowH",
+   "value": 0.03,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowH",
+   "value": 0.18,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowH",
+   "value": 0.65,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowH",
+   "value": 0.03,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowV",
+   "value": 4.72,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowV",
+   "value": 7.4,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowV",
+   "value": 11.6,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowV",
+   "value": 2.18,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowV",
+   "value": 5.24,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowV",
+   "value": 2.1,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowV",
+   "value": 1.93,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowV",
+   "value": 0.02,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowV",
+   "value": 0.39,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowV",
+   "value": 0.66,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowV",
+   "value": 0.52,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowV",
+   "value": 0.18,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowV",
+   "value": 0.56,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowV",
+   "value": 0.05,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowV",
+   "value": 0.16,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowV",
+   "value": 0.14,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowV",
+   "value": 0.26,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowV",
+   "value": 0.27,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowV",
+   "value": 0.19,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowV",
+   "value": 0.2,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowV",
+   "value": 0.11,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowV",
+   "value": 0.06,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowV",
+   "value": 0.14,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowV",
+   "value": 0.19,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue1",
+   "metric": "rOverflowV",
+   "value": 0.36,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue3",
+   "metric": "rOverflowV",
+   "value": 0.28,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue4",
+   "metric": "rOverflowV",
+   "value": 0.3,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue5",
+   "metric": "rOverflowV",
+   "value": 0.12,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue7",
+   "metric": "rOverflowV",
+   "value": 0.25,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue10",
+   "metric": "rOverflowV",
+   "value": 0.22,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue16",
+   "metric": "rOverflowV",
+   "value": 0.18,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue18",
+   "metric": "rOverflowV",
+   "value": 0.12,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue1",
+   "metric": "rOverflowV",
+   "value": 0.05,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue3",
+   "metric": "rOverflowV",
+   "value": 0.06,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue4",
+   "metric": "rOverflowV",
+   "value": 0.05,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue5",
+   "metric": "rOverflowV",
+   "value": 0.01,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue7",
+   "metric": "rOverflowV",
+   "value": 0.04,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue10",
+   "metric": "rOverflowV",
+   "value": 0.12,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue16",
+   "metric": "rOverflowV",
+   "value": 0.06,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue18",
+   "metric": "rOverflowV",
+   "value": 0.01,
+   "unit": "%",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue1",
+   "metric": "WNS",
+   "value": -110.98,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue3",
+   "metric": "WNS",
+   "value": -107.95,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue4",
+   "metric": "WNS",
+   "value": -106.38,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue5",
+   "metric": "WNS",
+   "value": -71.72,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue7",
+   "metric": "WNS",
+   "value": -59.58,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue10",
+   "metric": "WNS",
+   "value": -240.3,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue16",
+   "metric": "WNS",
+   "value": -65.48,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue18",
+   "metric": "WNS",
+   "value": -30.26,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue1",
+   "metric": "WNS",
+   "value": -77.36,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue3",
+   "metric": "WNS",
+   "value": -101.68,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue4",
+   "metric": "WNS",
+   "value": -71.93,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue5",
+   "metric": "WNS",
+   "value": -169.07,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue7",
+   "metric": "WNS",
+   "value": -92.96,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue10",
+   "metric": "WNS",
+   "value": -67.8,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue16",
+   "metric": "WNS",
+   "value": -50.24,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue18",
+   "metric": "WNS",
+   "value": -35.26,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue1",
+   "metric": "WNS",
+   "value": -88.42,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue3",
+   "metric": "WNS",
+   "value": -89.93,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue4",
+   "metric": "WNS",
+   "value": -69.21,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue5",
+   "metric": "WNS",
+   "value": -111.13,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue7",
+   "metric": "WNS",
+   "value": -54.79,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue10",
+   "metric": "WNS",
+   "value": -71.83,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue16",
+   "metric": "WNS",
+   "value": -51.61,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue18",
+   "metric": "WNS",
+   "value": -35.08,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue1",
+   "metric": "WNS",
+   "value": -82.38,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue3",
+   "metric": "WNS",
+   "value": -108.6,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue4",
+   "metric": "WNS",
+   "value": -60.04,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue5",
+   "metric": "WNS",
+   "value": -72.07,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue7",
+   "metric": "WNS",
+   "value": -60.15,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue10",
+   "metric": "WNS",
+   "value": -71.15,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue16",
+   "metric": "WNS",
+   "value": -58.42,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue18",
+   "metric": "WNS",
+   "value": -36.1,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue1",
+   "metric": "WNS",
+   "value": -68.71,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue3",
+   "metric": "WNS",
+   "value": -88.04,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue4",
+   "metric": "WNS",
+   "value": -74.21,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue5",
+   "metric": "WNS",
+   "value": -80.4,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue7",
+   "metric": "WNS",
+   "value": -95.14,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue10",
+   "metric": "WNS",
+   "value": -82.42,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue16",
+   "metric": "WNS",
+   "value": -49.32,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue18",
+   "metric": "WNS",
+   "value": -34.22,
+   "unit": "ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue1",
+   "metric": "TNS",
+   "value": -3.73,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue3",
+   "metric": "TNS",
+   "value": -2.51,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue4",
+   "metric": "TNS",
+   "value": -2.18,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue5",
+   "metric": "TNS",
+   "value": -1.74,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue7",
+   "metric": "TNS",
+   "value": -1.37,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue10",
+   "metric": "TNS",
+   "value": -4.1,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue16",
+   "metric": "TNS",
+   "value": -2.1,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "benchmark": "superblue18",
+   "metric": "TNS",
+   "value": -0.18,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue1",
+   "metric": "TNS",
+   "value": -3.15,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue3",
+   "metric": "TNS",
+   "value": -2.27,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue4",
+   "metric": "TNS",
+   "value": -1.69,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue5",
+   "metric": "TNS",
+   "value": -2.21,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue7",
+   "metric": "TNS",
+   "value": -2.44,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue10",
+   "metric": "TNS",
+   "value": -3.52,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue16",
+   "metric": "TNS",
+   "value": -2.55,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "benchmark": "superblue18",
+   "metric": "TNS",
+   "value": -1.04,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue1",
+   "metric": "TNS",
+   "value": -2.73,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue3",
+   "metric": "TNS",
+   "value": -1.89,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue4",
+   "metric": "TNS",
+   "value": -1.32,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue5",
+   "metric": "TNS",
+   "value": -1.64,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue7",
+   "metric": "TNS",
+   "value": -1.79,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue10",
+   "metric": "TNS",
+   "value": -3.42,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue16",
+   "metric": "TNS",
+   "value": -2.12,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "benchmark": "superblue18",
+   "metric": "TNS",
+   "value": -0.48,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue1",
+   "metric": "TNS",
+   "value": -2.9,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue3",
+   "metric": "TNS",
+   "value": -1.83,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue4",
+   "metric": "TNS",
+   "value": -1.47,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue5",
+   "metric": "TNS",
+   "value": -1.57,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue7",
+   "metric": "TNS",
+   "value": -2.12,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue10",
+   "metric": "TNS",
+   "value": -3.21,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue16",
+   "metric": "TNS",
+   "value": -2.71,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "benchmark": "superblue18",
+   "metric": "TNS",
+   "value": -0.66,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue1",
+   "metric": "TNS",
+   "value": -1.86,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue3",
+   "metric": "TNS",
+   "value": -1.65,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue4",
+   "metric": "TNS",
+   "value": -1.09,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue5",
+   "metric": "TNS",
+   "value": -1.33,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue7",
+   "metric": "TNS",
+   "value": -2.06,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue10",
+   "metric": "TNS",
+   "value": -4.17,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue16",
+   "metric": "TNS",
+   "value": -2.45,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "benchmark": "superblue18",
+   "metric": "TNS",
+   "value": -0.55,
+   "unit": "1e5 ns",
+   "note": ""
+  },
+  {
    "paper": "ppaplace2026",
    "table": "Table 5 (Final timing on Superblue16/18)",
    "method": "DREAMPlace",
@@ -2943,14 +4961,189 @@
    "method": "EXPlace (Ours)",
    "metric": "TNS",
    "value": 1.12
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "metric": "rWL",
+   "value": 4.12
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "metric": "rWL",
+   "value": 2.62
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "metric": "rWL",
+   "value": 2.75
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "metric": "rWL",
+   "value": 3.88
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "metric": "rWL",
+   "value": 1.62
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "metric": "rOverflowH",
+   "value": 4.62
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "metric": "rOverflowH",
+   "value": 3.5
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "metric": "rOverflowH",
+   "value": 2.38
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "metric": "rOverflowH",
+   "value": 3.5
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "metric": "rOverflowH",
+   "value": 1.0
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "metric": "rOverflowV",
+   "value": 4.62
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "metric": "rOverflowV",
+   "value": 3.38
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "metric": "rOverflowV",
+   "value": 2.62
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "metric": "rOverflowV",
+   "value": 3.12
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "metric": "rOverflowV",
+   "value": 1.25
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "metric": "WNS",
+   "value": 3.5
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "metric": "WNS",
+   "value": 3.0
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "metric": "WNS",
+   "value": 2.75
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "metric": "WNS",
+   "value": 3.12
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "metric": "WNS",
+   "value": 2.62
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "DREAMPlace",
+   "metric": "TNS",
+   "value": 3.25
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "MaskPlace",
+   "metric": "TNS",
+   "value": 4.25
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "EfficientPlace",
+   "metric": "TNS",
+   "value": 2.25
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "ChipDiffusion",
+   "metric": "TNS",
+   "value": 3.0
+  },
+  {
+   "paper": "flowplace2026",
+   "table": "Table 1 (ICCAD 2015 benchmark)",
+   "method": "FlowPlace",
+   "metric": "TNS",
+   "value": 2.25
   }
  ],
  "stats": {
-  "papers": 2,
-  "results": 260,
-  "ranks": 30,
+  "papers": 3,
+  "results": 460,
+  "ranks": 55,
   "benchmarks": 8,
   "metrics": 6,
-  "methods": 8
+  "methods": 11
  }
 }
