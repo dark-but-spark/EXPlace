@@ -94,7 +94,7 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
       （sb18 0.344→**0.433**、sb4 0.500→0.565、sb3 0.590→0.665、sb1 0.581→0.584）⇒
       现状 reward 在 sb18 上是最弱一环。A/B 已转正（R52）：n=5，臂 268.12M vs 对照 275.40M，
       Δ = −7.29M（−2.65%），4/5 配对同向，t≈2.35——内层改动史上最强证据。
-      下一步：β 扫描 {0.1, 0.5} + sb4/sb1 系数扩展。
+      下一步：β 扫描 {0.1, 0.5} **在跑**（`queue_20261210_betascan`，tmux betascan）+ sb4/sb1 系数扩展。
       通过后：β 扫描 {0.1, 0.5} + sb4/sb1 系数拟合扩展。
 - [ ] 再考虑加入 Post-GRT 标签和 PPAPlace 风格 dual-stream predictor。
 - [ ] 仅在 surrogate 稳定后，将其用于 adaptive weight 或 terminal reward。
@@ -211,6 +211,9 @@ commit/工作区状态、原始日志和结论追加到 `EXPERIMENT_ARCHIVE.md`�
       （`20261121_dfheavy` s11、`20261122_ep10000` s7、`20261122_eval50` s7、`20261124_H2` s3）。
       可在 `run_experiment_matrix.sh` 加「同任务失败重试 N 次」。
 
+- [ ] **批量两段式抛光（在跑）**（tmux polish_a/polish_b）：`g2_polish --compact-first --layout-pick best`，
+      全库每电路 best gp 最优布局 × 6 电路（sb18/sb4/sb1 链 GPU1，sb3/sb7/sb10 链 GPU6），
+      每电路预算 250 次评估。产出 = polished 口径的对照表（R54 流程的批量版）。
 ## P2: 工具（支撑探针/方向库）
 
 - [x] `script/probe_direction.py`：从探针 run 的 `reward_weights.csv` 提取方向并生成
