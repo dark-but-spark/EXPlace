@@ -20,13 +20,15 @@
    "id": "WNS",
    "label": "worst negative slack",
    "unit": "1e3 ps",
-   "direction": "max"
+   "direction": "max",
+   "source": "OpenTimer / OpenROAD STA"
   },
   {
    "id": "TNS",
    "label": "total negative slack",
    "unit": "1e5 ps",
-   "direction": "max"
+   "direction": "max",
+   "source": "OpenTimer / OpenROAD STA"
   }
  ],
  "benchmarks": [

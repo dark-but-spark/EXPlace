@@ -24,31 +24,36 @@
    "id": "rWL",
    "label": "routed wirelength",
    "unit": "1e6 um",
-   "direction": "min"
+   "direction": "min",
+   "source": "OpenROAD global router（routed wirelength）"
   },
   {
    "id": "rOverflowH",
    "label": "horizontal routing overflow (rO-H)",
    "unit": "%",
-   "direction": "min"
+   "direction": "min",
+   "source": "OpenROAD global router"
   },
   {
    "id": "rOverflowV",
    "label": "vertical routing overflow (rO-V)",
    "unit": "%",
-   "direction": "min"
+   "direction": "min",
+   "source": "OpenROAD global router"
   },
   {
    "id": "WNS",
    "label": "worst negative slack",
    "unit": "ns",
-   "direction": "max"
+   "direction": "max",
+   "source": "OpenTimer / OpenROAD STA"
   },
   {
    "id": "TNS",
    "label": "total negative slack",
    "unit": "1e5 ns",
-   "direction": "max"
+   "direction": "max",
+   "source": "OpenTimer / OpenROAD STA"
   }
  ],
  "benchmarks": [

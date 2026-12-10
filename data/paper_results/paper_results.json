@@ -1,7 +1,7 @@
 {
  "schema": "paper_results/1.1",
- "generated_at": "2026-12-10 15:36:57",
- "note": "公开的论文结果数据库：一格一个值，带单位与表号。rWL 与 GP-HPWL 不是同一口径，不要混排比较。",
+ "generated_at": "2026-12-10 15:53:06",
+ "note": "公开的论文结果数据库：一格一个值，带单位、表号与来源工具。rWL 与 GP-HPWL 不是同一口径，不要混排比较。同一 paper 可以有多个 source 文件，按 (method,benchmark,metric) 去重；取值冲突会直接报错。",
  "papers": [
   {
    "id": "explace2026",
@@ -12,21 +12,44 @@
    "citation": "Chen et al., EXPlace, ICLR 2026",
    "note": "本项目所扩展的原始框架；fixed + step 权重配置即 EXPlace 原论文设定。",
    "baseline_method": "DREAMPlace",
-   "source_file": "sources/explace2026.json",
-   "extraction": {
-    "tool": "pdftotext -table (xpdf 4.06)",
-    "table": "Table 2 (ICCAD 2015 Contest Benchmark)",
-    "page": 8,
-    "date": "2026-12-10",
-    "verified": "spot-check: superblue18 rWL = DREAMPlace 53.3, EXPlace 55.8; avg rank column included"
-   },
+   "source_files": [
+    "sources/explace2026.json",
+    "sources/explace2026_table3_openroad.json"
+   ],
+   "extractions": [
+    {
+     "tool": "pdftotext -table (xpdf 4.06)",
+     "table": "Table 2 (ICCAD 2015 Contest Benchmark)",
+     "page": 8,
+     "date": "2026-12-10",
+     "verified": "spot-check: superblue18 rWL = DREAMPlace 53.3, EXPlace 55.8; avg rank column included",
+     "file": "explace2026.json"
+    },
+    {
+     "tool": "pdftotext -table (xpdf 4.06)",
+     "table": "Table 3 (OpenROAD benchmarks)",
+     "page": 9,
+     "date": "2026-12-10",
+     "verified": "与 pdfplumber 按列坐标解析交叉核对：DREAMPlace sb 数值 7.13/8.11/9.50/2.97/2.07/4.91 一致；EXPlace rWL 7.92/7.99/8.91/2.68/1.96/4.51 一致",
+     "file": "explace2026_table3_openroad.json"
+    }
+   ],
    "methods": [
     "DREAMPlace",
     "MaskRegulate",
     "MaskPlace",
     "LaMPlace",
-    "EXPlace (Ours)"
-   ]
+    "EXPlace (Ours)",
+    "Hier-RTLMP"
+   ],
+   "extraction": {
+    "tool": "pdftotext -table (xpdf 4.06)",
+    "table": "Table 2 (ICCAD 2015 Contest Benchmark)",
+    "page": 8,
+    "date": "2026-12-10",
+    "verified": "spot-check: superblue18 rWL = DREAMPlace 53.3, EXPlace 55.8; avg rank column included",
+    "file": "explace2026.json"
+   }
   },
   {
    "id": "flowplace2026",
@@ -36,21 +59,34 @@
    "citation": "FlowPlace, DAC 2026",
    "note": "rWL 按原文记 1e6 um（= m）；rO-H/rO-V 在原文叫 rO-H/rO-V，本库统一成 rOverflowH/rOverflowV。",
    "baseline_method": "DREAMPlace",
-   "source_file": "sources/flowplace2026.json",
-   "extraction": {
-    "tool": "pdftotext -table (xpdf 4.06)",
-    "table": "Table 1 (ICCAD 2015 benchmark)",
-    "page": 5,
-    "date": "2026-12-10",
-    "verified": "与 EXPlace Table 2 交叉核对同一方法 DREAMPlace：sb1 WNS -110.98 vs -111；sb1 TNS -3.73e5 ns vs -37.3e4 ns；sb1 rWL 158.51 vs 159"
-   },
+   "source_files": [
+    "sources/flowplace2026.json"
+   ],
+   "extractions": [
+    {
+     "tool": "pdftotext -table (xpdf 4.06)",
+     "table": "Table 1 (ICCAD 2015 benchmark)",
+     "page": 5,
+     "date": "2026-12-10",
+     "verified": "与 EXPlace Table 2 交叉核对同一方法 DREAMPlace：sb1 WNS -110.98 vs -111；sb1 TNS -3.73e5 ns vs -37.3e4 ns；sb1 rWL 158.51 vs 159",
+     "file": "flowplace2026.json"
+    }
+   ],
    "methods": [
     "DREAMPlace",
     "MaskPlace",
     "EfficientPlace",
     "ChipDiffusion",
     "FlowPlace"
-   ]
+   ],
+   "extraction": {
+    "tool": "pdftotext -table (xpdf 4.06)",
+    "table": "Table 1 (ICCAD 2015 benchmark)",
+    "page": 5,
+    "date": "2026-12-10",
+    "verified": "与 EXPlace Table 2 交叉核对同一方法 DREAMPlace：sb1 WNS -110.98 vs -111；sb1 TNS -3.73e5 ns vs -37.3e4 ns；sb1 rWL 158.51 vs 159",
+    "file": "flowplace2026.json"
+   }
   },
   {
    "id": "ppaplace2026",
@@ -60,21 +96,34 @@
    "citation": "Ruogu Chen and Jie Han, PPAPlace, ICCAD 2026",
    "note": "只在 superblue16/18 上给了最终时序；基线数字来自 LaMPlace 论文。",
    "baseline_method": "DREAMPlace",
-   "source_file": "sources/ppaplace2026.json",
-   "extraction": {
-    "tool": "pdftotext -layout (人工核对)",
-    "table": "Table 5 (Final timing on Superblue16/18)",
-    "page": null,
-    "date": "2026-12-10",
-    "verified": "与原文 Table 5 逐格核对（2 设计 × 5 方法 × 2 指标 = 20 格）"
-   },
+   "source_files": [
+    "sources/ppaplace2026.json"
+   ],
+   "extractions": [
+    {
+     "tool": "pdftotext -layout (人工核对)",
+     "table": "Table 5 (Final timing on Superblue16/18)",
+     "page": null,
+     "date": "2026-12-10",
+     "verified": "与原文 Table 5 逐格核对（2 设计 × 5 方法 × 2 指标 = 20 格）",
+     "file": "ppaplace2026.json"
+    }
+   ],
    "methods": [
     "DREAMPlace",
     "WireMask-EA",
     "ChiPFormer",
     "LaMPlace",
     "PPAPlace zero-shot"
-   ]
+   ],
+   "extraction": {
+    "tool": "pdftotext -layout (人工核对)",
+    "table": "Table 5 (Final timing on Superblue16/18)",
+    "page": null,
+    "date": "2026-12-10",
+    "verified": "与原文 Table 5 逐格核对（2 设计 × 5 方法 × 2 指标 = 20 格）",
+    "file": "ppaplace2026.json"
+   }
   }
  ],
  "benchmarks": [
@@ -117,6 +166,36 @@
    "id": "superblue18",
    "family": "ICCAD 2015",
    "label": "superblue18"
+  },
+  {
+   "id": "ariane133",
+   "family": "OpenROAD",
+   "label": "ariane133"
+  },
+  {
+   "id": "ariane136",
+   "family": "OpenROAD",
+   "label": "ariane136"
+  },
+  {
+   "id": "bp",
+   "family": "OpenROAD",
+   "label": "bp"
+  },
+  {
+   "id": "bp_be",
+   "family": "OpenROAD",
+   "label": "bp_be"
+  },
+  {
+   "id": "bp_fe",
+   "family": "OpenROAD",
+   "label": "bp_fe"
+  },
+  {
+   "id": "swerv_wrapper",
+   "family": "OpenROAD",
+   "label": "swerv_wrapper"
   }
  ],
  "metrics": [
@@ -124,53 +203,96 @@
    "id": "rWL",
    "label": "routed wirelength",
    "direction": "min",
+   "unit": "m",
    "units": [
     "m",
     "1e6 um"
-   ]
+   ],
+   "source": "OpenROAD global router（routed wirelength）"
   },
   {
    "id": "rOverflowH",
    "label": "horizontal routing overflow",
    "direction": "min",
+   "unit": "%",
    "units": [
     "%"
-   ]
+   ],
+   "source": "OpenROAD global router"
   },
   {
    "id": "rOverflowV",
    "label": "vertical routing overflow",
    "direction": "min",
+   "unit": "%",
    "units": [
     "%"
-   ]
+   ],
+   "source": "OpenROAD global router"
   },
   {
    "id": "NVP",
    "label": "number of violated pins",
    "direction": "min",
+   "unit": "1e3",
    "units": [
     "1e3"
-   ]
+   ],
+   "source": "OpenROAD global router"
   },
   {
    "id": "WNS",
    "label": "worst negative slack",
    "direction": "max",
+   "unit": "ns",
    "units": [
     "ns",
     "1e3 ps"
-   ]
+   ],
+   "source": "OpenTimer / OpenROAD STA"
   },
   {
    "id": "TNS",
    "label": "total negative slack",
    "direction": "max",
+   "unit": "1e4 ns",
    "units": [
     "1e4 ns",
+    "ns",
     "1e5 ns",
     "1e5 ps"
-   ]
+   ],
+   "source": "OpenTimer / OpenROAD STA"
+  },
+  {
+   "id": "DRC",
+   "label": "DRC",
+   "direction": "min",
+   "unit": "count",
+   "units": [
+    "count"
+   ],
+   "source": "OpenROAD detailed routing（DRC 计数）"
+  },
+  {
+   "id": "Power",
+   "label": "Power",
+   "direction": "min",
+   "unit": "W",
+   "units": [
+    "W"
+   ],
+   "source": "OpenROAD"
+  },
+  {
+   "id": "CellArea",
+   "label": "CellArea",
+   "direction": "min",
+   "unit": "1e4 um2",
+   "units": [
+    "1e4 um2"
+   ],
+   "source": "OpenROAD"
   }
  ],
  "methods": [
@@ -194,8 +316,8 @@
   },
   {
    "name": "MaskPlace",
-   "idea": "掩码引导的 RL 布局（只优化 HPWL）",
-   "idea_source": "EXPlace §2 / FlowPlace Table 1 基线",
+   "idea": "纯数据驱动的掩码引导 RL，目标只有 HPWL",
+   "idea_source": "EXPlace §2：purely data-driven paradigm optimizing HPWL",
    "papers": [
     "explace2026",
     "flowplace2026"
@@ -214,6 +336,14 @@
    "name": "EXPlace (Ours)",
    "idea": "专家 mask（reg/hier/df/wire）+ 稠密 step 奖励的 RL，再用 DPO 做时序微调",
    "idea_source": "EXPlace 原文 §3/§4",
+   "papers": [
+    "explace2026"
+   ]
+  },
+  {
+   "name": "Hier-RTLMP",
+   "idea": "专家规则 + 层次化 RTL 宏布局（analytic 之外的传统流程）",
+   "idea_source": "EXPlace §2 / Table 3 基线",
    "papers": [
     "explace2026"
    ]
@@ -3149,6 +3279,2598 @@
    "note": ""
   },
   {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane133",
+   "metric": "rWL",
+   "value": 7.13,
+   "unit": "m",
+   "value_norm": 7.13,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane136",
+   "metric": "rWL",
+   "value": 8.11,
+   "unit": "m",
+   "value_norm": 8.11,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp",
+   "metric": "rWL",
+   "value": 9.5,
+   "unit": "m",
+   "value_norm": 9.5,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_be",
+   "metric": "rWL",
+   "value": 2.97,
+   "unit": "m",
+   "value_norm": 2.97,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_fe",
+   "metric": "rWL",
+   "value": 2.07,
+   "unit": "m",
+   "value_norm": 2.07,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "rWL",
+   "value": 4.91,
+   "unit": "m",
+   "value_norm": 4.91,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane133",
+   "metric": "WNS",
+   "value": -1.33,
+   "unit": "ns",
+   "value_norm": -1.33,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane136",
+   "metric": "WNS",
+   "value": -1.28,
+   "unit": "ns",
+   "value_norm": -1.28,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp",
+   "metric": "WNS",
+   "value": -4.71,
+   "unit": "ns",
+   "value_norm": -4.71,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_be",
+   "metric": "WNS",
+   "value": -1.12,
+   "unit": "ns",
+   "value_norm": -1.12,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_fe",
+   "metric": "WNS",
+   "value": -0.82,
+   "unit": "ns",
+   "value_norm": -0.82,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "WNS",
+   "value": -0.73,
+   "unit": "ns",
+   "value_norm": -0.73,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane133",
+   "metric": "TNS",
+   "value": -3640.33,
+   "unit": "ns",
+   "value_norm": -3640.33,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane136",
+   "metric": "TNS",
+   "value": -3517.62,
+   "unit": "ns",
+   "value_norm": -3517.62,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp",
+   "metric": "TNS",
+   "value": -129.52,
+   "unit": "ns",
+   "value_norm": -129.52,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_be",
+   "metric": "TNS",
+   "value": -230.09,
+   "unit": "ns",
+   "value_norm": -230.09,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_fe",
+   "metric": "TNS",
+   "value": -88.98,
+   "unit": "ns",
+   "value_norm": -88.98,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "TNS",
+   "value": -698.98,
+   "unit": "ns",
+   "value_norm": -698.98,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane133",
+   "metric": "DRC",
+   "value": 18.0,
+   "unit": "count",
+   "value_norm": 18.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane136",
+   "metric": "DRC",
+   "value": 26.0,
+   "unit": "count",
+   "value_norm": 26.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp",
+   "metric": "DRC",
+   "value": 274.0,
+   "unit": "count",
+   "value_norm": 274.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_be",
+   "metric": "DRC",
+   "value": 269.0,
+   "unit": "count",
+   "value_norm": 269.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_fe",
+   "metric": "DRC",
+   "value": 79.0,
+   "unit": "count",
+   "value_norm": 79.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "DRC",
+   "value": 2871.0,
+   "unit": "count",
+   "value_norm": 2871.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane133",
+   "metric": "Power",
+   "value": 0.4537,
+   "unit": "W",
+   "value_norm": 0.4537,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane136",
+   "metric": "Power",
+   "value": 0.5182,
+   "unit": "W",
+   "value_norm": 0.5182,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp",
+   "metric": "Power",
+   "value": 0.4954,
+   "unit": "W",
+   "value_norm": 0.4954,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_be",
+   "metric": "Power",
+   "value": 0.2025,
+   "unit": "W",
+   "value_norm": 0.2025,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_fe",
+   "metric": "Power",
+   "value": 0.2141,
+   "unit": "W",
+   "value_norm": 0.2141,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "Power",
+   "value": 0.2701,
+   "unit": "W",
+   "value_norm": 0.2701,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane133",
+   "metric": "CellArea",
+   "value": 38.55,
+   "unit": "1e4 um2",
+   "value_norm": 38.55,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "ariane136",
+   "metric": "CellArea",
+   "value": 40.04,
+   "unit": "1e4 um2",
+   "value_norm": 40.04,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp",
+   "metric": "CellArea",
+   "value": 52.72,
+   "unit": "1e4 um2",
+   "value_norm": 52.72,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_be",
+   "metric": "CellArea",
+   "value": 12.27,
+   "unit": "1e4 um2",
+   "value_norm": 12.27,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "bp_fe",
+   "metric": "CellArea",
+   "value": 7.5,
+   "unit": "1e4 um2",
+   "value_norm": 7.5,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "CellArea",
+   "value": 23.08,
+   "unit": "1e4 um2",
+   "value_norm": 23.08,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane133",
+   "metric": "rWL",
+   "value": 7.59,
+   "unit": "m",
+   "value_norm": 7.59,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane136",
+   "metric": "rWL",
+   "value": 7.85,
+   "unit": "m",
+   "value_norm": 7.85,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp",
+   "metric": "rWL",
+   "value": 9.81,
+   "unit": "m",
+   "value_norm": 9.81,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_be",
+   "metric": "rWL",
+   "value": 3.06,
+   "unit": "m",
+   "value_norm": 3.06,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_fe",
+   "metric": "rWL",
+   "value": 2.24,
+   "unit": "m",
+   "value_norm": 2.24,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "swerv_wrapper",
+   "metric": "rWL",
+   "value": 5.5,
+   "unit": "m",
+   "value_norm": 5.5,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane133",
+   "metric": "WNS",
+   "value": -1.13,
+   "unit": "ns",
+   "value_norm": -1.13,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane136",
+   "metric": "WNS",
+   "value": -1.19,
+   "unit": "ns",
+   "value_norm": -1.19,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp",
+   "metric": "WNS",
+   "value": -4.63,
+   "unit": "ns",
+   "value_norm": -4.63,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_be",
+   "metric": "WNS",
+   "value": -1.24,
+   "unit": "ns",
+   "value_norm": -1.24,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_fe",
+   "metric": "WNS",
+   "value": -0.52,
+   "unit": "ns",
+   "value_norm": -0.52,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "swerv_wrapper",
+   "metric": "WNS",
+   "value": -0.72,
+   "unit": "ns",
+   "value_norm": -0.72,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane133",
+   "metric": "TNS",
+   "value": -2892.99,
+   "unit": "ns",
+   "value_norm": -2892.99,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane136",
+   "metric": "TNS",
+   "value": -3085.98,
+   "unit": "ns",
+   "value_norm": -3085.98,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp",
+   "metric": "TNS",
+   "value": -918.45,
+   "unit": "ns",
+   "value_norm": -918.45,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_be",
+   "metric": "TNS",
+   "value": -382.62,
+   "unit": "ns",
+   "value_norm": -382.62,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_fe",
+   "metric": "TNS",
+   "value": -113.74,
+   "unit": "ns",
+   "value_norm": -113.74,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "swerv_wrapper",
+   "metric": "TNS",
+   "value": -649.06,
+   "unit": "ns",
+   "value_norm": -649.06,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane133",
+   "metric": "DRC",
+   "value": 6.0,
+   "unit": "count",
+   "value_norm": 6.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane136",
+   "metric": "DRC",
+   "value": 10.0,
+   "unit": "count",
+   "value_norm": 10.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp",
+   "metric": "DRC",
+   "value": 458.0,
+   "unit": "count",
+   "value_norm": 458.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_be",
+   "metric": "DRC",
+   "value": 2400.0,
+   "unit": "count",
+   "value_norm": 2400.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_fe",
+   "metric": "DRC",
+   "value": 273.0,
+   "unit": "count",
+   "value_norm": 273.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "swerv_wrapper",
+   "metric": "DRC",
+   "value": 4841.0,
+   "unit": "count",
+   "value_norm": 4841.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane133",
+   "metric": "Power",
+   "value": 0.4481,
+   "unit": "W",
+   "value_norm": 0.4481,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane136",
+   "metric": "Power",
+   "value": 0.4991,
+   "unit": "W",
+   "value_norm": 0.4991,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp",
+   "metric": "Power",
+   "value": 0.4985,
+   "unit": "W",
+   "value_norm": 0.4985,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_be",
+   "metric": "Power",
+   "value": 0.2055,
+   "unit": "W",
+   "value_norm": 0.2055,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_fe",
+   "metric": "Power",
+   "value": 0.213,
+   "unit": "W",
+   "value_norm": 0.213,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "swerv_wrapper",
+   "metric": "Power",
+   "value": 0.267,
+   "unit": "W",
+   "value_norm": 0.267,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane133",
+   "metric": "CellArea",
+   "value": 38.88,
+   "unit": "1e4 um2",
+   "value_norm": 38.88,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "ariane136",
+   "metric": "CellArea",
+   "value": 40.06,
+   "unit": "1e4 um2",
+   "value_norm": 40.06,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp",
+   "metric": "CellArea",
+   "value": 53.35,
+   "unit": "1e4 um2",
+   "value_norm": 53.35,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_be",
+   "metric": "CellArea",
+   "value": 12.34,
+   "unit": "1e4 um2",
+   "value_norm": 12.34,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "bp_fe",
+   "metric": "CellArea",
+   "value": 7.43,
+   "unit": "1e4 um2",
+   "value_norm": 7.43,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "benchmark": "swerv_wrapper",
+   "metric": "CellArea",
+   "value": 23.31,
+   "unit": "1e4 um2",
+   "value_norm": 23.31,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane133",
+   "metric": "rWL",
+   "value": 7.21,
+   "unit": "m",
+   "value_norm": 7.21,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane136",
+   "metric": "rWL",
+   "value": 7.8,
+   "unit": "m",
+   "value_norm": 7.8,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp",
+   "metric": "rWL",
+   "value": 10.94,
+   "unit": "m",
+   "value_norm": 10.94,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_be",
+   "metric": "rWL",
+   "value": 2.63,
+   "unit": "m",
+   "value_norm": 2.63,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_fe",
+   "metric": "rWL",
+   "value": 2.21,
+   "unit": "m",
+   "value_norm": 2.21,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "rWL",
+   "value": 5.52,
+   "unit": "m",
+   "value_norm": 5.52,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane133",
+   "metric": "WNS",
+   "value": -1.28,
+   "unit": "ns",
+   "value_norm": -1.28,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane136",
+   "metric": "WNS",
+   "value": -1.32,
+   "unit": "ns",
+   "value_norm": -1.32,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp",
+   "metric": "WNS",
+   "value": -4.66,
+   "unit": "ns",
+   "value_norm": -4.66,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_be",
+   "metric": "WNS",
+   "value": -1.06,
+   "unit": "ns",
+   "value_norm": -1.06,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_fe",
+   "metric": "WNS",
+   "value": -0.53,
+   "unit": "ns",
+   "value_norm": -0.53,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "WNS",
+   "value": -1.43,
+   "unit": "ns",
+   "value_norm": -1.43,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane133",
+   "metric": "TNS",
+   "value": -3760.32,
+   "unit": "ns",
+   "value_norm": -3760.32,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane136",
+   "metric": "TNS",
+   "value": -3713.91,
+   "unit": "ns",
+   "value_norm": -3713.91,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp",
+   "metric": "TNS",
+   "value": -142.35,
+   "unit": "ns",
+   "value_norm": -142.35,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_be",
+   "metric": "TNS",
+   "value": -226.37,
+   "unit": "ns",
+   "value_norm": -226.37,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_fe",
+   "metric": "TNS",
+   "value": -90.62,
+   "unit": "ns",
+   "value_norm": -90.62,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "TNS",
+   "value": -1410.02,
+   "unit": "ns",
+   "value_norm": -1410.02,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane133",
+   "metric": "DRC",
+   "value": 20.0,
+   "unit": "count",
+   "value_norm": 20.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane136",
+   "metric": "DRC",
+   "value": 131.0,
+   "unit": "count",
+   "value_norm": 131.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp",
+   "metric": "DRC",
+   "value": 13435.0,
+   "unit": "count",
+   "value_norm": 13435.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_be",
+   "metric": "DRC",
+   "value": 100.0,
+   "unit": "count",
+   "value_norm": 100.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_fe",
+   "metric": "DRC",
+   "value": 1255.0,
+   "unit": "count",
+   "value_norm": 1255.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "DRC",
+   "value": 1131.0,
+   "unit": "count",
+   "value_norm": 1131.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane133",
+   "metric": "Power",
+   "value": 0.4512,
+   "unit": "W",
+   "value_norm": 0.4512,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane136",
+   "metric": "Power",
+   "value": 0.4976,
+   "unit": "W",
+   "value_norm": 0.4976,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp",
+   "metric": "Power",
+   "value": 0.4957,
+   "unit": "W",
+   "value_norm": 0.4957,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_be",
+   "metric": "Power",
+   "value": 0.2032,
+   "unit": "W",
+   "value_norm": 0.2032,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_fe",
+   "metric": "Power",
+   "value": 0.2152,
+   "unit": "W",
+   "value_norm": 0.2152,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "Power",
+   "value": 0.2732,
+   "unit": "W",
+   "value_norm": 0.2732,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane133",
+   "metric": "CellArea",
+   "value": 38.58,
+   "unit": "1e4 um2",
+   "value_norm": 38.58,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "ariane136",
+   "metric": "CellArea",
+   "value": 39.81,
+   "unit": "1e4 um2",
+   "value_norm": 39.81,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp",
+   "metric": "CellArea",
+   "value": 53.84,
+   "unit": "1e4 um2",
+   "value_norm": 53.84,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_be",
+   "metric": "CellArea",
+   "value": 12.24,
+   "unit": "1e4 um2",
+   "value_norm": 12.24,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "bp_fe",
+   "metric": "CellArea",
+   "value": 7.41,
+   "unit": "1e4 um2",
+   "value_norm": 7.41,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "CellArea",
+   "value": 23.46,
+   "unit": "1e4 um2",
+   "value_norm": 23.46,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane133",
+   "metric": "rWL",
+   "value": 8.57,
+   "unit": "m",
+   "value_norm": 8.57,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane136",
+   "metric": "rWL",
+   "value": 8.83,
+   "unit": "m",
+   "value_norm": 8.83,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp",
+   "metric": "rWL",
+   "value": 10.17,
+   "unit": "m",
+   "value_norm": 10.17,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_be",
+   "metric": "rWL",
+   "value": 3.4,
+   "unit": "m",
+   "value_norm": 3.4,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_fe",
+   "metric": "rWL",
+   "value": 2.26,
+   "unit": "m",
+   "value_norm": 2.26,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "swerv_wrapper",
+   "metric": "rWL",
+   "value": 5.25,
+   "unit": "m",
+   "value_norm": 5.25,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane133",
+   "metric": "WNS",
+   "value": -1.06,
+   "unit": "ns",
+   "value_norm": -1.06,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane136",
+   "metric": "WNS",
+   "value": -1.14,
+   "unit": "ns",
+   "value_norm": -1.14,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp",
+   "metric": "WNS",
+   "value": -4.76,
+   "unit": "ns",
+   "value_norm": -4.76,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_be",
+   "metric": "WNS",
+   "value": -1.16,
+   "unit": "ns",
+   "value_norm": -1.16,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_fe",
+   "metric": "WNS",
+   "value": -0.49,
+   "unit": "ns",
+   "value_norm": -0.49,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "swerv_wrapper",
+   "metric": "WNS",
+   "value": -0.66,
+   "unit": "ns",
+   "value_norm": -0.66,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane133",
+   "metric": "TNS",
+   "value": -2877.32,
+   "unit": "ns",
+   "value_norm": -2877.32,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane136",
+   "metric": "TNS",
+   "value": -3003.3,
+   "unit": "ns",
+   "value_norm": -3003.3,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp",
+   "metric": "TNS",
+   "value": -56.41,
+   "unit": "ns",
+   "value_norm": -56.41,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_be",
+   "metric": "TNS",
+   "value": -262.01,
+   "unit": "ns",
+   "value_norm": -262.01,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_fe",
+   "metric": "TNS",
+   "value": -90.79,
+   "unit": "ns",
+   "value_norm": -90.79,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "swerv_wrapper",
+   "metric": "TNS",
+   "value": -506.76,
+   "unit": "ns",
+   "value_norm": -506.76,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane133",
+   "metric": "DRC",
+   "value": 9.0,
+   "unit": "count",
+   "value_norm": 9.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane136",
+   "metric": "DRC",
+   "value": 54.0,
+   "unit": "count",
+   "value_norm": 54.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp",
+   "metric": "DRC",
+   "value": 74.0,
+   "unit": "count",
+   "value_norm": 74.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_be",
+   "metric": "DRC",
+   "value": 9011.0,
+   "unit": "count",
+   "value_norm": 9011.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_fe",
+   "metric": "DRC",
+   "value": 5581.0,
+   "unit": "count",
+   "value_norm": 5581.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "swerv_wrapper",
+   "metric": "DRC",
+   "value": 2980.0,
+   "unit": "count",
+   "value_norm": 2980.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane133",
+   "metric": "Power",
+   "value": 0.4494,
+   "unit": "W",
+   "value_norm": 0.4494,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane136",
+   "metric": "Power",
+   "value": 0.5049,
+   "unit": "W",
+   "value_norm": 0.5049,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp",
+   "metric": "Power",
+   "value": 0.5501,
+   "unit": "W",
+   "value_norm": 0.5501,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_be",
+   "metric": "Power",
+   "value": 0.2079,
+   "unit": "W",
+   "value_norm": 0.2079,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_fe",
+   "metric": "Power",
+   "value": 0.212,
+   "unit": "W",
+   "value_norm": 0.212,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "swerv_wrapper",
+   "metric": "Power",
+   "value": 0.2747,
+   "unit": "W",
+   "value_norm": 0.2747,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane133",
+   "metric": "CellArea",
+   "value": 39.69,
+   "unit": "1e4 um2",
+   "value_norm": 39.69,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "ariane136",
+   "metric": "CellArea",
+   "value": 40.8,
+   "unit": "1e4 um2",
+   "value_norm": 40.8,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp",
+   "metric": "CellArea",
+   "value": 53.8,
+   "unit": "1e4 um2",
+   "value_norm": 53.8,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_be",
+   "metric": "CellArea",
+   "value": 12.52,
+   "unit": "1e4 um2",
+   "value_norm": 12.52,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "bp_fe",
+   "metric": "CellArea",
+   "value": 7.29,
+   "unit": "1e4 um2",
+   "value_norm": 7.29,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "benchmark": "swerv_wrapper",
+   "metric": "CellArea",
+   "value": 23.25,
+   "unit": "1e4 um2",
+   "value_norm": 23.25,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane133",
+   "metric": "rWL",
+   "value": 7.96,
+   "unit": "m",
+   "value_norm": 7.96,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane136",
+   "metric": "rWL",
+   "value": 8.1,
+   "unit": "m",
+   "value_norm": 8.1,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp",
+   "metric": "rWL",
+   "value": 10.55,
+   "unit": "m",
+   "value_norm": 10.55,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_be",
+   "metric": "rWL",
+   "value": 2.91,
+   "unit": "m",
+   "value_norm": 2.91,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_fe",
+   "metric": "rWL",
+   "value": 2.13,
+   "unit": "m",
+   "value_norm": 2.13,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "rWL",
+   "value": 4.39,
+   "unit": "m",
+   "value_norm": 4.39,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane133",
+   "metric": "WNS",
+   "value": -1.04,
+   "unit": "ns",
+   "value_norm": -1.04,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane136",
+   "metric": "WNS",
+   "value": -1.18,
+   "unit": "ns",
+   "value_norm": -1.18,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp",
+   "metric": "WNS",
+   "value": -4.84,
+   "unit": "ns",
+   "value_norm": -4.84,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_be",
+   "metric": "WNS",
+   "value": -1.36,
+   "unit": "ns",
+   "value_norm": -1.36,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_fe",
+   "metric": "WNS",
+   "value": -0.53,
+   "unit": "ns",
+   "value_norm": -0.53,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "WNS",
+   "value": -0.76,
+   "unit": "ns",
+   "value_norm": -0.76,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane133",
+   "metric": "TNS",
+   "value": -2758.19,
+   "unit": "ns",
+   "value_norm": -2758.19,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane136",
+   "metric": "TNS",
+   "value": -3030.05,
+   "unit": "ns",
+   "value_norm": -3030.05,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp",
+   "metric": "TNS",
+   "value": -329.68,
+   "unit": "ns",
+   "value_norm": -329.68,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_be",
+   "metric": "TNS",
+   "value": -360.87,
+   "unit": "ns",
+   "value_norm": -360.87,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_fe",
+   "metric": "TNS",
+   "value": -97.9,
+   "unit": "ns",
+   "value_norm": -97.9,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "TNS",
+   "value": -547.59,
+   "unit": "ns",
+   "value_norm": -547.59,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane133",
+   "metric": "DRC",
+   "value": 602.0,
+   "unit": "count",
+   "value_norm": 602.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane136",
+   "metric": "DRC",
+   "value": 9.0,
+   "unit": "count",
+   "value_norm": 9.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp",
+   "metric": "DRC",
+   "value": 4692.0,
+   "unit": "count",
+   "value_norm": 4692.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_be",
+   "metric": "DRC",
+   "value": 395.0,
+   "unit": "count",
+   "value_norm": 395.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_fe",
+   "metric": "DRC",
+   "value": 3721.0,
+   "unit": "count",
+   "value_norm": 3721.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "DRC",
+   "value": 1096.0,
+   "unit": "count",
+   "value_norm": 1096.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane133",
+   "metric": "Power",
+   "value": 0.4477,
+   "unit": "W",
+   "value_norm": 0.4477,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane136",
+   "metric": "Power",
+   "value": 0.4969,
+   "unit": "W",
+   "value_norm": 0.4969,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp",
+   "metric": "Power",
+   "value": 0.5211,
+   "unit": "W",
+   "value_norm": 0.5211,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_be",
+   "metric": "Power",
+   "value": 0.2033,
+   "unit": "W",
+   "value_norm": 0.2033,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_fe",
+   "metric": "Power",
+   "value": 0.2095,
+   "unit": "W",
+   "value_norm": 0.2095,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "Power",
+   "value": 0.2656,
+   "unit": "W",
+   "value_norm": 0.2656,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane133",
+   "metric": "CellArea",
+   "value": 38.86,
+   "unit": "1e4 um2",
+   "value_norm": 38.86,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "ariane136",
+   "metric": "CellArea",
+   "value": 40.26,
+   "unit": "1e4 um2",
+   "value_norm": 40.26,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp",
+   "metric": "CellArea",
+   "value": 54.0,
+   "unit": "1e4 um2",
+   "value_norm": 54.0,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_be",
+   "metric": "CellArea",
+   "value": 12.39,
+   "unit": "1e4 um2",
+   "value_norm": 12.39,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "bp_fe",
+   "metric": "CellArea",
+   "value": 7.37,
+   "unit": "1e4 um2",
+   "value_norm": 7.37,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "benchmark": "swerv_wrapper",
+   "metric": "CellArea",
+   "value": 22.91,
+   "unit": "1e4 um2",
+   "value_norm": 22.91,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane133",
+   "metric": "rWL",
+   "value": 7.92,
+   "unit": "m",
+   "value_norm": 7.92,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane136",
+   "metric": "rWL",
+   "value": 7.99,
+   "unit": "m",
+   "value_norm": 7.99,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp",
+   "metric": "rWL",
+   "value": 8.91,
+   "unit": "m",
+   "value_norm": 8.91,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_be",
+   "metric": "rWL",
+   "value": 2.68,
+   "unit": "m",
+   "value_norm": 2.68,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_fe",
+   "metric": "rWL",
+   "value": 1.96,
+   "unit": "m",
+   "value_norm": 1.96,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "swerv_wrapper",
+   "metric": "rWL",
+   "value": 4.51,
+   "unit": "m",
+   "value_norm": 4.51,
+   "unit_norm": "m",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane133",
+   "metric": "WNS",
+   "value": -1.07,
+   "unit": "ns",
+   "value_norm": -1.07,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane136",
+   "metric": "WNS",
+   "value": -1.08,
+   "unit": "ns",
+   "value_norm": -1.08,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp",
+   "metric": "WNS",
+   "value": -4.66,
+   "unit": "ns",
+   "value_norm": -4.66,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_be",
+   "metric": "WNS",
+   "value": -1.11,
+   "unit": "ns",
+   "value_norm": -1.11,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_fe",
+   "metric": "WNS",
+   "value": -0.49,
+   "unit": "ns",
+   "value_norm": -0.49,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "swerv_wrapper",
+   "metric": "WNS",
+   "value": -0.57,
+   "unit": "ns",
+   "value_norm": -0.57,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane133",
+   "metric": "TNS",
+   "value": -2711.8,
+   "unit": "ns",
+   "value_norm": -2711.8,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane136",
+   "metric": "TNS",
+   "value": -2834.88,
+   "unit": "ns",
+   "value_norm": -2834.88,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp",
+   "metric": "TNS",
+   "value": -50.09,
+   "unit": "ns",
+   "value_norm": -50.09,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_be",
+   "metric": "TNS",
+   "value": -257.73,
+   "unit": "ns",
+   "value_norm": -257.73,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_fe",
+   "metric": "TNS",
+   "value": -77.33,
+   "unit": "ns",
+   "value_norm": -77.33,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "swerv_wrapper",
+   "metric": "TNS",
+   "value": -458.8,
+   "unit": "ns",
+   "value_norm": -458.8,
+   "unit_norm": "ns",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane133",
+   "metric": "DRC",
+   "value": 8.0,
+   "unit": "count",
+   "value_norm": 8.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane136",
+   "metric": "DRC",
+   "value": 8.0,
+   "unit": "count",
+   "value_norm": 8.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp",
+   "metric": "DRC",
+   "value": 49.0,
+   "unit": "count",
+   "value_norm": 49.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_be",
+   "metric": "DRC",
+   "value": 8.0,
+   "unit": "count",
+   "value_norm": 8.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_fe",
+   "metric": "DRC",
+   "value": 0.0,
+   "unit": "count",
+   "value_norm": 0.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "swerv_wrapper",
+   "metric": "DRC",
+   "value": 1167.0,
+   "unit": "count",
+   "value_norm": 1167.0,
+   "unit_norm": "count",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane133",
+   "metric": "Power",
+   "value": 0.4472,
+   "unit": "W",
+   "value_norm": 0.4472,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane136",
+   "metric": "Power",
+   "value": 0.4996,
+   "unit": "W",
+   "value_norm": 0.4996,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp",
+   "metric": "Power",
+   "value": 0.5038,
+   "unit": "W",
+   "value_norm": 0.5038,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_be",
+   "metric": "Power",
+   "value": 0.2012,
+   "unit": "W",
+   "value_norm": 0.2012,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_fe",
+   "metric": "Power",
+   "value": 0.2083,
+   "unit": "W",
+   "value_norm": 0.2083,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "swerv_wrapper",
+   "metric": "Power",
+   "value": 0.2681,
+   "unit": "W",
+   "value_norm": 0.2681,
+   "unit_norm": "W",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane133",
+   "metric": "CellArea",
+   "value": 39.15,
+   "unit": "1e4 um2",
+   "value_norm": 39.15,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "ariane136",
+   "metric": "CellArea",
+   "value": 40.07,
+   "unit": "1e4 um2",
+   "value_norm": 40.07,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp",
+   "metric": "CellArea",
+   "value": 52.92,
+   "unit": "1e4 um2",
+   "value_norm": 52.92,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_be",
+   "metric": "CellArea",
+   "value": 12.21,
+   "unit": "1e4 um2",
+   "value_norm": 12.21,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "bp_fe",
+   "metric": "CellArea",
+   "value": 7.27,
+   "unit": "1e4 um2",
+   "value_norm": 7.27,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "benchmark": "swerv_wrapper",
+   "metric": "CellArea",
+   "value": 22.85,
+   "unit": "1e4 um2",
+   "value_norm": 22.85,
+   "unit_norm": "1e4 um2",
+   "note": ""
+  },
+  {
    "paper": "flowplace2026",
    "table": "Table 1 (ICCAD 2015 benchmark)",
    "method": "DREAMPlace",
@@ -6001,6 +8723,258 @@
    "value": 1.12
   },
   {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "metric": "rWL",
+   "value": 2.83
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "metric": "WNS",
+   "value": 4.67
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "metric": "TNS",
+   "value": 3.67
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "metric": "DRC",
+   "value": 3.17
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "metric": "Power",
+   "value": 4.0
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "DREAMPlace",
+   "metric": "CellArea",
+   "value": 2.67
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "metric": "rWL",
+   "value": 3.83
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "metric": "WNS",
+   "value": 3.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "metric": "TNS",
+   "value": 5.0
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "metric": "DRC",
+   "value": 3.5
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "metric": "Power",
+   "value": 3.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "Hier-RTLMP",
+   "metric": "CellArea",
+   "value": 4.0
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "metric": "rWL",
+   "value": 3.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "metric": "WNS",
+   "value": 4.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "metric": "TNS",
+   "value": 4.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "metric": "DRC",
+   "value": 4.0
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "metric": "Power",
+   "value": 3.83
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskPlace",
+   "metric": "CellArea",
+   "value": 3.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "metric": "rWL",
+   "value": 5.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "metric": "WNS",
+   "value": 2.67
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "metric": "TNS",
+   "value": 2.83
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "metric": "DRC",
+   "value": 4.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "metric": "Power",
+   "value": 5.0
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "MaskRegulate",
+   "metric": "CellArea",
+   "value": 4.67
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "metric": "rWL",
+   "value": 3.5
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "metric": "WNS",
+   "value": 4.17
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "metric": "TNS",
+   "value": 3.83
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "metric": "DRC",
+   "value": 3.67
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "metric": "Power",
+   "value": 2.5
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "LaMPlace",
+   "metric": "CellArea",
+   "value": 4.0
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "metric": "rWL",
+   "value": 2.17
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "metric": "WNS",
+   "value": 1.83
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "metric": "TNS",
+   "value": 1.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "metric": "DRC",
+   "value": 1.6
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "metric": "Power",
+   "value": 2.33
+  },
+  {
+   "paper": "explace2026",
+   "table": "Table 3 (OpenROAD benchmarks)",
+   "method": "EXPlace (Ours)",
+   "metric": "CellArea",
+   "value": 2.33
+  },
+  {
    "paper": "flowplace2026",
    "table": "Table 1 (ICCAD 2015 benchmark)",
    "method": "DREAMPlace",
@@ -6178,10 +9152,11 @@
  ],
  "stats": {
   "papers": 3,
-  "results": 460,
-  "ranks": 55,
-  "benchmarks": 8,
-  "metrics": 6,
-  "methods": 11
+  "results": 676,
+  "ranks": 91,
+  "benchmarks": 14,
+  "metrics": 9,
+  "methods": 12,
+  "duplicates_skipped": 0
  }
 }

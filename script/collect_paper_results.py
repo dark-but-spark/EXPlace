@@ -81,10 +81,7 @@ def validate(doc: dict, path: Path, units_cfg: dict) -> list[str]:
         conv = (units_cfg.get(r.get("metric")) or {}).get("map") or {}
         if r.get("unit") not in conv:
             errs.append(f"{tag} unit={r.get('unit')!r} 不在 units.json[{r.get('metric')}] 里（无法归一化）")
-        key = (r.get("method"), r.get("benchmark"), r.get("metric"))
-        if key in seen:
-            errs.append(f"{tag} 重复：{key}")
-        seen.add(key)
+        seen.add((r.get("method"), r.get("benchmark"), r.get("metric")))
 
     rank_seen = set()
     for i, r in enumerate(doc.get("ranks", [])):
@@ -93,10 +90,7 @@ def validate(doc: dict, path: Path, units_cfg: dict) -> list[str]:
             errs.append(f"{tag} value 不是数字")
         if r.get("metric") not in metrics:
             errs.append(f"{tag} metric 未声明")
-        key = (r.get("method"), r.get("metric"))
-        if key in rank_seen:
-            errs.append(f"{tag} 重复：{key}")
-        rank_seen.add(key)
+        rank_seen.add((r.get("method"), r.get("metric")))
 
     bm = (doc.get("paper") or {}).get("baseline_method")
     declared = {m.get("name") for m in doc.get("methods", [])}
@@ -124,58 +118,120 @@ def collect():
             print("  - " + p, file=sys.stderr)
         raise SystemExit(1)
 
-    papers, benchmarks, metrics, methods_idx = [], {}, {}, {}
+    papers_by_id, benchmarks, metrics, methods_idx = {}, {}, {}, {}
     results, ranks = [], []
+    seen, seen_rank = {}, {}
+    dup_skipped = 0
+
+    def conflict(msg):
+        print(f"[error] {msg}", file=sys.stderr)
+        problems.append(msg)
+
     for path, doc in docs:
         pid = doc["paper"]["id"]
-        papers.append({**doc["paper"], "source_file": f"sources/{path.name}",
-                       "extraction": doc.get("extraction", {}),
-                       "methods": [m["name"] for m in doc.get("methods", [])]})
+        src = f"sources/{path.name}"
+        paper = papers_by_id.setdefault(pid, {
+            **doc["paper"], "source_files": [], "extractions": [],
+            "methods": []})
+        for k in ("title", "venue", "year", "citation", "baseline_method"):
+            a, b = paper.get(k), doc["paper"].get(k)
+            if a and b and a != b:
+                conflict(f"paper {pid}: {k} 不一致（{src} 与已有来源）：{a!r} != {b!r}")
+        ex = dict(doc.get("extraction") or {})
+        if ex:
+            ex["file"] = path.name
+            paper["extractions"].append(ex)
+            paper.setdefault("extraction", ex)
+        if src not in paper["source_files"]:
+            paper["source_files"].append(src)
+
         for m in doc.get("methods", []):
             cur = methods_idx.setdefault(m["name"], {
                 "name": m["name"], "idea": None, "idea_source": None, "papers": []})
             if m.get("idea"):
-                cur["idea"] = m["idea"]
-                cur["idea_source"] = m.get("idea_source")
+                if cur["idea"] and cur["idea"] != m["idea"]:
+                    print(f"[warn] method {m['name']}: idea 在 {src} 里写法不同，保留第一个",
+                          file=sys.stderr)
+                cur["idea"] = cur["idea"] or m["idea"]
+                cur["idea_source"] = cur["idea_source"] or m.get("idea_source")
             if pid not in cur["papers"]:
                 cur["papers"].append(pid)
+            if m["name"] not in paper["methods"]:
+                paper["methods"].append(m["name"])
+
         for b in doc["benchmarks"]:
             cur = benchmarks.setdefault(b["id"], {"id": b["id"],
                                                  "family": b.get("family", ""),
                                                  "label": b.get("label", b["id"])})
-            if b.get("family") and cur["family"] != b["family"]:
-                print(f"[warn] benchmark {b['id']} family 冲突："
-                      f"{cur['family']} vs {b['family']}", file=sys.stderr)
+            if b.get("family") and cur["family"] and cur["family"] != b["family"]:
+                conflict(f"benchmark {b['id']}: family 冲突 "
+                         f"{cur['family']} vs {b['family']}（{src}）")
+
         for m in doc["metrics"]:
             cur = metrics.setdefault(m["id"], {"id": m["id"],
                                               "label": m.get("label", m["id"]),
                                               "direction": m["direction"],
+                                              "unit": m["unit"],
                                               "units": []})
             if cur["direction"] != m["direction"]:
-                print(f"[warn] metric {m['id']} direction 冲突", file=sys.stderr)
+                conflict(f"metric {m['id']}: direction 冲突（{src}）")
+            if cur.get("source") and m.get("source") and cur["source"] != m["source"]:
+                print(f"[warn] metric {m['id']}: source 不一致"
+                      f"（{cur['source']} vs {m['source']}），保留第一个", file=sys.stderr)
+            cur.setdefault("source", m.get("source"))
             if m["unit"] not in cur["units"]:
                 cur["units"].append(m["unit"])
-        for r in doc["results"]:
-            conv = units_cfg[r["metric"]]["map"][r["unit"]]
-            results.append({"paper": pid, "table": doc["extraction"].get("table", ""),
-                            "method": r["method"], "benchmark": r["benchmark"],
-                            "metric": r["metric"], "value": r["value"],
-                            "unit": r["unit"],
-                            "value_norm": r["value"] * conv,
-                            "unit_norm": units_cfg[r["metric"]]["canonical"],
-                            "note": r.get("note", "")})
-        for r in doc.get("ranks", []):
-            ranks.append({"paper": pid, "table": doc["extraction"].get("table", ""),
-                          "method": r["method"], "metric": r["metric"],
-                          "value": r["value"]})
 
+        table = ex.get("table", "")
+        for r in doc["results"]:
+            key = (pid, r["method"], r["benchmark"], r["metric"])
+            conv = units_cfg[r["metric"]]["map"][r["unit"]]
+            prev = seen.get(key)
+            if prev is not None:
+                if abs(prev["value"] - r["value"]) < 1e-9 and prev["unit"] == r["unit"]:
+                    dup_skipped += 1          # 重复加入=幂等，直接跳过
+                    continue
+                conflict(f"重复但取值冲突 {key}: {prev['value']}{prev['unit']}"
+                         f"（{prev['table']}） vs {r['value']}{r['unit']}（{table}）")
+                continue
+            rec = {"paper": pid, "table": table,
+                   "method": r["method"], "benchmark": r["benchmark"],
+                   "metric": r["metric"], "value": r["value"], "unit": r["unit"],
+                   "value_norm": r["value"] * conv,
+                   "unit_norm": units_cfg[r["metric"]]["canonical"],
+                   "note": r.get("note", "")}
+            seen[key] = rec
+            results.append(rec)
+
+        for r in doc.get("ranks", []):
+            # average rank 是按“表”给的（Table 2 = ICCAD 8 设计，Table 3 = OpenROAD 6 设计）
+            key = (pid, table, r["method"], r["metric"])
+            prev = seen_rank.get(key)
+            if prev is not None:
+                if abs(prev["value"] - r["value"]) < 1e-9:
+                    dup_skipped += 1
+                    continue
+                conflict(f"avg rank 冲突 {key}: {prev['value']} vs {r['value']}（{table}）")
+                continue
+            rec = {"paper": pid, "table": table, "method": r["method"],
+                   "metric": r["metric"], "value": r["value"]}
+            seen_rank[key] = rec
+            ranks.append(rec)
+
+    if problems:
+        print(f"✗ 合并后有 {len(problems)} 个问题（重复且冲突/元数据不一致），未写文件",
+              file=sys.stderr)
+        raise SystemExit(1)
+
+    papers = list(papers_by_id.values())
     payload = {
         "schema": SCHEMA_VERSION,
         "generated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "note": ("公开的论文结果数据库：一格一个值，带单位与表号。"
-                 "rWL 与 GP-HPWL 不是同一口径，不要混排比较。"),
+        "note": ("公开的论文结果数据库：一格一个值，带单位、表号与来源工具。"
+                 "rWL 与 GP-HPWL 不是同一口径，不要混排比较。"
+                 "同一 paper 可以有多个 source 文件，按 (method,benchmark,metric) 去重；"
+                 "取值冲突会直接报错。"),
         "papers": papers,
-        # 保留来源文件里的声明顺序（ICCAD 设计按 1/3/4/5/7/10/16/18，不是字典序）
         "benchmarks": list(benchmarks.values()),
         "metrics": list(metrics.values()),
         "methods": list(methods_idx.values()),
@@ -183,7 +239,7 @@ def collect():
         "ranks": ranks,
         "stats": {"papers": len(papers), "results": len(results), "ranks": len(ranks),
                   "benchmarks": len(benchmarks), "metrics": len(metrics),
-                  "methods": len({r["method"] for r in results})},
+                  "methods": len(methods_idx), "duplicates_skipped": dup_skipped},
     }
     return payload
 
@@ -202,8 +258,8 @@ def main() -> int:
               f"{st['metrics']} 个指标 · {st['results']} 条结果 · {st['ranks']} 条平均排名")
         for p in payload["papers"]:
             n = sum(1 for r in payload["results"] if r["paper"] == p["id"])
-            print(f"  {p['id']:<18} {p['venue']:<10} {n:>4} 条  "
-                  f"{(p.get('extraction') or {}).get('table', '')}")
+            tables = " + ".join(e.get("table", "") for e in (p.get("extractions") or []))
+            print(f"  {p['id']:<18} {p['venue']:<10} {n:>4} 条  {tables}")
     if args.check:
         return 0
     PUB.mkdir(parents=True, exist_ok=True)

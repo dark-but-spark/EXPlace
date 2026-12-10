@@ -73,7 +73,29 @@ python script/collect_paper_results.py --check     # 只校验（CI 用）
 
 2. 跑 `python script/collect_paper_results.py --summary`。重复格、未声明的指标/设计、
    非数字值都会被拒绝。
+
+**同一篇论文可以拆成多个 source 文件**（例如 Table 2 和 Table 3）：只要 `paper.id` 相同，
+合并时按 `(paper, method, benchmark, metric)` 去重：
+
+- 值完全相同 → 视为重复加入，静默跳过（幂等，`stats.duplicates_skipped` 里有计数）；
+- 值不同 → **直接报错**，不写文件（防止两次抽取覆盖出两个数）。
 3. 复核要求：至少抽 10%（且 ≥3 格）与 PDF 原文对照，把抽到的格子写进 `extraction.verified`。
+
+## 指标与来源
+
+| 指标 | 谁产出的 | 规范单位 |
+|---|---|---|
+| HPWL | DREAMPlace（全局布局，只在我们自己的数据里） | 原始 fp |
+| TNS / WNS | OpenTimer / OpenROAD STA | ns |
+| rWL | OpenROAD global router | m |
+| rOverflowH / rOverflowV | OpenROAD global router | % |
+| NVP | OpenROAD global router | ×1e3 |
+| DRC | OpenROAD detailed routing | 计数 |
+| Power | OpenROAD | W |
+| CellArea | OpenROAD | ×1e4 µm² |
+
+设计分组：`superblue1/3/4/5/7/10/16/18` = **ICCAD 2015**；
+`ariane133/ariane136/bp/bp_be/bp_fe/swerv_wrapper` = **OpenROAD benchmarks**。
 
 ## 收录纪律
 
